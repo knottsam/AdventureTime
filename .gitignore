@@ -4,3 +4,4 @@ screenshots/
 *.user
 .vs/
 .vscode/
+publish/
