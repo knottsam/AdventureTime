@@ -203,7 +203,7 @@ public static class Frostpeak
             return new[]
             {
                 "Ah, the hookshot! Try it on that old post by the crevasse to the west. I dropped a purse up on that ledge years ago.",
-                "Press Q (RB on a gamepad) to switch between your bow and the hookshot.",
+                "Press {Swap} to switch between your bow and the hookshot.",
             };
         return new[]
         {

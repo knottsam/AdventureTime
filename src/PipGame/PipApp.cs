@@ -64,6 +64,7 @@ public sealed class PipApp : Game
     public PipApp(AppOptions opt)
     {
         _opt = opt;
+        Input.Settings = Settings;
         _gdm = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = ViewW,
@@ -112,6 +113,9 @@ public sealed class PipApp : Game
         {
             Input.Scripted = true;
             _test = new TestRunner(this, _opt.TestScript, _opt.OutDir);
+            // tests run with default settings: the player's own (remapped controls, say) stay out of it
+            Settings = new Settings();
+            Input.Settings = Settings;
         }
         ShowTitle();
     }

@@ -156,7 +156,7 @@ public sealed class PixelFont
         // drawn with the default outline is drawn crisp instead
         if (outline && outlineColor == null && IsDark(color)) outline = false;
         var oc = outlineColor ?? new Color(28, 22, 30);
-        oc = new Color(oc.R, oc.G, oc.B, color.A);
+        oc = new Color(oc.R, oc.G, oc.B) * (color.A / 255f); // premultiplied, so faded text fades its outline too
         float x = pos.X, y = pos.Y;
         int count = 0;
         // outline pass then fill pass

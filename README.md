@@ -65,7 +65,11 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 | Items & controls | Tab | Back |
 | Fullscreen | F11 / Alt+Enter | |
 
+These are the defaults. **Pause > Controls** changes any of them: pick an action, then press the new key or button (Esc or Start cancels). A key another action was using moves over, and the two swap if that one is left with none. Moving, Enter / A to confirm, and Esc / B to back out always work, so the menus can be reached whatever the bindings. The game's hints and prompts show whichever keys or buttons are bound, for the keyboard or the gamepad, whichever was used last.
+
 Facing an NPC, sign, chest or door and pressing the sword button also talks to it or opens it.
+
+The HUD keeps to the corners: hearts in one row at the top left, the sword and item slots at the top right, gems, arrows, bombs, the tonic and dungeon keys at the bottom left, and the dungeon map at the bottom right. Any of them fades when Pip or an enemy is underneath it.
 
 ## What's in the game
 
@@ -134,9 +138,9 @@ There are **12 Heart Pieces** in all: five from quests and seven hidden in the w
 
 ### Menus and saving
 
-- Title screen, pause menu (save, music volume, return to entrance, quit), inventory and controls screen, game over and continue, chapter endings that lead into the next chapter, and a final ending.
+- Title screen, pause menu (save, music volume, controls, return to entrance, quit), inventory and controls screen, game over and continue, chapter endings that lead into the next chapter, and a final ending.
 - One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows. The title screen shows a summary of it (chapter, hearts, gems, play time).
-- Pause menu settings: music volume, sound volume and controller rumble, saved to `settings.json` next to the save.
+- Pause menu settings: music volume, sound volume, controller rumble and key and button bindings, saved to `settings.json` next to the save.
 - Return to entrance: if Pip is ever stuck, the pause menu reloads the current area at its entrance (press twice to confirm), keeping all progress.
 - In dungeons, a minimap in the bottom-right corner fills in as you explore. The boss room is marked once you have its Big Key.
 - Once a dungeon's boss door is unlocked, a game over (or loading a save made in that dungeon) puts Pip just outside it instead of back at the entrance.
@@ -179,7 +183,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

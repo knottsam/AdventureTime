@@ -76,7 +76,7 @@ public static class Npcs
         if (s.Has("got:sunstone"))
             return new[] { "You did it, Pip! I can feel the warmth of the Sunstone from here. The whole village is proud of you." };
         if (!s.Has("brambles_cut"))
-            return new[] { "The brambles at the north fence have grown wild. Give them a good slash with that sword!", "Press J or SPACE (X on a gamepad) to swing." };
+            return new[] { "The brambles at the north fence have grown wild. Give them a good slash with that sword!", "Press {Sword} to swing." };
         if (!s.HasBow)
             return new[] { "The ruin is a maze of locked doors and old tricks. Push blocks, press switches, and keep an eye out for keys.", "Legends say a bow lies hidden somewhere inside." };
         if (!s.HasBigKey("dungeon"))
@@ -177,8 +177,8 @@ public static class Npcs
             return new[]
             {
                 "Ooh, a real sword! Here's a tip from me, Wren the Bold:",
-                "Press L or SHIFT (B on a gamepad) to roll. You can't be hurt mid-roll!",
-                "And hold I or CTRL (a trigger on a gamepad) to raise your shield. It stops arrows and spears from the front.",
+                "Press {Roll} to roll. You can't be hurt mid-roll!",
+                "And hold {Shield} to raise your shield. It stops arrows and spears from the front.",
             };
         return new[] { "When I grow up I'm going to be a hero just like you, Pip!" };
     });

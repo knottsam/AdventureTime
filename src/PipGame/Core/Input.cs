@@ -23,8 +23,8 @@ public enum Btn
 }
 
 /// <summary>
-/// Keyboard + gamepad input mapped to virtual buttons. In test mode a script drives the
-/// virtual state instead of the real devices.
+/// Keyboard + gamepad input mapped to virtual buttons, through the player's bindings (see
+/// <see cref="Bindings"/>). In test mode a script drives the virtual state instead of the real devices.
 /// </summary>
 public sealed class Input
 {
@@ -35,15 +35,38 @@ public sealed class Input
     public readonly bool[] ScriptButtons = new bool[(int)Btn.Count];
     public Vector2 ScriptMove;
     public bool UsingGamepad;
+    /// <summary>The player's bindings; null means the defaults.</summary>
+    public Settings Settings;
+
+    /// <summary>A key newly pressed this frame (its <see cref="Keys"/> name), for the Controls screen.</summary>
+    public string CapturedKey;
+    /// <summary>A gamepad button newly pressed this frame (its binding name), for the Controls screen.</summary>
+    public string CapturedPad;
+    /// <summary>True while any key or gamepad button at all is held.</summary>
+    public bool AnyHeld;
+    private string _injectKey, _injectPad;
+    /// <summary>Test hook: report this key or button as newly pressed on the next update.</summary>
+    public void Inject(string key = null, string pad = null) { _injectKey = key; _injectPad = pad; }
+
+    private readonly HashSet<string> _padHeld = new(), _padPrev = new();
+    private readonly HashSet<Keys> _keysPrev = new();
+    private readonly Dictionary<string, Keys> _keyCache = new();
+    private Vector2 _stick;
+    private bool _dUp, _dDown, _dLeft, _dRight, _padConnected;
 
     public void Update(bool windowActive)
     {
         Array.Copy(_now, _prev, _now.Length);
+        CapturedKey = CapturedPad = null;
         if (Scripted)
         {
             Array.Copy(ScriptButtons, _now, _now.Length);
             Move = ScriptMove;
             if (Move.LengthSquared() > 1) Move.Normalize();
+            CapturedKey = _injectKey;
+            CapturedPad = _injectPad;
+            _injectKey = _injectPad = null;
+            AnyHeld = false;
             return;
         }
 
@@ -52,7 +75,19 @@ public sealed class Input
         if (!windowActive) return;
 
         var k = Keyboard.GetState();
-        var p = ReadPad();
+        ReadPad();
+
+        // newly pressed keys and buttons, for remapping
+        var keysNow = k.GetPressedKeys();
+        foreach (var key in keysNow)
+            if (!_keysPrev.Contains(key)) { CapturedKey = key.ToString(); break; }
+        _keysPrev.Clear();
+        foreach (var key in keysNow) _keysPrev.Add(key);
+        foreach (var b in _padHeld)
+            if (!_padPrev.Contains(b)) { CapturedPad = b; break; }
+        _padPrev.Clear();
+        _padPrev.UnionWith(_padHeld);
+        AnyHeld = keysNow.Length > 0 || _padHeld.Count > 0;
 
         Vector2 km = Vector2.Zero;
         if (k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left)) km.X -= 1;
@@ -61,46 +96,108 @@ public sealed class Input
         if (k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.Down)) km.Y += 1;
 
         Vector2 gm = Vector2.Zero;
-        if (p.Connected)
+        if (_padConnected)
         {
-            gm = p.Stick;
+            gm = _stick;
             if (gm.Length() < 0.25f) gm = Vector2.Zero;
-            if (p.Left) gm.X = -1;
-            if (p.Right) gm.X = 1;
-            if (p.Up) gm.Y = -1;
-            if (p.Down) gm.Y = 1;
-            if (gm != Vector2.Zero || p.A || p.X || p.Start)
+            if (_dLeft) gm.X = -1;
+            if (_dRight) gm.X = 1;
+            if (_dUp) gm.Y = -1;
+            if (_dDown) gm.Y = 1;
+            if (gm != Vector2.Zero || _padHeld.Count > 0)
                 UsingGamepad = true;
         }
-        if (k.GetPressedKeyCount() > 0) UsingGamepad = false;
+        if (keysNow.Length > 0) UsingGamepad = false;
 
         Move = km + gm;
         if (Move.LengthSquared() > 1) Move.Normalize();
 
-        Set(Btn.Sword, k.IsKeyDown(Keys.J) || k.IsKeyDown(Keys.Space) || p.X);
-        Set(Btn.Item, k.IsKeyDown(Keys.K) || p.Y);
-        Set(Btn.Roll, k.IsKeyDown(Keys.L) || k.IsKeyDown(Keys.LeftShift) || p.B);
-        Set(Btn.Shield, k.IsKeyDown(Keys.I) || k.IsKeyDown(Keys.LeftControl) || p.LT || p.RT || p.LB);
-        Set(Btn.Interact, k.IsKeyDown(Keys.E) || k.IsKeyDown(Keys.Enter) || p.A);
-        Set(Btn.Confirm, k.IsKeyDown(Keys.Enter) || k.IsKeyDown(Keys.E) || k.IsKeyDown(Keys.Space) || k.IsKeyDown(Keys.J) || p.A);
-        Set(Btn.Back, k.IsKeyDown(Keys.Escape) || k.IsKeyDown(Keys.Back) || p.B);
-        Set(Btn.Pause, k.IsKeyDown(Keys.Escape) || k.IsKeyDown(Keys.P) || p.Start);
-        Set(Btn.Inventory, k.IsKeyDown(Keys.Tab) || p.Back);
-        Set(Btn.Swap, k.IsKeyDown(Keys.Q) || p.RB);
-        Set(Btn.Up, k.IsKeyDown(Keys.W) || k.IsKeyDown(Keys.Up) || p.Up || p.Stick.Y < -0.5f);
-        Set(Btn.Down, k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.Down) || p.Down || p.Stick.Y > 0.5f);
-        Set(Btn.Left, k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) || p.Left || p.Stick.X < -0.5f);
-        Set(Btn.Right, k.IsKeyDown(Keys.D) || k.IsKeyDown(Keys.Right) || p.Right || p.Stick.X > 0.5f);
+        bool Bound(Btn b) => KeyBound(k, b) || PadBound(b);
+        Set(Btn.Sword, Bound(Btn.Sword));
+        Set(Btn.Item, Bound(Btn.Item));
+        Set(Btn.Roll, Bound(Btn.Roll));
+        Set(Btn.Shield, Bound(Btn.Shield));
+        Set(Btn.Swap, Bound(Btn.Swap));
+        Set(Btn.Inventory, Bound(Btn.Inventory));
+        // fixed inputs, so the menus always work whatever the bindings: Enter / A confirm and
+        // talk, Esc / B back out, Esc / Start pause
+        Set(Btn.Interact, Bound(Btn.Interact) || k.IsKeyDown(Keys.Enter));
+        Set(Btn.Confirm, k.IsKeyDown(Keys.Enter) || KeyBound(k, Btn.Interact) || KeyBound(k, Btn.Sword) || _padHeld.Contains("A") || PadBound(Btn.Interact));
+        Set(Btn.Back, k.IsKeyDown(Keys.Escape) || k.IsKeyDown(Keys.Back) || _padHeld.Contains("B"));
+        Set(Btn.Pause, Bound(Btn.Pause) || k.IsKeyDown(Keys.Escape) || _padHeld.Contains("START"));
+        Set(Btn.Up, k.IsKeyDown(Keys.W) || k.IsKeyDown(Keys.Up) || _dUp || _stick.Y < -0.5f);
+        Set(Btn.Down, k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.Down) || _dDown || _stick.Y > 0.5f);
+        Set(Btn.Left, k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) || _dLeft || _stick.X < -0.5f);
+        Set(Btn.Right, k.IsKeyDown(Keys.D) || k.IsKeyDown(Keys.Right) || _dRight || _stick.X > 0.5f);
     }
 
-    /// <summary>One controller's state in Xbox terms, whichever way it was read.</summary>
-    private struct Pad
+    // ------------------------------------------------------------ bindings
+    public List<string> KeysFor(Btn b) => (Settings?.KeyBindings ?? DefaultKeys).TryGetValue(b.ToString(), out var l) ? l : new List<string>();
+    public List<string> PadFor(Btn b) => (Settings?.PadBindings ?? DefaultPad).TryGetValue(b.ToString(), out var l) ? l : new List<string>();
+    private static readonly Dictionary<string, List<string>> DefaultKeys = Bindings.DefaultKeys(), DefaultPad = Bindings.DefaultPad();
+
+    private bool KeyBound(KeyboardState k, Btn b)
     {
-        public bool Connected;
-        public Vector2 Stick; // x = east, y = south
-        public bool A, B, X, Y, LB, RB, LT, RT, Back, Start, Up, Down, Left, Right;
+        foreach (var name in KeysFor(b))
+        {
+            if (!_keyCache.TryGetValue(name, out var key))
+                _keyCache[name] = key = Enum.TryParse<Keys>(name, out var parsed) ? parsed : Keys.None;
+            if (key != Keys.None && k.IsKeyDown(key)) return true;
+        }
+        return false;
     }
 
+    private bool PadBound(Btn b)
+    {
+        if (!_padConnected) return false;
+        foreach (var name in PadFor(b))
+            if (_padHeld.Contains(name)) return true;
+        return false;
+    }
+
+    /// <summary>What to press for an action on the device in use: "J" on the keyboard, "X" on a gamepad.</summary>
+    public string Label(Btn b) => UsingGamepad ? PadLabel(b) : KeyLabel(b);
+
+    public string KeyLabel(Btn b)
+    {
+        var l = KeysFor(b);
+        if (l.Count > 0) return Bindings.KeyLabel(l[0]);
+        return b switch { Btn.Interact => "ENTER", Btn.Pause => "ESC", _ => "-" };
+    }
+
+    public string PadLabel(Btn b)
+    {
+        var l = PadFor(b);
+        if (l.Count > 0) return Bindings.PadLabel(l[0]);
+        return b switch { Btn.Interact => "A", Btn.Pause => "START", _ => "-" };
+    }
+
+    /// <summary>Every key bound to an action, for the controls list ("J, SPACE").</summary>
+    public string AllKeyLabels(Btn b)
+    {
+        var l = KeysFor(b).Select(Bindings.KeyLabel).ToList();
+        if (b == Btn.Interact && !KeysFor(b).Contains("Enter")) l.Add("ENTER");
+        if (b == Btn.Pause && !KeysFor(b).Contains("Escape")) l.Add("ESC");
+        return l.Count > 0 ? string.Join(", ", l) : "-";
+    }
+
+    public string AllPadLabels(Btn b)
+    {
+        var l = PadFor(b).Select(Bindings.PadLabel).ToList();
+        if (b == Btn.Pause && !PadFor(b).Contains("START")) l.Add("START");
+        return l.Count > 0 ? string.Join(", ", l) : "-";
+    }
+
+    /// <summary>Fills in action placeholders ({Sword}, {Item}, ...) with what to press on the device in use.</summary>
+    public string Expand(string text)
+    {
+        if (text == null || !text.Contains('{')) return text;
+        foreach (var b in Bindings.Remappable)
+            text = text.Replace(Bindings.Token(b), Label(b));
+        return text;
+    }
+
+    // ------------------------------------------------------------ devices
     /// <summary>Gamepad slot in use (for rumble), or -1 when none or only a raw joystick is connected.</summary>
     public int PadIndex = -1;
     /// <summary>The connected controller's name, for the title screen ("" when there is none).</summary>
@@ -110,13 +207,20 @@ public sealed class Input
     /// <summary>The raw joystick button held this frame, or -1 (shown on the title screen to help map buttons).</summary>
     public int RawButtonHeld = -1;
 
-    // Raw joysticks have no standard layout. These indices follow the common Xbox-style order;
-    // the title screen shows the number of a held button so the guess can be checked.
-    private const int RawA = 0, RawB = 1, RawX = 2, RawY = 3, RawLB = 4, RawRB = 5, RawBack = 6, RawStart = 7;
-
-    private Pad ReadPad()
+    private static readonly (Buttons button, string name)[] PadNames =
     {
-        var p = new Pad();
+        (Buttons.A, "A"), (Buttons.B, "B"), (Buttons.X, "X"), (Buttons.Y, "Y"),
+        (Buttons.LeftShoulder, "LB"), (Buttons.RightShoulder, "RB"), (Buttons.LeftTrigger, "LT"), (Buttons.RightTrigger, "RT"),
+        (Buttons.Back, "BACK"), (Buttons.Start, "START"), (Buttons.LeftStick, "LS"), (Buttons.RightStick, "RS"),
+    };
+
+    /// <summary>Reads the controller into named buttons (Xbox terms), stick and D-pad.</summary>
+    private void ReadPad()
+    {
+        _padHeld.Clear();
+        _stick = Vector2.Zero;
+        _dUp = _dDown = _dLeft = _dRight = false;
+        _padConnected = false;
         RawButtonHeld = -1;
         // a controller SDL recognises, in whichever slot it landed
         for (int i = 0; i < GamePad.MaximumGamePadCount; i++)
@@ -127,16 +231,13 @@ public sealed class Input
             PadIndex = i;
             PadRaw = false;
             if (PadName.Length == 0) PadName = GamePad.GetCapabilities(i).DisplayName ?? "Gamepad";
-            p.Connected = true;
-            p.Stick = new Vector2(g.ThumbSticks.Left.X, -g.ThumbSticks.Left.Y);
-            p.A = g.IsButtonDown(Buttons.A); p.B = g.IsButtonDown(Buttons.B);
-            p.X = g.IsButtonDown(Buttons.X); p.Y = g.IsButtonDown(Buttons.Y);
-            p.LB = g.IsButtonDown(Buttons.LeftShoulder); p.RB = g.IsButtonDown(Buttons.RightShoulder);
-            p.LT = g.IsButtonDown(Buttons.LeftTrigger); p.RT = g.IsButtonDown(Buttons.RightTrigger);
-            p.Back = g.IsButtonDown(Buttons.Back); p.Start = g.IsButtonDown(Buttons.Start);
-            p.Up = g.DPad.Up == ButtonState.Pressed; p.Down = g.DPad.Down == ButtonState.Pressed;
-            p.Left = g.DPad.Left == ButtonState.Pressed; p.Right = g.DPad.Right == ButtonState.Pressed;
-            return p;
+            _padConnected = true;
+            _stick = new Vector2(g.ThumbSticks.Left.X, -g.ThumbSticks.Left.Y);
+            foreach (var (button, name) in PadNames)
+                if (g.IsButtonDown(button)) _padHeld.Add(name);
+            _dUp = g.DPad.Up == ButtonState.Pressed; _dDown = g.DPad.Down == ButtonState.Pressed;
+            _dLeft = g.DPad.Left == ButtonState.Pressed; _dRight = g.DPad.Right == ButtonState.Pressed;
+            return;
         }
         PadIndex = -1;
 
@@ -149,24 +250,24 @@ public sealed class Input
             if (!PadRaw) PadName = "";
             PadRaw = true;
             if (PadName.Length == 0) PadName = Joystick.GetCapabilities(i).DisplayName ?? "Joystick";
-            p.Connected = true;
-            if (j.Axes.Length >= 2) p.Stick = new Vector2(j.Axes[0] / 32768f, j.Axes[1] / 32768f);
-            bool RawDown(int b) => b < j.Buttons.Length && j.Buttons[b] == ButtonState.Pressed;
+            _padConnected = true;
+            if (j.Axes.Length >= 2) _stick = new Vector2(j.Axes[0] / 32768f, j.Axes[1] / 32768f);
             for (int b = 0; b < j.Buttons.Length; b++)
-                if (j.Buttons[b] == ButtonState.Pressed) { RawButtonHeld = b; break; }
-            p.A = RawDown(RawA); p.B = RawDown(RawB); p.X = RawDown(RawX); p.Y = RawDown(RawY);
-            p.LB = RawDown(RawLB); p.RB = RawDown(RawRB); p.Back = RawDown(RawBack); p.Start = RawDown(RawStart);
+            {
+                if (j.Buttons[b] != ButtonState.Pressed) continue;
+                if (RawButtonHeld < 0) RawButtonHeld = b;
+                _padHeld.Add(Bindings.RawName(b));
+            }
             if (j.Hats.Length > 0)
             {
                 var h = j.Hats[0];
-                p.Up = h.Up == ButtonState.Pressed; p.Down = h.Down == ButtonState.Pressed;
-                p.Left = h.Left == ButtonState.Pressed; p.Right = h.Right == ButtonState.Pressed;
+                _dUp = h.Up == ButtonState.Pressed; _dDown = h.Down == ButtonState.Pressed;
+                _dLeft = h.Left == ButtonState.Pressed; _dRight = h.Right == ButtonState.Pressed;
             }
-            return p;
+            return;
         }
         PadName = "";
         PadRaw = false;
-        return p;
     }
 
     private void Set(Btn b, bool v) => _now[(int)b] = v;

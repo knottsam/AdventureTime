@@ -29,7 +29,7 @@ public sealed class PlayScene : IScene
     private Dialogue _dlg;
 
     // overlays
-    private enum Overlay { None, Pause, Inventory, GameOver }
+    private enum Overlay { None, Pause, Controls, Inventory, GameOver }
     private Overlay _overlay;
     private int _menuSel;
     private int _invPage;
@@ -169,7 +169,7 @@ public sealed class PlayScene : IScene
 
     private void NextPage()
     {
-        _dlg.Current = _dlg.Pages.Dequeue();
+        _dlg.Current = In.Expand(_dlg.Pages.Dequeue()); // {Sword} and friends become the key or button to press
         _dlg.Shown = 0;
     }
 
@@ -186,7 +186,7 @@ public sealed class PlayScene : IScene
 
     public void Toast(string text)
     {
-        _toast = text;
+        _toast = In.Expand(text);
         _toastTime = 2f;
     }
 
@@ -197,7 +197,7 @@ public sealed class PlayScene : IScene
         ItemSequence(Models.Sword, new[]
         {
             "You got Grandpa Rowan's SWORD and SHIELD!",
-            "SWORD: J or SPACE (X on a gamepad).\nSHIELD: hold I or CTRL (a trigger on a gamepad).\nROLL: L or SHIFT (B on a gamepad).",
+            "SWORD: {Sword}.\nSHIELD: hold {Shield}.\nROLL: {Roll}.",
         });
     }
 
@@ -209,7 +209,7 @@ public sealed class PlayScene : IScene
             case ItemKind.Bow:
                 S.HasBow = true;
                 S.Arrows = Math.Max(S.Arrows, 20);
-                text = new[] { "You got the BOW and 20 arrows!", "Press K (Y on a gamepad) to fire.\nArrows shut stone eyes, flip beetles over, and reach things your sword can't." };
+                text = new[] { "You got the BOW and 20 arrows!", "Press {Item} to fire.\nArrows shut stone eyes, flip beetles over, and reach things your sword can't." };
                 break;
             case ItemKind.Key:
                 S.AddKeys(World.Map.Name, 1);
@@ -244,7 +244,7 @@ public sealed class PlayScene : IScene
             case ItemKind.Hookshot:
                 S.HasHookshot = true;
                 S.Equipped = "hookshot";
-                text = new[] { "You got the HOOKSHOT!", "Press K (Y on a gamepad) to fire its chain. It pulls you to wooden posts, drags in small foes and grabs far-off items.\nPress Q (RB) to switch between the bow and the hookshot." };
+                text = new[] { "You got the HOOKSHOT!", "Press {Item} to fire its chain. It pulls you to wooden posts, drags in small foes and grabs far-off items.\nPress {Swap} to switch between the bow and the hookshot." };
                 break;
             case ItemKind.Snowheart:
                 S.Set("got:snowheart");
@@ -255,7 +255,7 @@ public sealed class PlayScene : IScene
                 S.HasBombs = true;
                 S.Bombs = Math.Max(S.Bombs, 10);
                 S.Equipped = "bombs";
-                text = new[] { "You found Dagny's BOMBS!", "Press K (Y on a gamepad) to set one down, then stand back! Blasts break cracked walls and boulders and hurt almost anything, Pip included.\nPress Q (RB) to switch items." };
+                text = new[] { "You found Dagny's BOMBS!", "Press {Item} to set one down, then stand back! Blasts break cracked walls and boulders and hurt almost anything, Pip included.\nPress {Swap} to switch items." };
                 break;
             case ItemKind.HeartPiece:
             {
@@ -302,7 +302,7 @@ public sealed class PlayScene : IScene
             case ItemKind.GaleFan:
                 S.HasFan = true;
                 S.Equipped = "fan";
-                text = new[] { "You got the GALE FAN!", "Press K (Y on a gamepad) to send a gust of wind. It shoves foes (right off a ledge, if you're lucky), spins pinwheels, scatters leaves and pushes blocks from afar.\nPress Q (RB) to switch items." };
+                text = new[] { "You got the GALE FAN!", "Press {Item} to send a gust of wind. It shoves foes (right off a ledge, if you're lucky), spins pinwheels, scatters leaves and pushes blocks from afar.\nPress {Swap} to switch items." };
                 break;
             case ItemKind.Galestone:
                 S.Set("got:galestone");
@@ -399,6 +399,9 @@ public sealed class PlayScene : IScene
         {
             case Overlay.Pause:
                 UpdatePause();
+                return;
+            case Overlay.Controls:
+                UpdateControls();
                 return;
             case Overlay.Inventory:
                 if (In.Pressed(Btn.Left) || In.Pressed(Btn.Right) || In.Pressed(Btn.Swap))
@@ -497,7 +500,132 @@ public sealed class PlayScene : IScene
         }
     }
 
-    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Return to entrance", "Quit to title" };
+    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Controls", "Return to entrance", "Quit to title" };
+
+    // ------------------------------------------------------------ controls screen
+    private int _ctrlSel;
+    private bool _capturing, _captureArmed;
+    private float _captureTime;
+    private string _ctrlNote = "";
+    private int CtrlRows => Bindings.Remappable.Length + 1; // the actions, then "Reset to defaults"
+
+    private void OpenControls()
+    {
+        _overlay = Overlay.Controls;
+        _ctrlSel = 0;
+        _capturing = false;
+        _ctrlNote = "";
+        In.Consume();
+    }
+
+    private void UpdateControls()
+    {
+        if (_capturing)
+        {
+            _captureTime += 1 / 60f;
+            // wait for every key to be let go first, so the press that started this isn't taken
+            if (!_captureArmed) { _captureArmed = !In.AnyHeld; return; }
+            var action = Bindings.Remappable[_ctrlSel];
+            string key = In.CapturedKey, pad = In.CapturedPad;
+            if (key == "Escape" || pad == "START" || _captureTime > 8)
+            {
+                _capturing = false;
+                _ctrlNote = "Cancelled.";
+                _app.Audio.Play("menu");
+                In.Consume();
+                return;
+            }
+            if (key != null)
+            {
+                if (!Enum.TryParse<Microsoft.Xna.Framework.Input.Keys>(key, out var k) || Bindings.Reserved(k))
+                {
+                    _ctrlNote = Bindings.KeyLabel(key) + " is kept for moving and menus. Try another.";
+                    _app.Audio.Play("menu");
+                    return;
+                }
+                Finish(Bindings.Assign(_app.Settings.KeyBindings, action, key, out bool sk), sk, Bindings.KeyLabel(key));
+            }
+            else if (pad != null)
+                Finish(Bindings.Assign(_app.Settings.PadBindings, action, pad, out bool sp), sp, Bindings.PadLabel(pad));
+            return;
+
+            void Finish(string loser, bool swapped, string label)
+            {
+                _capturing = false;
+                _ctrlNote = Bindings.ActionName(action) + ": " + label
+                    + (loser != null ? (swapped ? "  (swapped with " : "  (taken from ") + Bindings.ActionName(Enum.Parse<Btn>(loser)) + ")" : "");
+                _app.Settings.Write();
+                _app.Audio.Play("select");
+                In.Consume();
+            }
+        }
+
+        if (In.Pressed(Btn.Up)) { _ctrlSel = (_ctrlSel + CtrlRows - 1) % CtrlRows; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Down)) { _ctrlSel = (_ctrlSel + 1) % CtrlRows; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Back) || In.Pressed(Btn.Pause))
+        {
+            _overlay = Overlay.Pause;
+            _app.Audio.Play("menu");
+            In.Consume();
+            return;
+        }
+        if (!In.Pressed(Btn.Confirm)) return;
+        if (_ctrlSel == Bindings.Remappable.Length)
+        {
+            _app.Settings.ResetBindings();
+            _app.Settings.Write();
+            _ctrlNote = "Back to the usual controls.";
+            _app.Audio.Play("select");
+            return;
+        }
+        _capturing = true;
+        _captureArmed = false;
+        _captureTime = 0;
+        _ctrlNote = "";
+        _app.Audio.Play("select");
+    }
+
+    private void DrawControls(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 440, size.Y / 2 - 320, 880, 640);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var hi = new Color(240, 128, 46);
+        var soft = new Color(100, 68, 84);
+        ui.Font.DrawCentered(sb, "CONTROLS", new Vector2(size.X / 2f, r.Y + 46), hi, 5);
+        int c1 = r.X + 80, c2 = r.X + 380, c3 = r.X + 640;
+        ui.Font.Draw(sb, "KEYBOARD", new Vector2(c2, r.Y + 90), soft, 2, false);
+        ui.Font.Draw(sb, "GAMEPAD", new Vector2(c3, r.Y + 90), soft, 2, false);
+        for (int i = 0; i < CtrlRows; i++)
+        {
+            bool sel = i == _ctrlSel;
+            var c = sel ? hi : ink;
+            var pos = new Vector2(c1, r.Y + 120 + i * 44 + (i == Bindings.Remappable.Length ? 12 : 0));
+            if (sel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
+            if (i == Bindings.Remappable.Length)
+            {
+                ui.Font.Draw(sb, "Reset to defaults", pos, c, 3, false);
+                continue;
+            }
+            var b = Bindings.Remappable[i];
+            ui.Font.Draw(sb, Bindings.ActionName(b), pos, c, 3, false);
+            if (sel && _capturing)
+            {
+                ui.Font.Draw(sb, "press a key or button...", new Vector2(c2, pos.Y + 4), hi, 2, false);
+                continue;
+            }
+            ui.Font.Draw(sb, In.AllKeyLabels(b), new Vector2(c2, pos.Y + 4), c, 2, false);
+            ui.Font.Draw(sb, In.AllPadLabels(b), new Vector2(c3, pos.Y + 4), c, 2, false);
+        }
+        string hint = _capturing
+            ? "Press the new key or button for " + Bindings.ActionName(Bindings.Remappable[_ctrlSel]) + ".  ESC / START: cancel"
+            : (In.UsingGamepad ? "A: change    B" : "ENTER: change    ESC") + ": back";
+        if (_ctrlNote.Length > 0) ui.Font.DrawCentered(sb, _ctrlNote, new Vector2(size.X / 2f, r.Bottom - 96), hi, 2);
+        ui.Font.DrawCentered(sb, hint, new Vector2(size.X / 2f, r.Bottom - 66), ink, 2);
+        ui.Font.DrawCentered(sb, "Always: move WASD / arrows / stick, ENTER / A confirm, ESC / B back", new Vector2(size.X / 2f, r.Bottom - 36), soft, 2);
+    }
     private bool _confirmReturn; // "Return to entrance" was pressed once: a second press goes
 
     private void UpdatePause()
@@ -559,12 +687,15 @@ public sealed class PlayScene : IScene
                 _app.Audio.Play("save");
                 break;
             case 5:
+                OpenControls();
+                break;
+            case 6:
                 if (!_confirmReturn) { _confirmReturn = true; break; }
                 _confirmReturn = false;
                 _overlay = Overlay.None;
                 ReturnToEntrance();
                 break;
-            case 6:
+            case 7:
                 _overlay = Overlay.None;
                 StartFade(() => _app.ShowTitle());
                 break;
@@ -630,6 +761,7 @@ public sealed class PlayScene : IScene
         switch (_overlay)
         {
             case Overlay.Pause: DrawPause(sb, size); break;
+            case Overlay.Controls: DrawControls(sb, size); break;
             case Overlay.Inventory: DrawInventory(sb, size); break;
             case Overlay.GameOver: DrawGameOver(sb, size); break;
         }
@@ -637,58 +769,116 @@ public sealed class PlayScene : IScene
         sb.End();
     }
 
+    // HUD blocks fade out while Pip or an enemy is underneath, so they never hide the action
+    private readonly float[] _hudAlpha = { 1, 1, 1, 1 }; // hearts, counters, item slots, minimap
+    private readonly List<Rectangle> _hudCovers = new();
+
+    /// <summary>Screen boxes around Pip and the enemies in view, for fading the HUD.</summary>
+    private void FindHudCovers(Point size)
+    {
+        _hudCovers.Clear();
+        var vp = World.Camera.View * World.Camera.Projection(size.X / (float)size.Y);
+        Vector2? Screen(Vector3 p)
+        {
+            var v = Vector4.Transform(new Vector4(p, 1), vp);
+            if (v.W <= 0.01f) return null;
+            return new Vector2((v.X / v.W + 1) / 2 * size.X, (1 - v.Y / v.W) / 2 * size.Y);
+        }
+        void Add(Entity e, float height)
+        {
+            var feet = Screen(e.Pos3);
+            var head = Screen(e.Pos3 + new Vector3(0, height, 0));
+            if (feet == null || head == null) return;
+            int w = (int)MathF.Max(40, (feet.Value.Y - head.Value.Y) * 0.9f);
+            var r = new Rectangle((int)feet.Value.X - w / 2, (int)head.Value.Y - 8, w, (int)(feet.Value.Y - head.Value.Y) + 20);
+            r.Inflate(10, 10);
+            _hudCovers.Add(r);
+        }
+        Add(World.Player, 1.5f);
+        foreach (var e in World.All<Enemy>())
+            if (!World.Map.IsDungeon || World.InCurrentRoom(e.Pos)) Add(e, 1.5f);
+    }
+
+    /// <summary>Eases a HUD block's alpha towards faint when something is under <paramref name="r"/>.</summary>
+    private float HudFade(int block, Rectangle r)
+    {
+        bool covered = false;
+        foreach (var c in _hudCovers)
+            if (c.Intersects(r)) { covered = true; break; }
+        float target = covered ? 0.25f : 1f;
+        _hudAlpha[block] += (target - _hudAlpha[block]) * 0.15f;
+        return _hudAlpha[block];
+    }
+
     private void DrawHud(SpriteBatch sb, Point size)
     {
         var ui = _app.Ui;
-        // hearts
+        FindHudCovers(size);
+
+        // hearts: one slim row along the top left
         int hearts = S.MaxHp / 2;
+        const int hs = 30, step = 33, perRow = 16;
+        int heartRows = (hearts - 1) / perRow + 1;
+        var heartsBox = new Rectangle(18, 14, Math.Min(hearts, perRow) * step + 6, heartRows * 30 + 6);
+        float ha = HudFade(0, heartsBox);
         for (int i = 0; i < hearts; i++)
         {
             int hp = S.Hp - i * 2;
             var tex = hp >= 2 ? ui.HeartFull : hp == 1 ? ui.HeartHalf : ui.HeartEmpty;
             float pulse = S.Hp <= 2 && i == 0 ? 1 + MathF.Abs(MathF.Sin(World.Time * 6)) * 0.15f : 1;
-            int sz = (int)(36 * pulse);
-            int x = 24 + (i % 10) * 40 - (sz - 36) / 2, y = 20 + (i / 10) * 38 - (sz - 36) / 2;
-            sb.Draw(tex, new Rectangle(x, y, sz, sz * 8 / 9), Color.White);
-        }
-        // counters
-        int cy = 20 + ((hearts - 1) / 10 + 1) * 38 + 6;
-        int cx = 24;
-        DrawCounter(sb, ui.GemIcon, S.Gems.ToString("000"), ref cx, cy);
-        if (S.HasBow) DrawCounter(sb, ui.ArrowIcon, S.Arrows.ToString("00"), ref cx, cy);
-        if (S.HasBombs) DrawCounter(sb, ui.BombIcon, S.Bombs.ToString("00"), ref cx, cy);
-        if (S.HasTonic) DrawCounter(sb, ui.TonicIcon, "", ref cx, cy);
-        if (World.Map.IsDungeon)
-        {
-            DrawCounter(sb, ui.KeyIcon, "x" + S.Keys(World.Map.Name), ref cx, cy);
-            if (S.HasBigKey(World.Map.Name)) DrawCounter(sb, ui.BigKeyIcon, "", ref cx, cy);
+            int sz = (int)(hs * pulse);
+            int x = 22 + (i % perRow) * step - (sz - hs) / 2, y = 18 + (i / perRow) * 30 - (sz - hs) / 2;
+            sb.Draw(tex, new Rectangle(x, y, sz, sz * 8 / 9), Color.White * ha);
         }
 
+        // counters: gems, ammo, tonic and keys along the bottom left
+        var counters = new List<(Texture2D icon, string text)> { (ui.GemIcon, S.Gems.ToString("000")) };
+        if (S.HasBow) counters.Add((ui.ArrowIcon, S.Arrows.ToString("00")));
+        if (S.HasBombs) counters.Add((ui.BombIcon, S.Bombs.ToString("00")));
+        if (S.HasTonic) counters.Add((ui.TonicIcon, ""));
+        if (World.Map.IsDungeon)
+        {
+            counters.Add((ui.KeyIcon, "x" + S.Keys(World.Map.Name)));
+            if (S.HasBigKey(World.Map.Name)) counters.Add((ui.BigKeyIcon, ""));
+        }
+        int cw = 0;
+        foreach (var (icon, text) in counters) cw += CounterWidth(icon, text);
+        cw -= counters[^1].text.Length > 0 ? 22 : 12; // no gap after the last one
+        int cy = size.Y - 22 - 30;
+        var countersBox = new Rectangle(14, cy - 10, cw + 20, 50);
+        float ca = HudFade(1, countersBox);
+        ui.DrawPanel(sb, countersBox, new Color(30, 22, 40) * (0.55f * ca), new Color(255, 236, 200) * (0.6f * ca));
+        int cx = 24;
+        foreach (var (icon, text) in counters) DrawCounter(sb, icon, text, ref cx, cy, ca);
+
         // item slots (top right)
-        bool pad = In.UsingGamepad;
         int slot = 72;
-        int sx = size.X - 24 - slot;
         var active = S.ActiveItem;
+        var owned = S.OwnedItems;
+        int slots = (active != null ? 1 : 0) + (S.HasSword ? 1 : 0);
+        int left = size.X - 24 - slots * slot - Math.Max(0, slots - 1) * 12;
+        var slotsBox = new Rectangle(left - 16, 12, size.X - left + 4, slot + (active != null && owned.Count > 1 ? 56 : 14));
+        float sa = slots > 0 ? HudFade(2, slotsBox) : 1;
+        int sx = size.X - 24 - slot;
         if (active != null)
         {
             Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : it == "fan" ? ui.FanIcon : ui.BombIcon;
             var icon = IconOf(active);
             bool usable = active switch { "bow" => S.Arrows > 0, "bombs" => S.Bombs > 0, _ => true };
-            DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, pad ? "Y" : "K", usable);
-            var owned = S.OwnedItems;
+            DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, In.Label(Btn.Item), usable, sa);
             if (owned.Count > 1)
             {
                 // the next item in the swap order sits under the slot, with the swap key beside it
                 var other = IconOf(owned[(owned.IndexOf(active) + 1) % owned.Count]);
                 var or = new Rectangle(sx + slot - 40, 18 + slot + 8, 40, 40);
-                ui.DrawPanel(sb, or, new Color(255, 246, 224, 170));
-                sb.Draw(other, new Rectangle(or.X + 8, or.Y + 6, 24, 24 * other.Height / other.Width), Color.White * 0.8f);
-                string swap = pad ? "RB" : "Q";
-                ui.Font.Draw(sb, swap, new Vector2(or.X - 12 - ui.Font.Measure(swap, 2).X, or.Y + 13), Color.White, 2);
+                ui.DrawPanel(sb, or, new Color(255, 246, 224, 170) * sa, new Color(60, 40, 50) * sa);
+                sb.Draw(other, new Rectangle(or.X + 8, or.Y + 6, 24, 24 * other.Height / other.Width), Color.White * (0.8f * sa));
+                string swap = In.Label(Btn.Swap);
+                ui.Font.Draw(sb, swap, new Vector2(or.X - 12 - ui.Font.Measure(swap, 2).X, or.Y + 13), Color.White * sa, 2);
             }
             sx -= slot + 12;
         }
-        if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.SwordIcon, pad ? "X" : "J", true);
+        if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.SwordIcon, In.Label(Btn.Sword), true, sa);
 
         if (World.Map.IsDungeon) DrawMinimap(sb, size);
 
@@ -696,7 +886,7 @@ public sealed class PlayScene : IScene
         var target = World.Player.State == Player.St.Normal ? World.Player.FindInteractable() : null;
         if (target != null && _dlg == null && _overlay == Overlay.None && !TalkBlocked(target))
         {
-            string label = (pad ? "A: " : "E: ") + target.InteractLabel;
+            string label = In.Label(Btn.Interact) + ": " + target.InteractLabel;
             var m = ui.Font.Measure(label, 3);
             var r = new Rectangle((int)(size.X / 2 - m.X / 2 - 18), size.Y - 92, (int)m.X + 36, 46);
             ui.DrawPanel(sb, r, new Color(40, 30, 50, 220), new Color(255, 240, 200));
@@ -727,7 +917,8 @@ public sealed class PlayScene : IScene
         const int cw = 26, ch = 19, gap = 3;
         int w = cols * (cw + gap) + 14, h = rows * (ch + gap) + 14;
         var r = new Rectangle(size.X - w - 20, size.Y - h - 20, w, h);
-        ui.DrawPanel(sb, r, new Color(30, 22, 40, 190), new Color(255, 236, 200, 200));
+        float a = HudFade(3, r);
+        ui.DrawPanel(sb, r, new Color(30, 22, 40, 190) * a, new Color(255, 236, 200, 200) * a);
         bool bigKey = S.HasBigKey(m.Name);
         for (int ry = 0; ry < rows; ry++)
         for (int rx = 0; rx < cols; rx++)
@@ -742,33 +933,42 @@ public sealed class PlayScene : IScene
             var col = here ? ((int)(World.Time * 3) % 2 == 0 ? new Color(250, 150, 60) : new Color(255, 200, 120))
                 : seen ? new Color(200, 180, 160) : new Color(80, 70, 90);
             if (!seen && !here && !(boss && bigKey)) col *= 0.6f;
-            ui.Rect(sb, cell, col);
-            if (boss && (seen || bigKey)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70));
+            ui.Rect(sb, cell, col * a);
+            if (boss && (seen || bigKey)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70) * a);
         }
     }
 
-    private void DrawCounter(SpriteBatch sb, Texture2D icon, string text, ref int x, int y)
+    private int CounterWidth(Texture2D icon, string text)
+    {
+        int iw = icon.Width * 30 / icon.Height + 6;
+        return iw + (text.Length > 0 ? (int)_app.Ui.Font.Measure(text, 3).X + 22 : 12);
+    }
+
+    private void DrawCounter(SpriteBatch sb, Texture2D icon, string text, ref int x, int y, float a)
     {
         int ih = 30, iw = icon.Width * ih / icon.Height;
-        sb.Draw(icon, new Rectangle(x, y, iw, ih), Color.White);
+        sb.Draw(icon, new Rectangle(x, y, iw, ih), Color.White * a);
         x += iw + 6;
         if (text.Length > 0)
         {
-            _app.Ui.Text(sb, text, new Vector2(x, y + 5), Color.White, 3);
+            _app.Ui.Text(sb, text, new Vector2(x, y + 5), Color.White * a, 3);
             x += (int)_app.Ui.Font.Measure(text, 3).X + 22;
         }
         else x += 12;
     }
 
-    private void DrawSlot(SpriteBatch sb, Rectangle r, Texture2D icon, string key, bool enabled)
+    private void DrawSlot(SpriteBatch sb, Rectangle r, Texture2D icon, string key, bool enabled, float a)
     {
         var ui = _app.Ui;
-        ui.DrawPanel(sb, r, new Color(255, 246, 224, 220));
+        ui.DrawPanel(sb, r, new Color(255, 246, 224, 220) * a, new Color(60, 40, 50) * a);
         int s = r.Width - 24;
-        sb.Draw(icon, new Rectangle(r.X + 12, r.Y + 10, s, s), enabled ? Color.White : Color.White * 0.35f);
-        var kr = new Rectangle(r.Right - 28, r.Bottom - 26, 34, 32);
-        ui.DrawPanel(sb, kr, new Color(60, 40, 70), new Color(255, 240, 200));
-        ui.Text(sb, key, new Vector2(kr.X + 11, kr.Y + 9), Color.White, 2);
+        sb.Draw(icon, new Rectangle(r.X + 12, r.Y + 10, s, s), Color.White * ((enabled ? 1 : 0.35f) * a));
+        // the key badge grows to fit longer names (SPACE, START), hanging off the slot's corner
+        int tw = (int)ui.Font.Measure(key, 2).X;
+        int bw = Math.Max(34, tw + 22);
+        var kr = new Rectangle(r.Right + 6 - bw, r.Bottom - 26, bw, 32);
+        ui.DrawPanel(sb, kr, new Color(60, 40, 70) * a, new Color(255, 240, 200) * a);
+        ui.Text(sb, key, new Vector2(kr.X + (bw - tw) / 2, kr.Y + 9), Color.White * a, 2);
     }
 
     private void DrawBanner(SpriteBatch sb, Point size)
@@ -826,7 +1026,7 @@ public sealed class PlayScene : IScene
         else if (done)
         {
             // say which button moves things on, and whether there's more to come
-            string hint = (In.UsingGamepad ? "A: " : "E: ") + (d.Pages.Count > 0 ? "Next" : "Close");
+            string hint = In.Label(Btn.Interact) + ": " + (d.Pages.Count > 0 ? "Next" : "Close");
             float bob = MathF.Sin(World.Time * 5) * 2;
             var m = ui.Font.Measure(hint, 2);
             ui.Font.Draw(sb, hint, new Vector2(r.Right - 34 - m.X, r.Bottom - 34 + bob), new Color(240, 128, 46), 2, false);
@@ -837,7 +1037,7 @@ public sealed class PlayScene : IScene
     {
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.55f);
-        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 280, 500, 560);
+        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 300, 500, 600);
         ui.DrawPanel(sb, r);
         ui.Font.DrawCentered(sb, "PAUSED", new Vector2(size.X / 2f, r.Y + 50), new Color(240, 128, 46), 5);
         string Bars(float v) => v <= 0 ? "OFF" : new string('#', Math.Max(1, (int)MathF.Round(v / 0.2f)));
@@ -847,13 +1047,13 @@ public sealed class PlayScene : IScene
             if (i == 2) label += ": " + Bars(_app.Audio.MusicVolume);
             if (i == 3) label += ": " + Bars(_app.Audio.SfxVolume);
             if (i == 4) label += ": " + (_app.Settings.Rumble ? "ON" : "OFF");
-            if (i == 5 && _confirmReturn) label = "Sure? Press again";
+            if (i == 6 && _confirmReturn) label = "Sure? Press again";
             var c = i == _menuSel ? new Color(240, 128, 46) : new Color(60, 40, 50);
             var pos = new Vector2(r.X + 80, r.Y + 110 + i * 56);
             if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
             ui.Font.Draw(sb, label, pos, c, 3, false);
         }
-        ui.Font.DrawCentered(sb, "TAB / BACK: items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(100, 68, 84), 2);
+        ui.Font.DrawCentered(sb, In.Label(Btn.Inventory) + ": items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(100, 68, 84), 2);
     }
 
     private void DrawInventory(SpriteBatch sb, Point size)
@@ -882,8 +1082,8 @@ public sealed class PlayScene : IScene
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
         bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire");
-        Row(ui.SwordIcon, "Rowan's Sword", "Slash with J / SPACE (X)", S.HasSword);
-        Row(ui.ShieldIcon, "Wooden Shield", "Hold I / CTRL (trigger)", S.HasShield);
+        Row(ui.SwordIcon, "Rowan's Sword", "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
+        Row(ui.ShieldIcon, "Wooden Shield", "Hold " + In.AllKeyLabels(Btn.Shield) + " (" + In.AllPadLabels(Btn.Shield) + ")", S.HasShield);
         Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
         Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
         Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
@@ -902,17 +1102,13 @@ public sealed class PlayScene : IScene
         ui.Font.Draw(sb, "GOAL", new Vector2(rx, r.Y + 34), new Color(240, 128, 46), 3, false);
         ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
         ui.Font.Draw(sb, "CONTROLS   KEYBOARD / GAMEPAD", new Vector2(rx, r.Y + 196), new Color(240, 128, 46), 2, false);
-        string controls =
-            "MOVE      WASD/ARROWS / STICK\n" +
-            "SWORD     J, SPACE    / X\n" +
-            "ITEM      K           / Y\n" +
-            "SWAP ITEM Q           / RB\n" +
-            "ROLL      L, SHIFT    / B\n" +
-            "SHIELD    I, CTRL     / LT,RT\n" +
-            "TALK      E, ENTER    / A\n" +
-            "PAUSE     ESC, P      / START\n" +
-            "ITEMS     TAB         / BACK\n" +
-            "FULLSCREEN  F11";
+        var lines = new List<string> { "MOVE".PadRight(12) + "WASD, ARROWS".PadRight(14) + "/ STICK, D-PAD" };
+        foreach (var b in Bindings.Remappable)
+            lines.Add(Bindings.ActionName(b).ToUpperInvariant().PadRight(12) + In.AllKeyLabels(b).PadRight(14) + "/ " + In.AllPadLabels(b));
+        lines.Add("FULLSCREEN".PadRight(12) + "F11");
+        lines.Add("");
+        lines.Add("CHANGE THESE: PAUSE > CONTROLS");
+        string controls = string.Join("\n", lines);
         ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
         ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
     }
