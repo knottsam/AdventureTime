@@ -73,7 +73,7 @@ public sealed class PipApp : Game
         Ui = new Ui(GraphicsDevice);
         Audio = new Audio(!_opt.Mute);
         _sb = new SpriteBatch(GraphicsDevice);
-        _rt = new RenderTarget2D(GraphicsDevice, ViewW, ViewH, false, SurfaceFormat.Color, DepthFormat.Depth24, _opt.TestScript != null ? 0 : 4, RenderTargetUsage.DiscardContents);
+        _rt = new RenderTarget2D(GraphicsDevice, ViewW, ViewH, false, SurfaceFormat.Color, DepthFormat.Depth24, _opt.TestScript != null ? 0 : 4, RenderTargetUsage.PreserveContents);
         Play = new PlayScene(this);
 
         if (_opt.TestScript != null)
@@ -86,7 +86,14 @@ public sealed class PipApp : Game
 
     public void ShowTitle() => Scene = new TitleScene(this);
 
-    public void ShowEnding() => Scene = new EndingScene(this);
+    public void ShowEnding(int chapter = 2) => Scene = new EndingScene(this, chapter);
+
+    /// <summary>After chapter one's ending, play carries on in the village.</summary>
+    public void BeginChapter2()
+    {
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, true);
+    }
 
     public void NewGame()
     {
@@ -99,7 +106,7 @@ public sealed class PipApp : Game
     {
         Save = save;
         if (Save.Hp <= 0) Save.Hp = Math.Min(Save.MaxHp, 6);
-        var map = Save.Map == "dungeon" ? "dungeon" : "overworld";
+        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" ? Save.Map : "overworld";
         var pos = Save.X >= 0 ? new Vector2(Save.X, Save.Z) : Maps.DefaultSpawn(map);
         Scene = Play;
         Play.Begin(map, pos, Maps.DefaultFacing(map), false);
@@ -127,8 +134,11 @@ public sealed class PipApp : Game
         base.Update(gameTime);
     }
 
+    public int DrawCount;
+
     protected override void Draw(GameTime gameTime)
     {
+        DrawCount++;
         GraphicsDevice.SetRenderTarget(_rt);
         GraphicsDevice.Clear(Color.Black);
         Scene.Draw(_sb, new Point(ViewW, ViewH));

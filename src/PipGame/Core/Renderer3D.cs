@@ -93,12 +93,16 @@ public sealed class Renderer3D
             _scratch[i] = new VertexPositionColor(mesh.Positions[i], col);
         }
         _fx.World = world;
+        // a mirrored transform flips triangle winding, so swap which side gets culled
+        bool mirrored = world.Determinant() < 0;
+        var front = mirrored ? CullFront : CullBack;
+        var back = mirrored ? CullBack : CullFront;
         if (alpha < 1f)
         {
             Device.BlendState = BlendState.AlphaBlend;
             Device.DepthStencilState = DepthReadOnly;
         }
-        Device.RasterizerState = CullBack;
+        Device.RasterizerState = front;
         _fx.CurrentTechnique.Passes[0].Apply();
         Device.DrawUserPrimitives(PrimitiveType.TriangleList, _scratch, 0, n / 3);
 
@@ -109,11 +113,11 @@ public sealed class Renderer3D
             var oc = flash > 0.5f ? Color.White : OutlineColor;
             for (int i = 0; i < n; i++)
                 _scratch[i] = new VertexPositionColor(mesh.Positions[i] + mesh.OutlineNormals[i] * w, oc);
-            Device.RasterizerState = CullFront;
+            Device.RasterizerState = back;
             _fx.CurrentTechnique.Passes[0].Apply();
             Device.DrawUserPrimitives(PrimitiveType.TriangleList, _scratch, 0, n / 3);
-            Device.RasterizerState = CullBack;
         }
+        Device.RasterizerState = CullBack;
         if (alpha < 1f)
         {
             Device.BlendState = BlendState.Opaque;

@@ -26,13 +26,29 @@ public static class Npcs
     private static string[] ElderLines(GameWorld w)
     {
         var s = w.Save;
+        if (s.Has("got:snowheart"))
+            return new[] { "The frost is gone and the Sunstone shines. Two great adventures, Pip! Bramblewick will be telling your story for generations." };
+        if (s.Has("chapter1_done"))
+        {
+            if (!s.Has("ice_melted"))
+                return new[]
+                {
+                    "Pip, thank goodness. Have you felt the frost each morning? It isn't natural.",
+                    "It comes from Frostpeak, beyond the east woods. Long ago a creature called Shiverclaw guarded the Snowheart in the Glacier Temple up there.",
+                    "The old trail east is sealed with ice. But the Sunstone holds the warmth of a thousand summers... Take it to the ice in the east woods.",
+                    "Go through the meadow, past the brambles, and follow the trail into the woods on the east side.",
+                };
+            if (!s.HasHookshot)
+                return new[] { "The ice melted? Wonderful! Climb to the Glacier Temple at Frostpeak's summit. There's an old hermit up there, Pell. He may help you." };
+            return new[] { "A hookshot! I always wanted one of those. Be brave, Pip. The Snowheart is waiting." };
+        }
         if (s.Has("got:sunstone"))
             return new[] { "You did it, Pip! I can feel the warmth of the Sunstone from here. The whole village is proud of you." };
         if (!s.Has("brambles_cut"))
             return new[] { "The brambles at the north fence have grown wild. Give them a good slash with that sword!", "Press J or SPACE (X on a gamepad) to swing." };
         if (!s.HasBow)
             return new[] { "The ruin is a maze of locked doors and old tricks. Push blocks, press switches, and keep an eye out for keys.", "Legends say a bow lies hidden somewhere inside." };
-        if (!s.BigKey)
+        if (!s.HasBigKey("dungeon"))
             return new[] { "A bow! Splendid. Those stone eyes in the ruin can't stand being hit by an arrow." };
         return new[] { "You have the Big Key? Then the guardian awaits. Strike its eye after it slams the ground, then go for the core!" };
     }
@@ -81,6 +97,8 @@ public static class Npcs
     public static Npc Fisher(Vector2 pos) => new("Tobbin", Models.Fisher, pos, MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (s.Has("got:snowheart")) return new[] { "No more ice on my pond. Bliss. Ribbit." };
+        if (s.Has("chapter1_done")) return new[] { "Ribbit... my pond froze over last night. In SPRING! Something's wrong up on Frostpeak.", "Those ice bats up there flutter in loops. Wait for them to swoop close, then swing." };
         if (s.Has("got:sunstone")) return new[] { "Fish are biting again now the Sunstone's back. Ribbit!" };
         return new[]
         {
@@ -95,6 +113,8 @@ public static class Npcs
         var s = w.Save;
         if (!s.HasSword)
             return new[] { "The path north is all brambles! Grandpa Rowan says only a proper sword could cut through.", "He lives in the house to the west, by the path." };
+        if (s.Has("chapter1_done") && !s.Has("got:snowheart"))
+            return new[] { "Brrr! It's so cold in the mornings now. Grandpa Rowan says you're going to the mountain!", "Bring me back a snowball? Pleeease?" };
         if (!s.Has("got:sunstone"))
             return new[]
             {

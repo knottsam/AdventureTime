@@ -22,6 +22,8 @@ public enum Tile : byte
     WallLow,
     Pit,
     Carpet,
+    Snow,
+    Ice,        // slippery
 }
 
 public sealed class Warp
@@ -53,6 +55,8 @@ public sealed class Map
     public readonly List<PropInstance> Props = new();
     public string Music = "overworld";
     public string DisplayName = "";
+    public bool Snowy;     // overworld ground is snow
+    public bool IceTheme;  // dungeon in icy stone
 
     // Dungeon rooms: the map is a grid of RoomW x RoomH rooms.
     public const int RoomW = 16, RoomH = 12;
@@ -172,13 +176,27 @@ public sealed class Map
             case Tile.Pine:
             case Tile.Boulder:
             case Tile.Fence:
+            case Tile.Snow:
             case Tile.Solid when !IsDungeon:
-                ground = ((x + y) & 1) == 0 ? Pal.Grass : Lerp(Pal.Grass, Pal.GrassDark, 0.3f);
-                ground = Lerp(ground, Pal.GrassDark, v * 0.35f);
+                if (Snowy || t == Tile.Snow)
+                {
+                    ground = ((x + y) & 1) == 0 ? new Color(240, 246, 252) : new Color(226, 236, 248);
+                    ground = Lerp(ground, new Color(214, 226, 244), v * 0.4f);
+                }
+                else
+                {
+                    ground = ((x + y) & 1) == 0 ? Pal.Grass : Lerp(Pal.Grass, Pal.GrassDark, 0.3f);
+                    ground = Lerp(ground, Pal.GrassDark, v * 0.35f);
+                }
                 TopQuad(tb, x, y, 0, ground);
                 break;
+            case Tile.Ice:
+                ground = ((x + y) & 1) == 0 ? new Color(176, 222, 248) : new Color(162, 212, 244);
+                ground = Lerp(ground, new Color(210, 240, 255), (Hash(x * 3, y) > 0.8f ? 0.8f : 0.1f));
+                TopQuad(tb, x, y, 0.004f, ground);
+                break;
             case Tile.Path:
-                ground = Lerp(Pal.Dirt, new Color(200, 160, 105), v * 0.6f);
+                ground = Snowy ? Lerp(new Color(206, 200, 196), new Color(190, 186, 186), v * 0.6f) : Lerp(Pal.Dirt, new Color(200, 160, 105), v * 0.6f);
                 TopQuad(tb, x, y, 0.005f, ground);
                 break;
             case Tile.RuinFloor:
@@ -187,16 +205,24 @@ public sealed class Map
                 break;
             case Tile.Floor:
             case Tile.Solid:
-                ground = ((x + y) & 1) == 0 ? new Color(98, 102, 128) : new Color(86, 90, 114);
-                ground = Lerp(ground, new Color(76, 80, 100), v * 0.4f);
+                if (IceTheme)
+                {
+                    ground = ((x + y) & 1) == 0 ? new Color(120, 150, 190) : new Color(108, 138, 178);
+                    ground = Lerp(ground, new Color(96, 126, 166), v * 0.4f);
+                }
+                else
+                {
+                    ground = ((x + y) & 1) == 0 ? new Color(98, 102, 128) : new Color(86, 90, 114);
+                    ground = Lerp(ground, new Color(76, 80, 100), v * 0.4f);
+                }
                 TopQuad(tb, x, y, 0, ground);
                 break;
             case Tile.Carpet:
-                ground = (x + y) % 2 == 0 ? new Color(150, 50, 70) : new Color(140, 44, 64);
+                ground = IceTheme ? ((x + y) % 2 == 0 ? new Color(70, 90, 170) : new Color(62, 82, 160)) : (x + y) % 2 == 0 ? new Color(150, 50, 70) : new Color(140, 44, 64);
                 TopQuad(tb, x, y, 0.005f, ground);
                 break;
             case Tile.Water:
-                ground = Lerp(Pal.Water, new Color(70, 150, 220), v * 0.5f);
+                ground = Snowy ? Lerp(new Color(70, 130, 190), new Color(60, 115, 175), v * 0.5f) : Lerp(Pal.Water, new Color(70, 150, 220), v * 0.5f);
                 TopQuad(tb, x, y, -0.28f, ground);
                 for (int d = 0; d < 4; d++)
                 {
@@ -215,14 +241,14 @@ public sealed class Map
             case Tile.Cliff:
             {
                 float h = 1.3f;
-                TopQuad(tb, x, y, h, Lerp(Pal.Grass, Pal.GrassDark, v * 0.4f));
+                TopQuad(tb, x, y, h, Snowy ? new Color(244, 248, 252) : Lerp(Pal.Grass, Pal.GrassDark, v * 0.4f));
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
                     if (this[x + dx, y + dy] != Tile.Cliff)
                     {
-                        SideFace(tb, x, y, d, 0, h - 0.18f, Lerp(Pal.Rock, Pal.RockDark, (x * 3 + y) % 3 * 0.3f));
-                        SideFace(tb, x, y, d, h - 0.18f, h, Pal.GrassDark);
+                        SideFace(tb, x, y, d, 0, h - 0.18f, Snowy ? Lerp(new Color(130, 140, 170), new Color(110, 120, 150), (x * 3 + y) % 3 * 0.3f) : Lerp(Pal.Rock, Pal.RockDark, (x * 3 + y) % 3 * 0.3f));
+                        SideFace(tb, x, y, d, h - 0.18f, h, Snowy ? new Color(225, 235, 248) : Pal.GrassDark);
                     }
                 }
                 break;
@@ -231,7 +257,7 @@ public sealed class Map
             case Tile.WallLow:
             {
                 float h = t == Tile.Wall ? 1.25f : 0.35f;
-                var top = Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
+                var top = IceTheme ? Lerp(new Color(226, 240, 252), new Color(206, 226, 246), v) : Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
                 TopQuad(tb, x, y, h, top);
                 for (int d = 0; d < 4; d++)
                 {
@@ -239,7 +265,7 @@ public sealed class Map
                     var n = this[x + dx, y + dy];
                     if (n != Tile.Wall && n != Tile.WallLow && n != Tile.Void || (n == Tile.WallLow && t == Tile.Wall))
                     {
-                        var side = Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
+                        var side = IceTheme ? Lerp(new Color(150, 186, 222), new Color(126, 164, 206), ((x * 7 + y * 3) % 4) / 4f) : Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
                         SideFace(tb, x, y, d, 0, h, side);
                         // dark trim along the top edge and a mortar line gives the blocks some definition
                         SideFace(tb, x, y, d, h - 0.06f, h, new Color(70, 52, 50), 0.004f);

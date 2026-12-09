@@ -7,7 +7,7 @@ namespace PipGame.Entities;
 /// <summary>Pip the fox: walks, swings a sword, rolls, blocks with a shield and fires a bow.</summary>
 public sealed class Player : Entity
 {
-    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition }
+    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled }
 
     public St State = St.Normal;
     private float _stateTime;
@@ -25,6 +25,9 @@ public sealed class Player : Entity
     public Mesh HeldMesh;
     public float DeadTime;
     private Vector2 _lastSafe;
+    private Vector2 _vel;           // used for sliding on ice
+    public Hookshot Hook;           // the hookshot head while it's out
+    private Vector2 _pullTarget;
 
     public const float WalkSpeed = 4.7f;
     public const float RollSpeed = 9.5f;
@@ -56,6 +59,10 @@ public sealed class Player : Entity
             case St.Swing: UpdateSwing(dt); break;
             case St.Roll: UpdateRoll(dt); break;
             case St.Bow: UpdateBow(dt); break;
+            case St.Hook:
+                if (Hook == null || Hook.Dead) HookFinished();
+                break;
+            case St.Pulled: UpdatePulled(dt); break;
             case St.Hurt:
                 W.Move(this, _knock * dt);
                 _knock *= MathF.Pow(0.02f, dt);
@@ -91,7 +98,7 @@ public sealed class Player : Entity
 
     private void CheckPit()
     {
-        if (State is St.Falling or St.Dead or St.Transition or St.Hold) return;
+        if (State is St.Falling or St.Dead or St.Transition or St.Hold or St.Pulled) return;
         if (W.TileAt(Pos) == Tile.Pit)
         {
             SetState(St.Falling);
@@ -106,12 +113,22 @@ public sealed class Player : Entity
         Blocking = shield;
         float speed = WalkSpeed * (shield ? 0.45f : 1f);
 
-        if (move.LengthSquared() > 0.01f)
+        bool onIce = W.TileAt(Pos) == Tile.Ice;
+        var desired = move * speed;
+        if (onIce) _vel = Vector2.Lerp(_vel, desired, 1 - MathF.Exp(-dt * 1.4f));
+        else _vel = desired;
+
+        if (_vel.LengthSquared() > 0.0004f || move.LengthSquared() > 0.01f)
         {
-            if (!shield) Facing = AngleOf(move);
-            var (bx, by) = W.Move(this, move * speed * dt, true);
-            _walkPhase += dt * 13f * move.Length() * (shield ? 0.6f : 1);
-            _speedNow = move.Length();
+            if (!shield && move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+            var (bx, by) = W.Move(this, _vel * dt, true);
+            if (bx) _vel.X = 0;
+            if (by) _vel.Y = 0;
+            float sp = MathF.Min(1, _vel.Length() / WalkSpeed);
+            if (onIce && move.LengthSquared() < 0.01f) sp *= 0.2f; // gliding, feet still
+            _walkPhase += dt * 13f * sp * (shield ? 0.6f : 1);
+            _speedNow = sp;
+            if (onIce && W.Rng.NextDouble() < 0.15 * sp) W.Burst(new Vector3(Pos.X, 0.05f, Pos.Y), new Color(230, 245, 255), 1, 0.8f, 0.06f);
 
             // pushing blocks
             var card = Cardinal(move);
@@ -161,28 +178,88 @@ public sealed class Player : Entity
             W.App.Audio.Play("roll");
             return;
         }
+        if (In.Pressed(Btn.Swap) && S.HasBow && S.HasHookshot)
+        {
+            S.Equipped = S.ActiveItem == "bow" ? "hookshot" : "bow";
+            W.App.Audio.Play("menu");
+            W.App.Play.Toast(S.Equipped == "bow" ? "Bow ready" : "Hookshot ready");
+        }
         if (In.Pressed(Btn.Item))
         {
-            if (!S.HasBow) return;
-            if (S.Arrows <= 0)
+            switch (S.ActiveItem)
             {
-                W.App.Audio.Play("error");
-                return;
+                case "bow":
+                    if (S.Arrows <= 0)
+                    {
+                        W.App.Audio.Play("error");
+                        return;
+                    }
+                    if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+                    SetState(St.Bow);
+                    _arrowFired = false;
+                    break;
+                case "hookshot":
+                    if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+                    _vel = Vector2.Zero;
+                    SetState(St.Hook);
+                    Hook = new Hookshot(this, FacingDir) { Pos = Pos + FacingDir * 0.4f };
+                    W.Add(Hook);
+                    W.App.Audio.Play("hookshot");
+                    break;
             }
-            SetState(St.Bow);
-            _arrowFired = false;
         }
+    }
+
+    /// <summary>Called by the hookshot when it bites into a post: Pip is reeled in.</summary>
+    public void BeginPull(Vector2 anchor)
+    {
+        var d = anchor - Pos;
+        float len = d.Length();
+        _pullTarget = len > 1.05f ? anchor - d / len * 1.0f : Pos;
+        SetState(St.Pulled);
+        Invuln = MathF.Max(Invuln, 0.05f);
+    }
+
+    public void HookFinished()
+    {
+        Hook = null;
+        if (State is St.Hook or St.Pulled) SetState(St.Normal);
+    }
+
+    private void UpdatePulled(float dt)
+    {
+        Invuln = MathF.Max(Invuln, 0.05f);
+        var d = _pullTarget - Pos;
+        float step = 15f * dt;
+        if (d.Length() <= step || _stateTime > 1.5f)
+        {
+            if (d.Length() <= step) Pos = _pullTarget;
+            Hook?.Finish();
+            HookFinished();
+            // never leave Pip hovering over a chasm
+            if (W.TileAt(Pos) == Tile.Pit) Pos = _lastSafe;
+            return;
+        }
+        Pos += Vector2.Normalize(d) * step;
+        _walkPhase += dt * 4;
     }
 
     public Entity FindInteractable()
     {
         Entity best = null;
-        float bestD = 1.25f;
+        float bestD = 1.4f;
         foreach (var e in W.Entities)
         {
             if (e.Dead || !e.CanInteract || e == this) continue;
             var d = e.Pos - Pos;
-            float dist = d.Length() - e.Radius;
+            float dist;
+            if (e.Half != Vector2.Zero)
+            {
+                // distance to the edge of a rectangular thing (doors, ice walls)
+                float dx = MathF.Max(0, MathF.Abs(d.X) - e.Half.X), dy = MathF.Max(0, MathF.Abs(d.Y) - e.Half.Y);
+                dist = MathF.Sqrt(dx * dx + dy * dy);
+            }
+            else dist = d.Length() - e.Radius;
             if (dist > bestD) continue;
             if (d.LengthSquared() > 0.0001f && Vector2.Dot(Vector2.Normalize(d), FacingDir) < 0.35f) continue;
             best = e;
@@ -269,7 +346,7 @@ public sealed class Player : Entity
 
     public override bool TakeHit(Hit hit)
     {
-        if (State is St.Dead or St.Falling or St.Transition or St.Hold) return false;
+        if (State is St.Dead or St.Falling or St.Transition or St.Hold or St.Pulled) return false;
         if (Invuln > 0) return false;
         // shield blocks frontal attacks
         if (Blocking && hit.Kind != HitKind.Explosion)
@@ -284,6 +361,7 @@ public sealed class Player : Entity
             }
         }
         Damage(hit.Damage, hit.Source);
+        if (Hook != null) { Hook.Finish(); Hook = null; }
         var away = Pos - hit.From;
         if (away.LengthSquared() < 0.0001f) away = -FacingDir;
         _knock = Vector2.Normalize(away) * 9f;
@@ -423,7 +501,12 @@ public sealed class Player : Entity
                 r.Draw(Models.Sword, Matrix.CreateRotationZ(0.7f) * Matrix.CreateRotationX(0.2f) * Matrix.CreateTranslation(0.08f, 0.3f + bob, -0.27f) * root, flash: flash);
         }
 
-        if (State == St.Bow)
+        if (State is St.Hook or St.Pulled)
+        {
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+            r.Draw(Models.HookshotGun, Matrix.CreateTranslation(0.12f, 0.52f + bob, 0.32f) * root, flash: flash);
+        }
+        else if (State == St.Bow)
         {
             r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
             r.Draw(Models.Bow, Matrix.CreateTranslation(0.0f, 0.55f + bob, 0.38f) * root, flash: flash);

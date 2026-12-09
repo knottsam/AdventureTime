@@ -4,11 +4,17 @@ A small Zelda-style action-adventure in 2.5D, built with **MonoGame** and **C#**
 
 The ground under Bramblewick Village has been rumbling for three nights, and the flowers of Whisperwind Meadow are wilting. Pip the fox takes up Elder Rowan's old sword and heads for the Sunken Ruin, where the stone guardian Gravelmaw sits on the Sunstone.
 
+In **chapter two**, a bitter frost creeps down from Frostpeak. The Sunstone melts the ice sealing the east trail, and Pip climbs to the Glacier Temple to face Shiverclaw and claim the Snowheart.
+
 ![Title screen](docs/title.png)
 
 | Whisperwind Meadow | The Sunken Ruin | Gravelmaw |
 |---|---|---|
 | ![Meadow](docs/meadow.png) | ![Dungeon](docs/dungeon.png) | ![Boss](docs/boss.png) |
+
+| Frostpeak Pass | The Glacier Temple | Shiverclaw |
+|---|---|---|
+| ![Frostpeak](docs/frostpeak.png) | ![Temple](docs/temple.png) | ![Shiverclaw](docs/shiverclaw.png) |
 
 Every 3D model, the cel-shading, the pixel font, the HUD icons, the music and the sound effects are generated in code at start-up. There are no asset files and no content pipeline step.
 
@@ -37,7 +43,8 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 |---|---|---|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Sword | J or Space | X |
-| Bow (fire arrow) | K | Y |
+| Use item (bow / hookshot) | K | Y |
+| Swap item | Q | RB |
 | Roll (invulnerable) | L or Left Shift | B |
 | Raise shield (hold) | I or Left Ctrl | LT / RT / LB |
 | Talk / read / open | E or Enter | A |
@@ -59,7 +66,21 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
   - a timed pair of eye switches
   - the **Bow**, a **Heart Container** and the **Big Key**
 - **Gravelmaw**: a two-phase boss. After each ground slam, its chest eye opens. Hit the eye with an arrow to topple it, then strike its core with the sword. At half health it speeds up, hurls rocks and calls in slimes.
-- Title screen, pause menu (save, music volume, quit), inventory and controls screen, game over and continue, and an ending.
+### Chapter two: Frostpeak
+
+- **The east trail**: a wall of ice in the meadow's east woods. Once you have the Sunstone, examine it to melt it.
+- **Frostpeak Pass**: a snowy mountain with a slippery frozen lake, ice bats, frost goblins and archers, and Old Pell the owl hermit at his camp. A hookshot-only ledge over a crevasse hides a purse of gems.
+- **The Glacier Temple**: another 10-room dungeon built around ice and the new item:
+  - floors of slippery ice, and push blocks that glide until something stops them
+  - crystal turrets that fire ice shards along rows and columns
+  - the **Hookshot**: it pulls you to wooden posts across chasms, dazes and drags in small foes, grabs far-off pickups and flips beetles
+  - a chasm hall, an island you can only reach by hookshot (with a **Heart Container**), an ice rink with pits, and a sliding-block puzzle for the **Big Key**
+- **Shiverclaw**: a giant frost crab. Its crystal shell turns swords and arrows. When it rears up, hookshot the iron ring under its shell to flip it, then strike its belly. At half health it scuttles faster, sprays more shards and shakes icicles from the ceiling.
+- Press **Q / RB** to swap between the bow and the hookshot. Each dungeon keeps its own small keys and Big Key.
+
+### Menus and saving
+
+- Title screen, pause menu (save, music volume, quit), inventory and controls screen, game over and continue, a chapter-one ending that leads into chapter two, and a final ending.
 - One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows.
 
 ### Tips
@@ -67,6 +88,8 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 - Beetles' shells block sword hits from the front. Sidestep their charge so they hit a wall and get dizzy, strike from behind, or flip them with an arrow.
 - You can't be hurt mid-roll, and the shield stops spears and arrows from the front.
 - If a push block gets stuck, leave the room and come back: unsolved blocks reset.
+- On ice, let go early: Pip keeps sliding. Blocks pushed onto ice glide until they hit something.
+- The hookshot only grabs wooden posts with iron rings (and Shiverclaw's ring). Aim straight at them.
 
 ## How it's built
 
@@ -92,4 +115,9 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `tour` (a visit to every area), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases) and `play`. The `play` script runs a full playthrough: it gets the sword, cuts the brambles, solves every dungeon puzzle, beats Gravelmaw with arrows and the sword, and reaches the ending. The process exits with code 1 if any check fails.
+Scripts: `smoke` (title and start), `tour` and `tour2` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play` and `play2`.
+
+- `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
+- `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and reaches the final ending.
+
+The process exits with code 1 if any check fails.

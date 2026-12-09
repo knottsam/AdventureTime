@@ -15,11 +15,23 @@ public static class Maps
     public static MapDef Build(string name) => name switch
     {
         "dungeon" => Dungeon(),
+        "frostpeak" => Frostpeak.Build(),
+        "icetemple" => Frostpeak.Temple(),
         _ => Overworld(),
     };
 
-    public static Vector2 DefaultSpawn(string name) => name == "dungeon" ? DungeonEntryPos : NewGameStart;
-    public static float DefaultFacing(string name) => MathHelper.Pi;
+    public static Vector2 DefaultSpawn(string name) => name switch
+    {
+        "dungeon" => DungeonEntryPos,
+        "frostpeak" => Frostpeak.EntryPos,
+        "icetemple" => Frostpeak.TempleEntryPos,
+        _ => NewGameStart,
+    };
+
+    public static float DefaultFacing(string name) => name == "frostpeak" ? MathHelper.PiOver2 : MathHelper.Pi;
+
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple";
+    public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
 
     private static float Hash(int x, int y, int salt = 0)
     {
@@ -108,8 +120,18 @@ public static class Maps
             if (!clearing && !trail && Hash(x, y, 3) < 0.78f) m[x, y] = Hash(x, y, 4) < 0.6f ? Tile.Pine : Tile.Tree;
         }
         E.Add(new Chest("ow_clearing", C(41, 19), ItemKind.GemHoard));
-        m.AddProp(Models.Stump, Matrix.CreateTranslation(43.5f, 0, 20.5f));
-        m[43, 20] = Tile.Solid;
+        m.AddProp(Models.Stump, Matrix.CreateTranslation(42.5f, 0, 21.5f));
+        m[42, 21] = Tile.Solid;
+        // the east trail to Frostpeak, sealed by ice until the Sunstone is found
+        m.Fill(43, 19, 47, 20, Tile.Path);
+        for (int x = 43; x <= 47; x++)
+        {
+            m[x, 18] = Hash(x, 18) < 0.5f ? Tile.Tree : Tile.Pine;
+            m[x, 21] = Hash(x, 21) < 0.5f ? Tile.Tree : Tile.Pine;
+        }
+        E.Add(new IceBarrier(new Vector2(45.5f, 20f)));
+        m.Warps.Add(new Warp { Area = new Rectangle(47, 19, 1, 2), TargetMap = "frostpeak", TargetPos = Frostpeak.EntryPos, TargetFacing = MathHelper.PiOver2 });
+        E.Add(new SignPost(C(39, 19), "EAST: Frostpeak Pass\nThe old road to the Glacier Temple."));
         m.AddProp(Models.Mushroom, Matrix.CreateTranslation(39.7f, 0, 18.6f), outline: true);
         m.AddProp(Models.Mushroom, Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(42.6f, 0, 17.8f), outline: true);
 

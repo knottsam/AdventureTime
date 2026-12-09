@@ -157,17 +157,28 @@ public sealed class EndingScene : IScene
     private float _t;
     private float _fade = 1;
     private bool _leaving;
+    private readonly int _chapter;
+    private readonly string[] Lines;
 
-    private static readonly string[] Lines =
+    private static readonly string[] Chapter1 =
     {
         "With the Sunstone returned, warm light spread across Whisperwind Meadow.",
         "The rumbling stopped. The wilted flowers lifted their heads.",
+        "But far to the east, on the peaks of Frostpeak, something cold was stirring...",
+    };
+
+    private static readonly string[] Chapter2 =
+    {
+        "With the Snowheart claimed, the bitter frost melted from Frostpeak and the meadow alike.",
+        "Old Pell swears the mountain sang the day spring came back.",
         "And in Bramblewick, a small fox with a big sword was the talk of the village for years to come.",
     };
 
-    public EndingScene(PipApp app)
+    public EndingScene(PipApp app, int chapter = 2)
     {
         _app = app;
+        _chapter = chapter;
+        Lines = chapter == 1 ? Chapter1 : Chapter2;
         _world = new GameWorld(app);
         _world.Load(Maps.Build("overworld"), Maps.NewGameStart, MathHelper.Pi);
         _world.Map.Sky = new Color(255, 214, 170);
@@ -189,7 +200,8 @@ public sealed class EndingScene : IScene
             if (_fade >= 1)
             {
                 _world.Dispose();
-                _app.ShowTitle();
+                if (_chapter == 1) _app.BeginChapter2();
+                else _app.ShowTitle();
             }
             return;
         }
@@ -216,13 +228,14 @@ public sealed class EndingScene : IScene
         {
             var r = new Rectangle(size.X / 2 - 330, 40, 660, 240);
             ui.DrawPanel(sb, r, new Color(255, 246, 224, (int)(235 * ca)), new Color(60, 40, 50) * ca);
-            ui.Font.DrawCentered(sb, "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, 5);
+            ui.Font.DrawCentered(sb, _chapter == 1 ? "CHAPTER ONE COMPLETE" : "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, _chapter == 1 ? 4 : 5);
             var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
-            ui.Font.DrawCentered(sb, "Pip and the Sunken Ruin\nMade with MonoGame. Every model, sound and note built in code.", new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
+            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple." : "Pip and the Sunken Ruin\nMade with MonoGame. Every model, sound and note built in code.";
+            ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
             if (_t > 15 && (int)(_t * 2) % 2 == 0)
-                ui.Font.DrawCentered(sb, "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
+                ui.Font.DrawCentered(sb, _chapter == 1 ? "Press ENTER to continue" : "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);
         sb.End();

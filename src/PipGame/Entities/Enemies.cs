@@ -31,9 +31,25 @@ public abstract class Enemy : Entity
     /// <summary>Return false to make the hit bounce off (armour, closed eyes, etc.).</summary>
     protected virtual bool Vulnerable(Hit hit) => true;
 
+    public float Stun;
+    public Color Tint = Color.White;
+
+    /// <summary>Hookshot: light foes are dazed and dragged in; override for special reactions.</summary>
+    protected virtual bool OnHooked(Hit hit)
+    {
+        if (MaxHp <= 1) return false; // fall through to normal damage
+        Stun = 1.8f;
+        Flash = 0.6f;
+        var toward = hit.From - Pos;
+        if (toward.LengthSquared() > 0.001f) Knock = Vector2.Normalize(toward) * 7f;
+        W.App.Audio.Play("bonk");
+        return true;
+    }
+
     public override bool TakeHit(Hit hit)
     {
         if (Invuln > 0 || Dead) return false;
+        if (hit.Kind == HitKind.Hook && OnHooked(hit)) return true;
         if (!Vulnerable(hit))
         {
             W.App.Audio.Play("clink");
@@ -79,6 +95,12 @@ public abstract class Enemy : Entity
             HurtTime -= dt;
             return true;
         }
+        if (Stun > 0)
+        {
+            Stun -= dt;
+            if (W.Rng.NextDouble() < 0.1) W.Burst(new Vector3(Pos.X, 1f, Pos.Y), Pal.Gold, 1, 1, 0.06f, true);
+            return true;
+        }
         return false;
     }
 
@@ -101,9 +123,13 @@ public sealed class Slime : Enemy
     private Vector2 _hopDir;
     private float _vy;
 
-    public Slime(Vector2 pos)
+    public bool Frost;
+    protected override bool OnHooked(Hit hit) => false;
+
+    public Slime(Vector2 pos, bool frost = false)
     {
         Pos = pos;
+        Frost = frost;
         Hp = 2;
         Radius = 0.36f;
         ContactDamage = 1;
@@ -146,7 +172,7 @@ public sealed class Slime : Enemy
         Shadow(r, 0.4f * (1 - Y * 0.3f));
         float squash = _hopping ? 1 + MathF.Min(0.25f, MathF.Abs(_vy) * 0.04f) : 1 - MathF.Max(0, 0.15f - T * 0.3f) + MathF.Sin(W.Time * 6 + Home.X) * 0.04f;
         var m = Matrix.CreateScale(1 / MathF.Sqrt(squash), squash, 1 / MathF.Sqrt(squash)) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
-        r.Draw(Models.Slime, m, flash: Flash);
+        r.Draw(Frost ? Models.FrostSlime : Models.Slime, m, flash: Flash);
     }
 }
 
@@ -159,9 +185,12 @@ public sealed class Goblin : Enemy
     private float _walk;
     private bool _jabbed;
 
-    public Goblin(Vector2 pos)
+    public bool Frost;
+
+    public Goblin(Vector2 pos, bool frost = false)
     {
         Pos = pos;
+        Frost = frost;
         Hp = 3;
         Radius = 0.34f;
         ContactDamage = 1;
@@ -245,7 +274,7 @@ public sealed class Goblin : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.06f;
         float lean = _s == S.Windup ? -0.25f : _s == S.Lunge ? 0.3f : 0;
         var root = Matrix.CreateRotationX(lean) * Matrix.CreateTranslation(0, bob, 0) * Root();
-        r.Draw(Models.Goblin, root, flash: Flash);
+        r.Draw(Frost ? Models.FrostGoblin : Models.Goblin, root, flash: Flash);
         float spearZ = _s == S.Windup ? -0.3f : _s == S.Lunge ? 0.35f : 0;
         float spearY = _s == S.Wander ? 0.55f : 0.42f;
         var spear = (_s == S.Wander ? Matrix.CreateRotationX(-1.1f) : Matrix.Identity) * Matrix.CreateTranslation(-0.28f, spearY, spearZ) * root;
@@ -260,9 +289,12 @@ public sealed class Archer : Enemy
     private float _windup;
     private float _walk;
 
-    public Archer(Vector2 pos)
+    public bool Frost;
+
+    public Archer(Vector2 pos, bool frost = false)
     {
         Pos = pos;
+        Frost = frost;
         Hp = 2;
         Radius = 0.34f;
         ContactDamage = 1;
@@ -285,7 +317,7 @@ public sealed class Archer : Enemy
             if (_windup <= 0)
             {
                 var dir = Vector2.Normalize(ToPlayer);
-                var shot = new EnemyShot(this, dir, 8f, EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
+                var shot = new EnemyShot(this, dir, 8f, Frost ? EnemyShot.Kind.IceShard : EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
                 W.Add(shot);
                 W.App.Audio.Play("arrow");
                 _shootTimer = 2.0f + (float)W.Rng.NextDouble() * 0.8f;
@@ -316,7 +348,7 @@ public sealed class Archer : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.05f;
         var root = Matrix.CreateTranslation(0, bob, 0) * Root();
         float shake = _windup > 0 ? MathF.Sin(W.Time * 60) * 0.02f : 0;
-        r.Draw(Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
+        r.Draw(Frost ? Models.FrostArcher : Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
         r.Draw(Models.Bow, Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.05f, 0.5f, 0.32f) * root, flash: Flash);
     }
 }
@@ -339,6 +371,12 @@ public sealed class Beetle : Enemy
         Radius = 0.42f;
         ContactDamage = 2;
         DropChance = 0.6f;
+    }
+
+    protected override bool OnHooked(Hit hit)
+    {
+        if (_s != S.Dizzy) Dizzy(2.6f);
+        return true;
     }
 
     protected override bool Vulnerable(Hit hit)

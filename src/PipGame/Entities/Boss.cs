@@ -39,6 +39,12 @@ public sealed class Golem : Enemy
     public float HpFraction => MathHelper.Clamp(Hp / (float)MaxHp, 0, 1);
     public bool Awake => State != S.Dormant;
 
+    protected override bool OnHooked(Hit hit)
+    {
+        W.App.Audio.Play("clink");
+        return true;
+    }
+
     protected override bool Vulnerable(Hit hit)
     {
         if (State == S.Stunned) return hit.Kind == HitKind.Sword || hit.Kind == HitKind.Arrow;

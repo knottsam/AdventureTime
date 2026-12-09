@@ -4,7 +4,7 @@ using PipGame.World;
 
 namespace PipGame.Entities;
 
-public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard }
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart }
 
 // ---------------------------------------------------------------- NPCs & signs
 public sealed class Npc : Entity
@@ -224,9 +224,9 @@ public sealed class Door : Entity
     {
         if (Kind == DoorKind.Locked)
         {
-            if (W.Save.SmallKeys > 0)
+            if (W.Save.Keys(W.Map.Name) > 0)
             {
-                W.Save.SmallKeys--;
+                W.Save.AddKeys(W.Map.Name, -1);
                 W.Save.Set("door:" + Id);
                 SetOpen(true);
                 W.App.Audio.Play("unlock");
@@ -235,7 +235,7 @@ public sealed class Door : Entity
         }
         else if (Kind == DoorKind.Boss)
         {
-            if (W.Save.BigKey)
+            if (W.Save.HasBigKey(W.Map.Name))
             {
                 W.Save.Set("door:" + Id);
                 SetOpen(true);
@@ -305,17 +305,41 @@ public sealed class PushBlock : Entity
         _from = Pos;
         _to = dest;
         _slide = 0;
+        _dir = dir;
         Pushes++;
         W.App.Audio.Play("push");
+    }
+
+    private Vector2 _dir;
+
+    /// <summary>On ice a pushed block keeps gliding until something stops it.</summary>
+    private void ContinueSlide()
+    {
+        if (W.TileAt(Pos) != Tile.Ice || Locked) return;
+        var dest = Pos + _dir;
+        var t = W.TileAt(dest);
+        if (Map.IsSolid(t) || t == Tile.Pit) return;
+        Solid = false;
+        bool blocked = W.BoxBlocked(dest, 0.45f, this);
+        Solid = true;
+        if (blocked) return;
+        _from = Pos;
+        _to = dest;
+        _slide = 0;
     }
 
     public override void Update(float dt)
     {
         if (_slide < 1)
         {
-            _slide = MathF.Min(1, _slide + dt * 2.5f);
+            bool gliding = W.TileAt(_from) == Tile.Ice;
+            _slide = MathF.Min(1, _slide + dt * (gliding ? 7f : 2.5f));
             Pos = Vector2.Lerp(_from, _to, _slide);
-            if (_slide >= 1) Pos = _to;
+            if (_slide >= 1)
+            {
+                Pos = _to;
+                ContinueSlide();
+            }
         }
     }
 
@@ -455,7 +479,7 @@ public sealed class Breakable : Entity
 
     public override bool TakeHit(Hit hit)
     {
-        if (hit.Kind != HitKind.Sword && hit.Kind != HitKind.Arrow && hit.Kind != HitKind.Explosion) return false;
+        if (hit.Kind != HitKind.Sword && hit.Kind != HitKind.Arrow && hit.Kind != HitKind.Explosion && hit.Kind != HitKind.Hook) return false;
         Dead = true;
         var at = new Vector3(Pos.X, 0.35f, Pos.Y);
         if (_pot)

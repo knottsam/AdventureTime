@@ -13,6 +13,12 @@ public sealed class SaveData
     public bool HasSword { get; set; }
     public bool HasShield { get; set; }
     public bool HasBow { get; set; }
+    public bool HasHookshot { get; set; }
+    public string Equipped { get; set; } = "bow";
+    public Dictionary<string, int> KeyRing { get; set; } = new();
+    public int Chapter { get; set; } = 1;
+
+    // Version 1 saves stored the first dungeon's keys here; they're moved into KeyRing on load.
     public int SmallKeys { get; set; }
     public bool BigKey { get; set; }
     public bool Cleared { get; set; }
@@ -24,6 +30,35 @@ public sealed class SaveData
     public DateTime SavedAt { get; set; }
 
     public bool Has(string flag) => Flags.Contains(flag);
+
+    public int Keys(string map) => KeyRing.TryGetValue(map, out var n) ? n : 0;
+    public void AddKeys(string map, int n) => KeyRing[map] = Math.Max(0, Keys(map) + n);
+    public bool HasBigKey(string map) => Has("bigkey:" + map);
+
+    /// <summary>The item the K / Y button uses, if Pip owns it.</summary>
+    public string ActiveItem
+    {
+        get
+        {
+            if (Equipped == "hookshot" && HasHookshot) return "hookshot";
+            if (HasBow) return "bow";
+            return HasHookshot ? "hookshot" : null;
+        }
+    }
+
+    private void Migrate()
+    {
+        if (SmallKeys > 0) AddKeys("dungeon", SmallKeys);
+        if (BigKey) Set("bigkey:dungeon");
+        SmallKeys = 0;
+        BigKey = false;
+        if (Has("got:sunstone") && Chapter < 2)
+        {
+            Chapter = 2;
+            Set("chapter1_done");
+            Cleared = false;
+        }
+    }
     public void Set(string flag) => Flags.Add(flag);
 
     public static string SaveDir
@@ -59,7 +94,9 @@ public sealed class SaveData
         try
         {
             if (!Exists()) return null;
-            return JsonSerializer.Deserialize<SaveData>(File.ReadAllText(SavePath));
+            var d = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(SavePath));
+            d?.Migrate();
+            return d;
         }
         catch (Exception ex)
         {

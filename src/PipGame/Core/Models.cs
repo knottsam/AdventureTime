@@ -57,6 +57,11 @@ public static class Models
     // Pickups
     public static Mesh Heart, GemGreen, GemBlue, GemRed, Key, BigKey, HeartContainer, ArrowBundle, Sunstone, Cube, BowPickup;
 
+    // Frostpeak & the Glacier Temple
+    public static Mesh HookshotGun, HookHead, HookPost, BatBody, BatWing, Turret, IceShard, Icicle, IceBlock, Snowheart,
+        FrostSlime, FrostGoblin, FrostArcher, Owl, SnowPine, SnowTree, SnowBoulder, IceArch, IcePillar, Snowman, Tent,
+        CrabBody, CrabRing, CrabLeg, CrabClaw, CrabFlipped;
+
     public static void Build()
     {
         BuildPip();
@@ -65,6 +70,215 @@ public static class Models
         BuildProps();
         BuildDungeon();
         BuildPickups();
+        BuildFrost();
+    }
+
+    /// <summary>Copies a mesh, swapping some of its colours.</summary>
+    public static Mesh Recolor(Mesh src, Dictionary<Color, Color> map)
+    {
+        var m = new Mesh
+        {
+            Positions = src.Positions,
+            Normals = src.Normals,
+            OutlineNormals = src.OutlineNormals,
+            Bounds = src.Bounds,
+            Colors = src.Colors.Select(c => map.TryGetValue(c, out var n) ? n : c).ToArray(),
+        };
+        return m;
+    }
+
+    public static readonly Color Ice = new(170, 225, 250);
+    public static readonly Color IceDeep = new(110, 180, 230);
+    public static readonly Color Snow = new(240, 246, 252);
+
+    private static void BuildFrost()
+    {
+        var b = new MeshBuilder();
+        // hookshot: points along +Z
+        b.SetColor(Pal.RockDark).Box(V(0, 0, 0), V(0.12f, 0.12f, 0.34f));
+        b.SetColor(Pal.Leather).Box(V(0, -0.1f, -0.06f), V(0.07f, 0.16f, 0.07f));
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0, 0.12f), 0.08f, 0.08f, 0.06f, 8);
+        b.Push(Matrix.CreateRotationX(MathHelper.PiOver2) * T(0, 0, 0.2f));
+        b.SetColor(Pal.Steel).Cylinder(V(0, 0, 0), 0.05f, 0.05f, 0.08f, 6);
+        b.Pop();
+        b.SetColor(Pal.Steel).Pyramid(V(0, 0, 0.26f), new Vector2(0.14f, 0.06f), V(0, 0, 0.36f));
+        HookshotGun = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.Steel).Pyramid(V(0, 0, 0), new Vector2(0.12f, 0.12f), V(0, 0, 0.22f));
+        b.SetColor(Pal.Steel).Box(V(-0.08f, 0, -0.02f), V(0.05f, 0.05f, 0.14f));
+        b.SetColor(Pal.Steel).Box(V(0.08f, 0, -0.02f), V(0.05f, 0.05f, 0.14f));
+        b.SetColor(Pal.Gold).Box(V(0, 0, -0.06f), V(0.2f, 0.06f, 0.05f));
+        HookHead = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.WoodDark).Cylinder(V(0, 0, 0), 0.2f, 0.17f, 1.1f, 8);
+        b.SetColor(Pal.Wood).Cylinder(V(0, 1.1f, 0), 0.2f, 0.2f, 0.06f, 8);
+        b.SetColor(Pal.RockDark).Cylinder(V(0, 0.8f, 0), 0.215f, 0.215f, 0.08f, 8);
+        foreach (var a in new[] { 0f, MathHelper.PiOver2, MathHelper.Pi, -MathHelper.PiOver2 })
+        {
+            b.Push(Ry(a));
+            b.SetColor(Pal.Gold).Box(V(0, 0.84f, 0.26f), V(0.18f, 0.18f, 0.04f));
+            b.SetColor(Pal.Black).Box(V(0, 0.84f, 0.28f), V(0.08f, 0.08f, 0.02f));
+            b.Pop();
+        }
+        HookPost = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(110, 130, 190)).Sphere(V(0, 0, 0), V(0.18f, 0.16f, 0.2f), 8, 5);
+        b.SetColor(new Color(110, 130, 190)).Pyramid(V(-0.09f, 0.12f, 0.02f), new Vector2(0.07f, 0.05f), V(-0.12f, 0.27f, 0));
+        b.SetColor(new Color(110, 130, 190)).Pyramid(V(0.09f, 0.12f, 0.02f), new Vector2(0.07f, 0.05f), V(0.12f, 0.27f, 0));
+        b.SetColor(Color.Yellow).Box(V(-0.06f, 0.04f, 0.18f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(Color.Yellow).Box(V(0.06f, 0.04f, 0.18f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(Color.White).Pyramid(V(-0.04f, -0.05f, 0.17f), new Vector2(0.03f, 0.02f), V(-0.04f, -0.11f, 0.18f));
+        b.SetColor(Color.White).Pyramid(V(0.04f, -0.05f, 0.17f), new Vector2(0.03f, 0.02f), V(0.04f, -0.11f, 0.18f));
+        BatBody = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(150, 200, 240));
+        b.TriDir(V(0, 0, -0.08f), V(0.45f, 0.05f, -0.12f), V(0, 0, 0.1f), Vector3.Up);
+        b.TriDir(V(0, 0, -0.08f), V(0.45f, 0.05f, -0.12f), V(0, 0, 0.1f), Vector3.Down);
+        b.TriDir(V(0.45f, 0.05f, -0.12f), V(0.3f, 0, 0.15f), V(0, 0, 0.1f), Vector3.Up);
+        b.TriDir(V(0.45f, 0.05f, -0.12f), V(0.3f, 0, 0.15f), V(0, 0, 0.1f), Vector3.Down);
+        BatWing = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.RockDark).Cylinder(V(0, 0, 0), 0.42f, 0.36f, 0.2f, 7);
+        b.SetColor(Ice).Cylinder(V(0, 0.15f, 0), 0.22f, 0.0f, 1.1f, 6);
+        b.SetColor(IceDeep).Push(Rz(0.5f) * T(0.18f, 0.12f, 0)).Cylinder(V(0, 0, 0), 0.12f, 0, 0.6f, 5).Pop();
+        b.SetColor(IceDeep).Push(Rz(-0.5f) * T(-0.18f, 0.12f, 0.05f)).Cylinder(V(0, 0, 0), 0.12f, 0, 0.55f, 5).Pop();
+        b.SetColor(Ice).Push(Rx(0.5f) * T(0, 0.12f, 0.18f)).Cylinder(V(0, 0, 0), 0.1f, 0, 0.5f, 5).Pop();
+        Turret = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Ice).Push(Rx(MathHelper.PiOver2)).Cylinder(V(0, -0.2f, 0), 0.07f, 0.0f, 0.45f, 5).Pop();
+        IceShard = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Ice).Push(Rx(MathHelper.Pi)).Cylinder(V(0, -1.2f, 0), 0.28f, 0.0f, 1.2f, 6).Pop();
+        Icicle = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Ice).Box(V(0, 0.75f, 0), V(0.95f, 1.5f, 1.0f));
+        b.SetColor(Snow).Box(V(0, 1.52f, 0), V(1.0f, 0.08f, 1.05f));
+        b.SetColor(IceDeep).Box(V(0.1f, 0.6f, 0.0f), V(0.5f, 0.6f, 1.02f));
+        IceBlock = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(150, 230, 255));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.36f, 0.36f), V(0, 0.42f, 0));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.36f, 0.36f), V(0, -0.42f, 0));
+        b.SetColor(Color.White).Sphere(V(0, 0, 0), 0.16f, 6, 4);
+        b.SetColor(new Color(110, 190, 250)).Push(Ry(MathHelper.PiOver4));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.5f, 0.12f), V(0, 0.2f, 0));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.5f, 0.12f), V(0, -0.2f, 0));
+        b.Pop();
+        Snowheart = b.Build();
+
+        FrostSlime = Recolor(Slime, new() { [Pal.Slime] = new Color(150, 210, 250), [new Color(170, 240, 150)] = Color.White });
+        var frostSkin = new Color(120, 170, 230);
+        FrostGoblin = Recolor(Goblin, new() { [Pal.Goblin] = frostSkin, [Pal.Leaf] = Snow, [new Color(130, 90, 60)] = new Color(90, 80, 120) });
+        FrostArcher = Recolor(Archer, new() { [new Color(150, 110, 200)] = new Color(200, 210, 240), [new Color(60, 90, 60)] = Snow, [new Color(80, 110, 70)] = new Color(80, 110, 160) });
+
+        // Old Pell, the snowy owl hermit
+        Owl = Critter(Snow, new Color(250, 250, 240), new Color(140, 90, 160), hb =>
+        {
+            hb.SetColor(Snow).Sphere(V(0, 0.2f, 0), V(0.28f, 0.24f, 0.25f), 10, 6);
+            hb.SetColor(Color.White).Sphere(V(-0.1f, 0.22f, 0.15f), V(0.11f, 0.11f, 0.08f), 8, 5);
+            hb.SetColor(Color.White).Sphere(V(0.1f, 0.22f, 0.15f), V(0.11f, 0.11f, 0.08f), 8, 5);
+            hb.SetColor(Pal.Gold).Sphere(V(-0.1f, 0.22f, 0.21f), V(0.06f, 0.06f, 0.03f), 6, 4);
+            hb.SetColor(Pal.Gold).Sphere(V(0.1f, 0.22f, 0.21f), V(0.06f, 0.06f, 0.03f), 6, 4);
+            hb.SetColor(Pal.Black).Sphere(V(-0.1f, 0.22f, 0.235f), V(0.03f, 0.03f, 0.01f), 5, 3);
+            hb.SetColor(Pal.Black).Sphere(V(0.1f, 0.22f, 0.235f), V(0.03f, 0.03f, 0.01f), 5, 3);
+            hb.SetColor(Pal.Gold).Pyramid(V(0, 0.15f, 0.2f), new Vector2(0.06f, 0.06f), V(0, 0.08f, 0.3f));
+            hb.SetColor(Snow).Pyramid(V(-0.18f, 0.36f, 0), new Vector2(0.08f, 0.06f), V(-0.24f, 0.5f, 0));
+            hb.SetColor(Snow).Pyramid(V(0.18f, 0.36f, 0), new Vector2(0.08f, 0.06f), V(0.24f, 0.5f, 0));
+            hb.SetColor(Pal.Red).Cylinder(V(0, 0.0f, 0), 0.25f, 0.23f, 0.08f, 10); // scarf
+        }, 1f, eb =>
+        {
+            eb.SetColor(Pal.WoodDark).Cylinder(V(0.36f, 0, 0.12f), 0.03f, 0.03f, 1.0f, 6);
+            eb.SetColor(Ice).Sphere(V(0.36f, 1.03f, 0.12f), 0.08f, 6, 4);
+        });
+
+        SnowPine = Recolor(PineTree, new() { [new Color(86, 178, 110)] = Snow, [new Color(72, 160, 100)] = new Color(70, 140, 110), [new Color(60, 140, 90)] = new Color(56, 120, 96) });
+        b = new MeshBuilder();
+        b.SetColor(Pal.WoodDark).Cylinder(V(0, 0, 0), 0.14f, 0.1f, 0.5f, 6);
+        b.SetColor(new Color(56, 120, 96)).Cylinder(V(0, 0.4f, 0), 0.72f, 0.0f, 0.9f, 8);
+        b.SetColor(Snow).Cylinder(V(0, 0.75f, 0), 0.42f, 0.0f, 0.55f, 8);
+        b.SetColor(new Color(66, 132, 104)).Cylinder(V(0, 0.95f, 0), 0.5f, 0.0f, 0.75f, 8);
+        b.SetColor(Snow).Cylinder(V(0, 1.3f, 0), 0.3f, 0.0f, 0.5f, 8);
+        SnowTree = b.Build();
+
+        SnowBoulder = Recolor(Boulder, new() { [Pal.Moss] = Snow });
+        IceArch = Recolor(Arch, new() { [Pal.Stone] = new Color(180, 215, 240), [Pal.StoneDark] = new Color(130, 175, 220), [Pal.Moss] = Snow, [Pal.Gold] = new Color(120, 230, 255) });
+        IcePillar = Recolor(Pillar, new() { [Pal.Stone] = new Color(180, 215, 240), [Pal.StoneDark] = new Color(130, 175, 220) });
+
+        b = new MeshBuilder();
+        b.SetColor(Snow).Sphere(V(0, 0.32f, 0), 0.34f, 8, 5);
+        b.SetColor(Snow).Sphere(V(0, 0.78f, 0), 0.24f, 8, 5);
+        b.SetColor(Pal.Black).Box(V(-0.08f, 0.84f, 0.21f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(Pal.Black).Box(V(0.08f, 0.84f, 0.21f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(new Color(250, 140, 40)).Pyramid(V(0, 0.77f, 0.22f), new Vector2(0.06f, 0.06f), V(0, 0.76f, 0.38f));
+        b.SetColor(Pal.Red).Cylinder(V(0, 0.6f, 0), 0.22f, 0.2f, 0.07f, 8);
+        b.SetColor(Pal.WoodDark).Box(V(0.36f, 0.5f, 0), V(0.3f, 0.04f, 0.04f));
+        Snowman = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(200, 120, 80)).Pyramid(V(0, 0, 0), new Vector2(2.2f, 2.0f), V(0, 1.7f, 0));
+        b.SetColor(new Color(70, 40, 40)).Box(V(0, 0.4f, 1.0f), V(0.6f, 0.8f, 0.04f));
+        b.SetColor(Pal.WoodDark).Box(V(0, 1.75f, 0), V(0.06f, 0.3f, 0.06f));
+        Tent = b.Build();
+
+        // Shiverclaw
+        var shell = new Color(150, 205, 245);
+        var shellDark = new Color(100, 160, 220);
+        b = new MeshBuilder();
+        b.SetColor(shell).Sphere(V(0, 0.55f, 0), V(1.15f, 0.45f, 1.0f), 12, 6);
+        b.SetColor(shellDark).Sphere(V(0, 0.3f, 0), V(1.1f, 0.25f, 0.95f), 12, 4);
+        foreach (var (x, z, h) in new[] { (0f, 0f, 0.7f), (-0.45f, 0.2f, 0.5f), (0.45f, 0.2f, 0.5f), (-0.3f, -0.4f, 0.45f), (0.35f, -0.35f, 0.55f), (0f, 0.5f, 0.35f) })
+        {
+            b.SetColor(Ice).Cylinder(V(x, 0.85f, z), 0.13f, 0.0f, h, 5, true, x * 3);
+        }
+        // eyes on stalks
+        foreach (var sx in new[] { -1f, 1f })
+        {
+            b.SetColor(shellDark).Cylinder(V(sx * 0.3f, 0.75f, 0.75f), 0.05f, 0.05f, 0.35f, 6);
+            b.SetColor(Color.White).Sphere(V(sx * 0.3f, 1.12f, 0.75f), 0.11f, 8, 5);
+            b.SetColor(Pal.Black).Sphere(V(sx * 0.3f, 1.12f, 0.85f), 0.05f, 6, 4);
+        }
+        b.SetColor(new Color(60, 70, 110)).Box(V(0, 0.42f, 0.98f), V(0.5f, 0.06f, 0.06f));
+        CrabBody = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.Gold);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = MathHelper.TwoPi * i / 8;
+            b.Push(Rz(a) * T(MathF.Cos(a) * 0.17f, MathF.Sin(a) * 0.17f, 0));
+            b.Box(V(0, 0, 0), V(0.06f, 0.14f, 0.06f));
+            b.Pop();
+        }
+        b.SetColor(Pal.RockDark).Box(V(0, 0.2f, -0.04f), V(0.1f, 0.12f, 0.06f));
+        CrabRing = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(shellDark).Box(V(0.3f, 0, 0), V(0.6f, 0.1f, 0.1f));
+        b.SetColor(shell).Box(V(0.62f, -0.18f, 0), V(0.08f, 0.4f, 0.08f));
+        CrabLeg = b.Build();
+
+        b = new MeshBuilder();
+        // right claw: arm out to +X then pincer forward
+        b.SetColor(shellDark).Box(V(0.15f, 0, 0.1f), V(0.35f, 0.18f, 0.2f));
+        b.SetColor(shell).Sphere(V(0.35f, 0.05f, 0.45f), V(0.3f, 0.22f, 0.32f), 8, 5);
+        b.SetColor(Ice).Pyramid(V(0.25f, 0.05f, 0.7f), new Vector2(0.12f, 0.14f), V(0.2f, 0.05f, 1.05f));
+        b.SetColor(Ice).Pyramid(V(0.45f, 0.05f, 0.7f), new Vector2(0.12f, 0.14f), V(0.5f, 0.05f, 1.0f));
+        CrabClaw = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(shellDark).Sphere(V(0, 0.3f, 0), V(1.15f, 0.35f, 1.0f), 12, 5);
+        b.SetColor(new Color(250, 230, 210)).Sphere(V(0, 0.55f, 0), V(0.9f, 0.18f, 0.8f), 10, 4);
+        b.SetColor(new Color(240, 160, 160)).Box(V(0, 0.72f, 0), V(0.5f, 0.04f, 0.5f));
+        CrabFlipped = b.Build();
     }
 
     private static Matrix T(float x, float y, float z) => Matrix.CreateTranslation(x, y, z);

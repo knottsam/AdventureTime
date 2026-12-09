@@ -46,8 +46,12 @@ public sealed class TestRunner
         Log("FAIL: " + msg);
     }
 
+    public bool KeepAlive;
+
     public void BeforeUpdate()
     {
+        if (KeepAlive && _app.Scene == _app.Play && _app.Play.World != null && _app.Play.World.Player.State != Entities.Player.St.Dead)
+            _app.Save.Hp = _app.Save.MaxHp;
         if (_idx >= _steps.Count)
         {
             Finish();
@@ -75,14 +79,22 @@ public sealed class TestRunner
         _app.Exit();
     }
 
-    public void RequestShot(string name) => _shot = name;
+    private int _warmup;
+
+    public void RequestShot(string name)
+    {
+        _shot = name;
+        _warmup = 6; // render a couple of frames first: software GL can hand back a stale read otherwise
+    }
 
     public void Captured(RenderTarget2D rt)
     {
         if (_shot == null) return;
+        if (_warmup-- > 0) return;
         var path = Path.Combine(_out, $"{++_shotCount:00}_{_shot}.png");
         using (var fs = File.Create(path)) rt.SaveAsPng(fs, rt.Width, rt.Height);
-        Log("screenshot " + path);
+        var w = _app.Play.World;
+        Log($"screenshot {path} (draw #{_app.DrawCount}) scene={_app.Scene.GetType().Name} busy={_app.Play.Busy} room={w?.CurrentRoom} trans={w?.RoomTransition:0.00} p={w?.Player.Pos} st={w?.Player.State} cam={w?.Camera.Target} t={w?.Time:0.00}");
         _shot = null;
     }
 
@@ -262,6 +274,8 @@ public sealed class TestRunner
             return true;
         },
     };
+
+    public static Step KeepHeroAlive(bool on) => new Lambda { F = (t, f) => { t.KeepAlive = on; return true; } };
 
     public static Step Note(string s) => new Lambda { F = (t, f) => { t.Log(s); return true; } };
 

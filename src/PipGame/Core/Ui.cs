@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -134,6 +134,33 @@ public sealed class Ui
             "..OYO..",
             "...O...",
         }, new() { ['O'] = new Color(120, 70, 20), ['Y'] = new Color(255, 220, 90), ['W'] = Color.White });
+
+        HookIcon = Icon(new[]
+        {
+            "....OOO...",
+            "...OSSSO..",
+            "..OS.O.SO.",
+            "..OS.O..O.",
+            "...O.OO...",
+            "....OCO...",
+            "....OCO...",
+            "...OGGGO..",
+            "...OGGGO..",
+            "...OBBO...",
+            "...OBBO...",
+            "....OO....",
+        }, new() { ['O'] = new Color(30, 30, 40), ['S'] = new Color(220, 230, 240), ['C'] = new Color(170, 180, 200), ['G'] = new Color(110, 110, 130), ['B'] = new Color(150, 100, 60) });
+
+        SnowIcon = Icon(new[]
+        {
+            "...O...",
+            "..OIO..",
+            ".OIWIO.",
+            "OIIWIIO",
+            ".OIIIO.",
+            "..OIO..",
+            "...O...",
+        }, new() { ['O'] = new Color(40, 70, 120), ['I'] = new Color(140, 220, 255), ['W'] = Color.White });
 
         ButtonA = Icon(new[]
         {

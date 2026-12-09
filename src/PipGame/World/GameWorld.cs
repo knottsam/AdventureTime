@@ -236,7 +236,7 @@ public sealed class GameWorld : IDisposable
         {
             var t = Map[x, y];
             if (forFlying ? Map.BlocksProjectiles(t) : Map.IsSolid(t)) return true;
-            if (self is Enemy && t == Tile.Pit) return true;
+            if (self is Enemy && t == Tile.Pit && self is not Bat) return true;
         }
         if (self is Enemy && Map.IsDungeon && Map.RoomOf(centre) != CurrentRoom) return true;
         if (ignoreEntities) return false;

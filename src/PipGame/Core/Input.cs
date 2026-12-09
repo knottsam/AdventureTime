@@ -14,6 +14,7 @@ public enum Btn
     Back,
     Pause,
     Inventory,
+    Swap,
     Up,
     Down,
     Left,
@@ -86,6 +87,7 @@ public sealed class Input
         Set(Btn.Back, k.IsKeyDown(Keys.Escape) || k.IsKeyDown(Keys.Back) || G(Buttons.B));
         Set(Btn.Pause, k.IsKeyDown(Keys.Escape) || k.IsKeyDown(Keys.P) || G(Buttons.Start));
         Set(Btn.Inventory, k.IsKeyDown(Keys.Tab) || G(Buttons.Back));
+        Set(Btn.Swap, k.IsKeyDown(Keys.Q) || G(Buttons.RightShoulder));
         Set(Btn.Up, k.IsKeyDown(Keys.W) || k.IsKeyDown(Keys.Up) || G(Buttons.DPadUp) || (g.IsConnected && g.ThumbSticks.Left.Y > 0.5f));
         Set(Btn.Down, k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.Down) || G(Buttons.DPadDown) || (g.IsConnected && g.ThumbSticks.Left.Y < -0.5f));
         Set(Btn.Left, k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) || G(Buttons.DPadLeft) || (g.IsConnected && g.ThumbSticks.Left.X < -0.5f));

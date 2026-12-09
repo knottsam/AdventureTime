@@ -38,6 +38,8 @@ public sealed class Pickup : Entity
         ItemKind.Bow => Models.Bow,
         ItemKind.HeartContainer => Models.HeartContainer,
         ItemKind.Sunstone => Models.Sunstone,
+        ItemKind.Hookshot => Models.HookshotGun,
+        ItemKind.Snowheart => Models.Snowheart,
         _ => Models.Cube,
     };
 
@@ -81,8 +83,9 @@ public sealed class Pickup : Entity
                 return;
             }
         }
-        float reach = Kind is ItemKind.Sunstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
-        if (_age > 0.25f && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
+        float reach = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.HeartContainer ? 1.2f : 0.25f;
+        if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();
     }
 
@@ -123,10 +126,10 @@ public sealed class Pickup : Entity
     public override void Draw(Renderer3D r)
     {
         if (Life > 0 && Life < 3 && (int)(Life * 10) % 2 == 0) return;
-        float hover = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Key ? 0.45f + MathF.Sin(W.Time * 3) * 0.1f : 0.25f;
+ float hover = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Key ? 0.45f + MathF.Sin(W.Time * 3) * 0.1f : 0.25f;
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
-        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone ? 1.2f : 1f;
-        float glow = Kind == ItemKind.Sunstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
+        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart ? 1.2f : 1f;
+        float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
         r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Matrix.CreateRotationY(W.Time * 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
         if (Kind == ItemKind.Sunstone && W.Rng.NextDouble() < 0.2)
             W.Burst(new Vector3(Pos.X, hover + 0.3f, Pos.Y), new Color(255, 240, 150), 1, 1.5f, 0.06f, true);
@@ -217,7 +220,7 @@ public sealed class Arrow : Projectile
 /// <summary>Projectiles fired by enemies; the hero's shield can block them.</summary>
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball }
+    public enum Kind { Arrow, Rock, Fireball, IceShard }
     public readonly Kind K;
     private float _spin;
 
@@ -273,6 +276,9 @@ public sealed class EnemyShot : Projectile
                 break;
             case Kind.Rock:
                 r.Draw(Models.Rock, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+                break;
+            case Kind.IceShard:
+                r.Draw(Models.IceShard, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.2f);
                 break;
             default:
                 r.Draw(Models.Flame, Matrix.CreateScale(1.4f) * Matrix.CreateRotationX(MathHelper.PiOver2) * Matrix.CreateRotationY(Facing + MathHelper.Pi) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.4f, outline: false);

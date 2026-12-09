@@ -3,7 +3,7 @@ using PipGame.Core;
 
 namespace PipGame.Entities;
 
-public enum HitKind { Sword, Arrow, Contact, Explosion, Roll }
+public enum HitKind { Sword, Arrow, Contact, Explosion, Roll, Hook }
 
 public struct Hit
 {
@@ -47,6 +47,9 @@ public abstract class Entity
 
     /// <summary>Whether this entity takes sword hits / blocks arrows.</summary>
     public virtual bool Hittable => false;
+
+    /// <summary>The hookshot bites into this and pulls Pip across (posts, targets).</summary>
+    public virtual bool HookAnchor => false;
     public virtual bool BlocksArrows => Solid;
 
     public bool Overlaps(Entity o, float extra = 0) => Vector2.Distance(Pos, o.Pos) < Radius + o.Radius + extra;

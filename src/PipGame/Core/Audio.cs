@@ -248,6 +248,9 @@ public sealed class Audio
         Add("throw", NoiseBurst(0.25, 0.4, 0.2, 1));
         Add("eyeopen", Tone(300, 900, 0.3, 3, vol: 0.25, vibrato: 0.03));
         Add("lowhp", Concat(Tone(1300, 1300, 0.05, 0, 0.5, vol: 0.12), Tone(1, 1, 0.05, 0, 0.5, vol: 0), Tone(1300, 1300, 0.05, 0, 0.5, vol: 0.12)));
+        Add("hookshot", Concat(Enumerable.Range(0, 6).Select(i => Mix(Tone(1600 + i * 80, 1500 + i * 80, 0.035, 0, 0.3, vol: 0.12), NoiseBurst(0.035, 0.15, 0.8, 2))).ToArray()));
+        Add("latch", Mix(Tone(900, 700, 0.12, 0, 0.5, vol: 0.25), Tone(1800, 1700, 0.1, 3, vol: 0.2), NoiseBurst(0.06, 0.3, 0.6)));
+        Add("shard", Mix(Tone(2400, 1200, 0.18, 3, vol: 0.18), NoiseBurst(0.12, 0.25, 0.8, 2)));
         Add("save", Notes(new[] { "G5", "B5", "D6", "G6" }, 0.07, 1, 0.45, 0.5, 3));
     }
 
@@ -415,6 +418,30 @@ public sealed class Audio
         string ttArp = string.Join(" | ", "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 C4 E4 G4 E4", "D4 F#4 A4 F#4 D4 F#4 A4 F#4",
             "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 D4 F#4 A4 F#4", "G3 B3 D4 G4 D4 B3 G3 .");
         _music["title"] = ToSound(Render(100, 64, (Voice.Soft, ttLead), (Voice.Bass, ttBass), (Voice.Arp, ttArp)));
+
+        // --- Frostpeak Pass: E minor, airy and wistful, 112 BPM
+        string fpLead =
+            "B4:2 E5:2 G5:2 F#5:2 | E5:3 D5:1 B4:4 | C5:2 E5:2 A5:2 G5:2 | F#5:6 .:2 |" +
+            "B4:2 E5:2 G5:2 B5:2 | A5:3 G5:1 F#5:4 | E5:2 G5:2 F#5:2 D5:2 | E5:6 .:2";
+        string emB = "E2:2 B2:2 G3:2 B2:2", cB = "C3:2 G3:2 E3:2 G3:2", amB2 = "A2:2 E3:2 C3:2 E3:2", bB = "B2:2 F#3:2 D#3:2 F#3:2", dB = "D3:2 A3:2 F#3:2 A3:2";
+        string fpBass = string.Join(" | ", emB, emB, amB2, bB, emB, cB, amB2, emB);
+        string fpArp = string.Join(" | ",
+            "E5 G5 B5 G5 E5 G5 B5 G5", "E5 G5 B5 G5 E5 G5 B5 G5", "A4 C5 E5 C5 A4 C5 E5 C5", "B4 D#5 F#5 D#5 B4 D#5 F#5 D#5",
+            "E5 G5 B5 G5 E5 G5 B5 G5", "C5 E5 G5 E5 C5 E5 G5 E5", "A4 C5 E5 C5 A4 C5 E5 C5", "E5 G5 B5 G5 E5 . . .");
+        var fp1 = Render(112, 64, (Voice.Soft, fpLead), (Voice.Bass, fpBass), (Voice.Arp, fpArp));
+        var fp2 = Render(112, 64, (Voice.Bass, fpBass), (Voice.Arp, fpArp), (Voice.Drums, Repeat("k . h . . . h .", 8)));
+        _music["frostpeak"] = ToSound(Concat(fp1, fp2));
+
+        // --- Glacier Temple: D minor, cold and sparse, 84 BPM
+        string itLead =
+            ".:2 A5:2 D6:2 E6:2 | F6:4 E6:2 D6:2 | .:2 C6:2 F6:2 A6:2 | G6:6 E6:2 |" +
+            ".:2 A5:2 D6:2 E6:2 | F6:2 G6:2 A6:4 | Bb6:2 A6:2 G6:2 F6:2 | E6:4 C#6:4";
+        string d1 = "D2 . A2 . D3 . A2 .", bb1 = "Bb1 . F2 . Bb2 . F2 .", c1 = "C2 . G2 . C3 . G2 .", a1 = "A1 . E2 . A2 . C#3 .", g1 = "G1 . D2 . G2 . D2 .";
+        string itBass = string.Join(" | ", d1, d1, bb1, c1, d1, d1, g1, a1);
+        _music["icetemple"] = ToSound(Concat(
+            Render(84, 64, (Voice.Soft, itLead), (Voice.Bass, itBass), (Voice.Drums, Repeat("k . . . . . h .", 8))),
+            Render(84, 64, (Voice.Bass, itBass), (Voice.Arp, string.Join(" | ", "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "Bb4 D5 F5 D5 Bb4 D5 F5 D5", "C5 E5 G5 E5 C5 E5 G5 E5",
+                "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "G4 Bb4 D5 Bb4 G4 Bb4 D5 Bb4", "A4 C#5 E5 C#5 A4 C#5 E5 C#5")), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
 
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";
