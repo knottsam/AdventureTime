@@ -1,0 +1,74 @@
+# Pip and the Sunken Ruin
+
+A top-down 3D action-adventure game in C# with MonoGame 3.8 DesktopGL on .NET 8. It has four chapters, each with an overworld area and a dungeon. Everything is generated in code at start-up, including models, the pixel font, HUD icons, music and sound, so there are no asset files and no content pipeline. The README covers the game itself, the controls and the test scripts; read it for anything about what the game contains.
+
+## Working with Sam
+
+- **Ask before committing or pushing.** Put the question in its own paragraph at the end of the message. A yes covers that one commit only.
+- **Never close or kill the game if Sam has it running.** While it runs, its build output is locked, so build to a separate folder instead (see Build).
+- After finishing a change, build it, run the relevant test scripts (all of them if the change touches movement, enemies, maps or randomness), look at the screenshots for anything visual, then report and ask about committing.
+- When Sam reports a bug from play-testing, reproduce it with a test or probe before fixing it, and add a check that fails without the fix where practical.
+
+## Build and run
+
+```
+dotnet run --project src/PipGame -c Release
+```
+
+If the game is already running, build into a separate folder so the locked files don't make the build fail silently:
+
+```
+dotnet build src/PipGame -c Release -o "$TEMP/pip-build"
+```
+
+A stand-alone Windows build: `dotnet publish src/PipGame -c Release -r win-x64 --self-contained -o publish` (the `publish/` folder is ignored by git).
+
+## Tests
+
+The game plays itself from scripts in `src/PipGame/Testing/TestScripts.cs`, with virtual input at a fixed 60 fps, and saves screenshots:
+
+```
+dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-tests/menus" --mute
+```
+
+- The exit code is 1 if any check failed; search the output for `FAIL`.
+- The 17 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps. A full run takes several minutes, so run it in the background.
+- In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save.
+- Helpers in TestScripts.cs: `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`.
+- `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
+- **The game's random numbers are one shared sequence** (`GameWorld.Rng`, seeded 1234). Changing how an enemy moves, or removing a single tree or boulder, can change drops and fights later in a long script. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
+- `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`).
+
+## Code map
+
+```
+src/PipGame/
+  PipApp.cs   the Game class: scenes, settings, rumble, test mode
+  Core/       Renderer3D (CPU cel-shading, inverted-hull outlines), Mesh, Models*, PixelFont, Ui,
+              Input + Bindings (remappable controls), Audio (synthesised), SaveData, Settings
+  World/      Map (tiles), GameWorld (entities, camera, collision), Maps (which map is which),
+              one file per later chapter (Frostpeak, Cinder, Gale, GaleSpire; chapter one's meadow
+              and Sunken Ruin are in Maps.cs), RoomBuilder (dungeon rooms), Npcs, Quests
+  Entities/   Player, Enemies (base Enemy class and chapter-one foes), Frost, Fire, Wind, Boss1-4,
+              Props, Pickups
+  Scenes/     PlayScene (HUD, dialogue, pause, Controls screen, inventory), MenuScenes (title,
+              chapter endings)
+  Testing/    TestRunner, TestScripts, TrapSearch
+```
+
+Conventions worth knowing:
+
+- Positions are `Vector2` on the ground plane: X east, Y south (3D Z). `Entity.Pos3` gives the 3D point. `C(x, y)` in map files is the centre of tile x,y.
+- Dungeons are grids of rooms 16 by 12 tiles (`Map.RoomW`, `Map.RoomH`). Enemies can't leave their room.
+- Collision is `GameWorld.BoxBlocked` / `GameWorld.Move` (axis-separated, sub-stepped). Bats fly over holes; ground enemies use `SteerMove` to get round things.
+- Overworld trees and boulders are scattered with `Hash(x, y, seed)`, not the shared random sequence. The scatter skips paths, special areas and enemy spawn tiles.
+- Player-facing text uses action tokens such as `{Sword}`, `{Item}` and `{Swap}`; `Input.Expand` swaps in the key or button bound to that action on the device last used. Never hard-code a key name in game text.
+- Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`.
+- The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it.
+
+## Files and git
+
+- The repo stores text files with CRLF line endings (`.gitattributes`: `* text=auto eol=crlf`). Keep edited files CRLF (for example `unix2dos -q <file>`). Shell tools like perl and sed need `\r?\n` in multi-line patterns on these files.
+- There is no Python on this machine; use the shell, perl or C#.
+- Work on `main`. Commit messages: a short summary line, then a few bullet points on what changed and why.
+- Update the README when a change adds or alters something a player or tester would notice (controls, menus, test scripts).
