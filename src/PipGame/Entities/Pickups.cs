@@ -1,0 +1,281 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.World;
+
+namespace PipGame.Entities;
+
+/// <summary>Things lying on the ground that the hero collects by touching them.</summary>
+public sealed class Pickup : Entity
+{
+    public readonly ItemKind Kind;
+    public float Life = -1;      // < 0: permanent
+    public string Id;            // permanent pickups remember being taken
+    private float _vy;
+    private float _age;
+
+    public Pickup(ItemKind kind, Vector2 pos, string id = null)
+    {
+        Kind = kind;
+        Pos = pos;
+        Id = id;
+        Radius = 0.3f;
+    }
+
+    public override void Added()
+    {
+        if (Id != null && W.Save.Has("got:" + Id)) Dead = true;
+    }
+
+    public static Mesh MeshFor(ItemKind k) => k switch
+    {
+        ItemKind.Heart => Models.Heart,
+        ItemKind.GemGreen => Models.GemGreen,
+        ItemKind.GemBlue => Models.GemBlue,
+        ItemKind.GemRed or ItemKind.GemHoard => Models.GemRed,
+        ItemKind.Arrows => Models.ArrowBundle,
+        ItemKind.Key => Models.Key,
+        ItemKind.BigKey => Models.BigKey,
+        ItemKind.Bow => Models.Bow,
+        ItemKind.HeartContainer => Models.HeartContainer,
+        ItemKind.Sunstone => Models.Sunstone,
+        _ => Models.Cube,
+    };
+
+    public static void DropRandom(GameWorld w, Vector2 pos, ItemKind? forced = null, float chance = 0.4f)
+    {
+        ItemKind kind;
+        if (forced.HasValue) kind = forced.Value;
+        else
+        {
+            if (w.Rng.NextDouble() > chance) return;
+            double r = w.Rng.NextDouble();
+            bool hurt = w.Save.Hp < w.Save.MaxHp;
+            if (hurt && r < 0.4) kind = ItemKind.Heart;
+            else if (w.Save.HasBow && w.Save.Arrows < 10 && r < 0.65) kind = ItemKind.Arrows;
+            else if (r < 0.9) kind = ItemKind.GemGreen;
+            else kind = ItemKind.GemBlue;
+        }
+        var p = new Pickup(kind, pos) { Life = 10f, _vy = 4f, Y = 0.3f };
+        w.Add(p);
+    }
+
+    public override void Update(float dt)
+    {
+        _age += dt;
+        if (_vy != 0 || Y > 0)
+        {
+            _vy -= 18 * dt;
+            Y += _vy * dt;
+            if (Y <= 0)
+            {
+                Y = 0;
+                _vy = MathF.Abs(_vy) > 2 ? -_vy * 0.35f : 0;
+            }
+        }
+        if (Life > 0)
+        {
+            Life -= dt;
+            if (Life <= 0)
+            {
+                Dead = true;
+                return;
+            }
+        }
+        if (_age > 0.25f && Vector2.Distance(W.Player.Pos, Pos) < 0.6f && W.Player.State != Player.St.Dead)
+            Collect();
+    }
+
+    private void Collect()
+    {
+        var s = W.Save;
+        switch (Kind)
+        {
+            case ItemKind.Heart:
+                s.Hp = Math.Min(s.MaxHp, s.Hp + 2);
+                W.App.Audio.Play("heart");
+                break;
+            case ItemKind.GemGreen:
+                s.Gems = Math.Min(999, s.Gems + 1);
+                W.App.Audio.Play("gem");
+                break;
+            case ItemKind.GemBlue:
+                s.Gems = Math.Min(999, s.Gems + 5);
+                W.App.Audio.Play("gem");
+                break;
+            case ItemKind.GemRed:
+                s.Gems = Math.Min(999, s.Gems + 20);
+                W.App.Audio.Play("gem");
+                break;
+            case ItemKind.Arrows:
+                s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 5);
+                W.App.Audio.Play("gem");
+                break;
+            default:
+                // big items go through the item-get sequence
+                W.App.Play.GiveItem(Kind, true);
+                break;
+        }
+        if (Id != null) s.Set("got:" + Id);
+        Dead = true;
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        if (Life > 0 && Life < 3 && (int)(Life * 10) % 2 == 0) return;
+        float hover = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Key ? 0.45f + MathF.Sin(W.Time * 3) * 0.1f : 0.25f;
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
+        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone ? 1.2f : 1f;
+        float glow = Kind == ItemKind.Sunstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
+        r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Matrix.CreateRotationY(W.Time * 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
+        if (Kind == ItemKind.Sunstone && W.Rng.NextDouble() < 0.2)
+            W.Burst(new Vector3(Pos.X, hover + 0.3f, Pos.Y), new Color(255, 240, 150), 1, 1.5f, 0.06f, true);
+    }
+}
+
+// ---------------------------------------------------------------- projectiles
+public abstract class Projectile : Entity
+{
+    public Vector2 Vel;
+    public Entity Owner;
+    public float Life = 3f;
+    public float Height = 0.55f;
+    public int Damage = 1;
+
+    public override void Update(float dt)
+    {
+        Life -= dt;
+        if (Life <= 0)
+        {
+            Dead = true;
+            return;
+        }
+        var next = Pos + Vel * dt;
+        if (W.BoxBlocked(next, 0.08f, this, ignoreEntities: true, forFlying: true) || !W.InCurrentRoom(next) && W.Map.IsDungeon)
+        {
+            HitWall();
+            return;
+        }
+        Pos = next;
+        Facing = AngleOf(Vel);
+        CheckHits();
+    }
+
+    protected abstract void CheckHits();
+
+    protected virtual void HitWall()
+    {
+        Dead = true;
+        W.Burst(new Vector3(Pos.X, Height, Pos.Y), new Color(200, 190, 170), 4, 1.5f, 0.07f);
+        W.App.Audio.Play("thunk");
+    }
+}
+
+public sealed class Arrow : Projectile
+{
+    public Arrow(Entity owner, Vector2 dir, float speed)
+    {
+        Owner = owner;
+        Vel = dir * speed;
+        Radius = 0.15f;
+        Life = 1.6f;
+        Facing = AngleOf(dir);
+    }
+
+    protected override void CheckHits()
+    {
+        foreach (var e in W.Entities)
+        {
+            if (e == Owner || e.Dead || e == this || e is Projectile || e is Pickup) continue;
+            if (!W.IsActive(e)) continue;
+            bool touching;
+            if (e.Half != Vector2.Zero)
+                touching = MathF.Abs(e.Pos.X - Pos.X) < e.Half.X + 0.1f && MathF.Abs(e.Pos.Y - Pos.Y) < e.Half.Y + 0.1f;
+            else touching = Vector2.Distance(e.Pos, Pos) < e.Radius + 0.15f;
+            if (!touching) continue;
+            if (e.Hittable)
+            {
+                e.TakeHit(new Hit { Damage = Damage, Kind = HitKind.Arrow, From = Pos - Vel * 0.05f, Source = this });
+                Dead = true;
+                return;
+            }
+            if (e.BlocksArrows)
+            {
+                HitWall();
+                return;
+            }
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.12f, 0.5f);
+        r.Draw(Models.ArrowMesh, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+    }
+}
+
+/// <summary>Projectiles fired by enemies; the hero's shield can block them.</summary>
+public sealed class EnemyShot : Projectile
+{
+    public enum Kind { Arrow, Rock, Fireball }
+    public readonly Kind K;
+    private float _spin;
+
+    public EnemyShot(Entity owner, Vector2 dir, float speed, Kind kind, int damage)
+    {
+        Owner = owner;
+        Vel = dir * speed;
+        K = kind;
+        Damage = damage;
+        Radius = kind == Kind.Rock ? 0.35f : 0.15f;
+        Life = 3f;
+        Facing = AngleOf(dir);
+        Height = kind == Kind.Rock ? 0.5f : 0.55f;
+    }
+
+    protected override void CheckHits()
+    {
+        var p = W.Player;
+        if (Vector2.Distance(p.Pos, Pos) < p.Radius + Radius)
+        {
+            bool hit = p.TakeHit(new Hit { Damage = Damage, Kind = HitKind.Contact, From = Pos - Vel * 0.1f, Source = this });
+            if (hit || p.Invuln <= 0)
+            {
+                Dead = true;
+                if (K == Kind.Rock) W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
+            }
+        }
+    }
+
+    protected override void HitWall()
+    {
+        base.HitWall();
+        if (K == Kind.Rock)
+        {
+            W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
+            W.App.Audio.Play("smash");
+        }
+    }
+
+    public override void Update(float dt)
+    {
+        _spin += dt * 10;
+        base.Update(dt);
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), Radius, 0.5f);
+        switch (K)
+        {
+            case Kind.Arrow:
+                r.Draw(Models.ArrowMesh, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), new Color(255, 180, 180));
+                break;
+            case Kind.Rock:
+                r.Draw(Models.Rock, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+                break;
+            default:
+                r.Draw(Models.Flame, Matrix.CreateScale(1.4f) * Matrix.CreateRotationX(MathHelper.PiOver2) * Matrix.CreateRotationY(Facing + MathHelper.Pi) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.4f, outline: false);
+                break;
+        }
+    }
+}

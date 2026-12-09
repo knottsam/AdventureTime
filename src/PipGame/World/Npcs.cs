@@ -1,0 +1,107 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.Entities;
+
+namespace PipGame.World;
+
+/// <summary>The villagers of Bramblewick and what they have to say as the adventure progresses.</summary>
+public static class Npcs
+{
+    public static Npc Elder(Vector2 pos) => new("Elder Rowan", Models.Elder, pos, 0, w => ElderLines(w))
+    {
+        OnTalk = (w, npc) =>
+        {
+            if (w.Save.HasSword) return false;
+            w.App.Play.Say("Elder Rowan", new[]
+            {
+                "Pip! There you are. Did you feel the ground shake again last night?",
+                "The old Sunken Ruin to the north has woken. Its guardian, Gravelmaw, stirs... and the Sunstone that keeps our meadow green is fading.",
+                "I'm too old to go myself. But you, little fox... you're braver than you think.",
+                "Take my old sword and shield. They served me well when I was young.",
+            }, () => w.App.Play.GiveSword());
+            return true;
+        },
+    };
+
+    private static string[] ElderLines(GameWorld w)
+    {
+        var s = w.Save;
+        if (s.Has("got:sunstone"))
+            return new[] { "You did it, Pip! I can feel the warmth of the Sunstone from here. The whole village is proud of you." };
+        if (!s.Has("brambles_cut"))
+            return new[] { "The brambles at the north fence have grown wild. Give them a good slash with that sword!", "Press J or SPACE (X on a gamepad) to swing." };
+        if (!s.HasBow)
+            return new[] { "The ruin is a maze of locked doors and old tricks. Push blocks, press switches, and keep an eye out for keys.", "Legends say a bow lies hidden somewhere inside." };
+        if (!s.BigKey)
+            return new[] { "A bow! Splendid. Those stone eyes in the ruin can't stand being hit by an arrow." };
+        return new[] { "You have the Big Key? Then the guardian awaits. Strike its eye after it slams the ground, then go for the core!" };
+    }
+
+    public static Npc Shopkeeper(Vector2 pos) => new("Mira", Models.Shopkeeper, pos, 0, w => new[] { "" })
+    {
+        OnTalk = (w, npc) =>
+        {
+            var s = w.Save;
+            if (!s.HasBow)
+            {
+                w.App.Play.Say("Mira", new[]
+                {
+                    "Welcome to Mira's Odds & Ends! ...Not that you've anything to shoot with yet.",
+                    "If you ever find a bow, come back. I sell arrows, 10 for 15 gems.",
+                });
+                return true;
+            }
+            if (s.Arrows >= s.MaxArrows)
+            {
+                w.App.Play.Say("Mira", new[] { "Your quiver's already full, dear! Go and use some." });
+                return true;
+            }
+            w.App.Play.Ask("Mira", "Arrows! Ten for 15 gems. Want some?", new[] { "Buy (15 gems)", "No thanks" }, choice =>
+            {
+                if (choice != 0)
+                {
+                    w.App.Play.Say("Mira", new[] { "Suit yourself. I'll be here!" });
+                    return;
+                }
+                if (s.Gems < 15)
+                {
+                    w.App.Audio.Play("error");
+                    w.App.Play.Say("Mira", new[] { "Oh dear, you're a bit short. Cut some grass, smash some pots... gems turn up everywhere!" });
+                    return;
+                }
+                s.Gems -= 15;
+                s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 10);
+                w.App.Audio.Play("gem");
+                w.App.Play.Say("Mira", new[] { "Pleasure doing business! Mind the pointy end." });
+            });
+            return true;
+        },
+    };
+
+    public static Npc Fisher(Vector2 pos) => new("Tobbin", Models.Fisher, pos, MathHelper.PiOver2, w =>
+    {
+        var s = w.Save;
+        if (s.Has("got:sunstone")) return new[] { "Fish are biting again now the Sunstone's back. Ribbit!" };
+        return new[]
+        {
+            "Ribbit. Quiet, you'll scare the fish.",
+            "...Heading to the ruin? Then listen. Those armoured beetles charge in straight lines. Sidestep, and let them bonk into a wall.",
+            "When they're dizzy, or if you get behind them, their shell's no use. Or flip 'em with an arrow, if you have one.",
+        };
+    });
+
+    public static Npc Kid(Vector2 pos) => new("Wren", Models.Kid, pos, MathHelper.Pi, w =>
+    {
+        var s = w.Save;
+        if (!s.HasSword)
+            return new[] { "The path north is all brambles! Grandpa Rowan says only a proper sword could cut through.", "He lives in the house to the west, by the path." };
+        if (!s.Has("got:sunstone"))
+            return new[]
+            {
+                "Ooh, a real sword! Here's a tip from me, Wren the Bold:",
+                "Press L or SHIFT (B on a gamepad) to roll. You can't be hurt mid-roll!",
+                "And hold I or CTRL (a trigger on a gamepad) to raise your shield. It stops arrows and spears from the front.",
+            };
+        return new[] { "When I grow up I'm going to be a hero just like you, Pip!" };
+    });
+}

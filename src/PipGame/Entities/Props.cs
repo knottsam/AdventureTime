@@ -1,0 +1,557 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.World;
+
+namespace PipGame.Entities;
+
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard }
+
+// ---------------------------------------------------------------- NPCs & signs
+public sealed class Npc : Entity
+{
+    public Mesh Mesh;
+    public string Name;
+    public Func<GameWorld, Npc, bool> OnTalk; // returns true if it handled the conversation itself
+    public Func<GameWorld, string[]> Lines;
+    private float _baseFacing;
+    private float _talkTurn;
+
+    public Npc(string name, Mesh mesh, Vector2 pos, float facing, Func<GameWorld, string[]> lines)
+    {
+        Name = name;
+        Mesh = mesh;
+        Pos = pos;
+        Facing = facing;
+        _baseFacing = facing;
+        Lines = lines;
+        Solid = true;
+        Radius = 0.4f;
+    }
+
+    public override bool CanInteract => true;
+
+    public override void Interact()
+    {
+        _talkTurn = 4f;
+        Facing = AngleOf(W.Player.Pos - Pos);
+        W.App.Audio.Play("talk");
+        if (OnTalk != null && OnTalk(W, this)) return;
+        W.App.Play.Say(Name, Lines(W));
+    }
+
+    public override void Update(float dt)
+    {
+        if (_talkTurn > 0)
+        {
+            _talkTurn -= dt;
+            if (_talkTurn <= 0) Facing = _baseFacing;
+        }
+        else if (Vector2.Distance(W.Player.Pos, Pos) < 2.5f)
+        {
+            float target = AngleOf(W.Player.Pos - Pos);
+            Facing = MathHelper.WrapAngle(Facing + MathHelper.WrapAngle(target - Facing) * MathF.Min(1, dt * 6));
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.45f);
+        float bob = MathF.Sin(W.Time * 2.2f + Pos.X) * 0.025f;
+        float squash = 1 + MathF.Sin(W.Time * 2.2f + Pos.X) * 0.02f;
+        r.Draw(Mesh, Matrix.CreateScale(1, squash, 1) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, bob * 0.2f, Pos.Y));
+    }
+}
+
+public sealed class SignPost : Entity
+{
+    private readonly string _text;
+
+    public SignPost(Vector2 pos, string text)
+    {
+        Pos = pos;
+        _text = text;
+        Solid = true;
+        Radius = 0.3f;
+    }
+
+    public override bool CanInteract => true;
+    public override string InteractLabel => "Read";
+
+    public override void Interact()
+    {
+        W.App.Audio.Play("talk");
+        W.App.Play.Say("", new[] { _text });
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.3f);
+        r.Draw(Models.Sign, Root());
+    }
+}
+
+// ---------------------------------------------------------------- chests
+public sealed class Chest : Entity
+{
+    public readonly string Id;
+    public readonly ItemKind Item;
+    public readonly bool Big;
+    public bool Hidden;
+    private bool _open;
+    private float _lid;
+    private float _appear = 1;
+
+    public Chest(string id, Vector2 pos, ItemKind item, bool big = false, bool hidden = false)
+    {
+        Id = id;
+        Pos = pos;
+        Item = item;
+        Big = big;
+        Hidden = hidden;
+        Solid = !hidden;
+        Radius = big ? 0.5f : 0.4f;
+    }
+
+    public override void Added()
+    {
+        if (W.Save.Has("chest:" + Id))
+        {
+            _open = true;
+            _lid = 1;
+            Hidden = false;
+            Solid = true;
+        }
+        else if (W.Save.Has("reveal:" + Id))
+        {
+            Hidden = false;
+            Solid = true;
+        }
+    }
+
+    public void Reveal()
+    {
+        if (!Hidden) return;
+        Hidden = false;
+        Solid = true;
+        _appear = 0;
+        W.Save.Set("reveal:" + Id);
+        W.Poof(new Vector3(Pos.X, 0.4f, Pos.Y));
+        W.App.Audio.Play("secret");
+        // push the player out if they're standing on it
+        if (W.Player.Overlaps(this)) W.Player.Pos += Vector2.Normalize(W.Player.Pos - Pos + new Vector2(0, 0.01f)) * 0.9f;
+    }
+
+    public override bool CanInteract => !Hidden && !_open;
+    public override string InteractLabel => "Open";
+
+    public override void Interact()
+    {
+        _open = true;
+        W.Save.Set("chest:" + Id);
+        W.App.Audio.Play("chest");
+        W.App.Play.GiveItem(Item, true);
+    }
+
+    public override void Update(float dt)
+    {
+        if (_open && _lid < 1) _lid = MathF.Min(1, _lid + dt * 4);
+        if (_appear < 1) _appear = MathF.Min(1, _appear + dt * 3);
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        if (Hidden) return;
+        float s = _appear < 1 ? 0.3f + _appear * 0.7f : 1f;
+        var root = Root(s);
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), Big ? 0.7f : 0.55f);
+        r.Draw(Big ? Models.BigChestBase : Models.ChestBase, root);
+        float hingeZ = Big ? -0.364f : -0.28f;
+        float hingeY = Big ? 0.572f : 0.44f;
+        r.Draw(Big ? Models.BigChestLid : Models.ChestLid,
+            Matrix.CreateRotationX(-_lid * 1.9f) * Matrix.CreateTranslation(0, hingeY, hingeZ) * root);
+    }
+}
+
+// ---------------------------------------------------------------- dungeon doors
+public enum DoorKind { Shutter, Locked, Boss }
+
+public sealed class Door : Entity
+{
+    public readonly DoorKind Kind;
+    public readonly string Id;
+    public readonly bool Vertical; // true for doors in east/west walls
+    public Func<GameWorld, bool> OpenCondition; // shutters: open when true
+    public bool StartsOpen = true;               // shutters: open until the hero is inside the room
+    public bool Open;
+    public bool Low; // sits in a low south wall: drawn as a short gate so it doesn't hide the room
+    private float _openAnim;
+    private Point _room;
+
+    public Door(DoorKind kind, string id, Vector2 pos, bool vertical)
+    {
+        Kind = kind;
+        Id = id;
+        Pos = pos;
+        Vertical = vertical;
+        Solid = true;
+        Half = vertical ? new Vector2(0.5f, 1.0f) : new Vector2(1.0f, 0.5f);
+        Radius = 0.5f;
+        Persistent = true;
+    }
+
+    public override void Added()
+    {
+        _room = W.Map.RoomOf(Pos);
+        if (Kind != DoorKind.Shutter && W.Save.Has("door:" + Id)) SetOpen(true, true);
+        if (Kind == DoorKind.Shutter) SetOpen(StartsOpen || (OpenCondition?.Invoke(W) ?? true), true);
+    }
+
+    public void SetOpen(bool open, bool instant = false)
+    {
+        if (Open == open) return;
+        Open = open;
+        Solid = !open;
+        if (instant) _openAnim = open ? 1 : 0;
+        else W.App.Audio.Play(open ? "door" : "shut");
+    }
+
+    public override bool CanInteract => !Open && Kind != DoorKind.Shutter;
+    public override string InteractLabel => "Open";
+
+    public override void Interact() => TryUnlock();
+
+    private void TryUnlock()
+    {
+        if (Kind == DoorKind.Locked)
+        {
+            if (W.Save.SmallKeys > 0)
+            {
+                W.Save.SmallKeys--;
+                W.Save.Set("door:" + Id);
+                SetOpen(true);
+                W.App.Audio.Play("unlock");
+            }
+            else W.App.Play.Say("", new[] { "It's locked tight. A small key would open it." });
+        }
+        else if (Kind == DoorKind.Boss)
+        {
+            if (W.Save.BigKey)
+            {
+                W.Save.Set("door:" + Id);
+                SetOpen(true);
+                W.App.Audio.Play("unlock");
+            }
+            else W.App.Play.Say("", new[] { "A great door, sealed with an eye-shaped lock. You'll need the Big Key." });
+        }
+    }
+
+    public override void Update(float dt)
+    {
+        _openAnim = MathHelper.Clamp(_openAnim + (Open ? dt : -dt) * 3.5f, 0, 1);
+        if (Kind != DoorKind.Shutter) return;
+        bool cond = OpenCondition?.Invoke(W) ?? true;
+        if (cond)
+        {
+            SetOpen(true);
+            return;
+        }
+        // close once the hero is properly inside the room this door belongs to
+        var p = W.Player;
+        if (Open && W.CurrentRoom == _room && W.RoomTransition <= 0 && W.Map.RoomOf(p.Pos) == _room && Vector2.Distance(p.Pos, Pos) > 1.8f)
+            SetOpen(false);
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        if (_openAnim >= 1) return;
+        var m = Kind switch
+        {
+            DoorKind.Locked => Models.LockedDoor,
+            DoorKind.Boss => Models.BossDoor,
+            _ => Models.ShutterDoor,
+        };
+        float sink = -_openAnim * 1.5f;
+        var world = Matrix.CreateScale(1, Low ? 0.35f : 1f, 1) * Matrix.CreateRotationY(Vertical ? MathHelper.PiOver2 : 0) * Matrix.CreateTranslation(Pos.X, sink, Pos.Y);
+        r.Draw(m, world);
+    }
+}
+
+// ---------------------------------------------------------------- puzzles
+public sealed class PushBlock : Entity
+{
+    private Vector2 _from, _to;
+    private float _slide = 1;
+    public bool Locked; // once on a switch, some puzzles lock the block in place
+    public int Pushes;
+
+    public PushBlock(Vector2 pos)
+    {
+        Pos = pos;
+        Solid = true;
+        Radius = 0.5f;
+    }
+
+    public void TryPush(Vector2 dir)
+    {
+        if (_slide < 1 || Locked) return;
+        var dest = Pos + dir;
+        // destination tile must be open floor (not a pit/wall) and free of solid entities
+        var t = W.TileAt(dest);
+        if (Map.IsSolid(t) || t == Tile.Pit) return;
+        Solid = false;
+        bool blocked = W.BoxBlocked(dest, 0.45f, this);
+        Solid = true;
+        if (blocked) return;
+        _from = Pos;
+        _to = dest;
+        _slide = 0;
+        Pushes++;
+        W.App.Audio.Play("push");
+    }
+
+    public override void Update(float dt)
+    {
+        if (_slide < 1)
+        {
+            _slide = MathF.Min(1, _slide + dt * 2.5f);
+            Pos = Vector2.Lerp(_from, _to, _slide);
+            if (_slide >= 1) Pos = _to;
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.Draw(Models.PushBlock, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+    }
+}
+
+public sealed class FloorSwitch : Entity
+{
+    public readonly string Id;
+    public bool Pressed;
+    public bool Sticky = true;     // stays down once pressed
+    public bool BlockOnly;
+    public Action<GameWorld> OnPress;
+
+    public FloorSwitch(string id, Vector2 pos)
+    {
+        Id = id;
+        Pos = pos;
+        Radius = 0.4f;
+    }
+
+    public override void Added()
+    {
+        if (Sticky && W.Save.Has("switch:" + Id)) Pressed = true;
+    }
+
+    public override void Update(float dt)
+    {
+        if (Pressed && Sticky) return;
+        bool down = false;
+        foreach (var b in W.All<PushBlock>())
+            if (Vector2.Distance(b.Pos, Pos) < 0.3f)
+            {
+                down = true;
+                if (Sticky) b.Locked = true;
+            }
+        if (!BlockOnly && Vector2.Distance(W.Player.Pos, Pos) < 0.45f) down = true;
+        if (down && !Pressed)
+        {
+            Pressed = true;
+            W.App.Audio.Play("switch");
+            if (Sticky) W.Save.Set("switch:" + Id);
+            OnPress?.Invoke(W);
+        }
+        else if (!down && !Sticky) Pressed = false;
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, 0, Pos.Y), outline: false);
+    }
+}
+
+/// <summary>A stone eye set into a wall. Shoot it with an arrow and it shuts.</summary>
+public sealed class EyeSwitch : Entity
+{
+    public readonly string Id;
+    public bool Shut;
+    public float ReopenAfter; // 0 = stays shut; otherwise reopens after this many seconds unless the group is solved
+    private float _timer;
+    public Action<GameWorld> OnShut;
+    public Func<GameWorld, bool> Solved;
+
+    public EyeSwitch(string id, Vector2 pos, float facing)
+    {
+        Id = id;
+        Pos = pos;
+        Facing = facing;
+        Solid = true;
+        Radius = 0.45f;
+    }
+
+    public override void Added()
+    {
+        if (W.Save.Has("eye:" + Id)) Shut = true;
+    }
+
+    public override bool Hittable => true;
+
+    public override bool TakeHit(Hit hit)
+    {
+        if (Shut) return false;
+        if (hit.Kind != HitKind.Arrow)
+        {
+            W.App.Audio.Play("clink");
+            return false;
+        }
+        Shut = true;
+        _timer = ReopenAfter;
+        W.App.Audio.Play("eye");
+        W.Burst(new Vector3(Pos.X, 0.7f, Pos.Y), new Color(120, 240, 140), 10, 2.5f, 0.1f, true);
+        if (ReopenAfter <= 0) W.Save.Set("eye:" + Id);
+        OnShut?.Invoke(W);
+        return true;
+    }
+
+    public override void Update(float dt)
+    {
+        if (Shut && ReopenAfter > 0 && !(Solved?.Invoke(W) ?? false))
+        {
+            _timer -= dt;
+            if (_timer <= 0)
+            {
+                Shut = false;
+                W.App.Audio.Play("tick");
+            }
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        bool blink = Shut && ReopenAfter > 0 && _timer < 1.2f && !(Solved?.Invoke(W) ?? false) && (int)(_timer * 8) % 2 == 0;
+        r.Draw(Shut && !blink ? Models.EyeSwitchClosed : Models.EyeSwitchOpen, Root());
+    }
+}
+
+/// <summary>Bushes and pots: cut or smash them with the sword for a chance at a drop.</summary>
+public sealed class Breakable : Entity
+{
+    private readonly bool _pot;
+    private readonly ItemKind? _forced;
+
+    public Breakable(Vector2 pos, bool pot, ItemKind? drop = null)
+    {
+        Pos = pos;
+        _pot = pot;
+        _forced = drop;
+        Solid = true;
+        Radius = 0.42f;
+        Facing = (pos.X * 7.3f + pos.Y * 3.1f) % MathHelper.TwoPi;
+    }
+
+    public override bool Hittable => true;
+
+    public override bool TakeHit(Hit hit)
+    {
+        if (hit.Kind != HitKind.Sword && hit.Kind != HitKind.Arrow && hit.Kind != HitKind.Explosion) return false;
+        Dead = true;
+        var at = new Vector3(Pos.X, 0.35f, Pos.Y);
+        if (_pot)
+        {
+            W.Burst(at, new Color(200, 110, 70), 12, 3f, 0.12f);
+            W.App.Audio.Play("smash");
+        }
+        else
+        {
+            W.Burst(at, new Color(90, 190, 90), 14, 3f, 0.1f);
+            W.Burst(at, new Color(60, 150, 70), 6, 2f, 0.08f);
+            W.App.Audio.Play("cut");
+        }
+        Pickup.DropRandom(W, Pos, _forced, _pot ? 0.55f : 0.35f);
+        return true;
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.45f, 0.7f);
+        r.Draw(_pot ? Models.Pot : Models.BushMesh, Root(_pot ? 1f : 1.05f));
+    }
+}
+
+/// <summary>Decorative fire (torches and braziers) that flickers.</summary>
+public sealed class Fire : Entity
+{
+    private readonly bool _brazier;
+
+    public Fire(Vector2 pos, bool brazier)
+    {
+        Pos = pos;
+        _brazier = brazier;
+        Solid = true;
+        Radius = brazier ? 0.42f : 0.2f;
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        float f = 1 + MathF.Sin(W.Time * 17 + Pos.X * 3) * 0.12f + MathF.Sin(W.Time * 29 + Pos.Y) * 0.08f;
+        if (_brazier)
+        {
+            r.Draw(Models.Brazier, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+            r.Draw(Models.Flame, Matrix.CreateScale(1.6f, 1.6f * f, 1.6f) * Matrix.CreateRotationY(W.Time * 2) * Matrix.CreateTranslation(Pos.X, 0.35f, Pos.Y), flash: 0.35f, outline: false);
+        }
+        else
+        {
+            r.Draw(Models.Torch, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+            r.Draw(Models.Flame, Matrix.CreateScale(1, f, 1) * Matrix.CreateRotationY(W.Time * 2) * Matrix.CreateTranslation(Pos.X, 0.88f, Pos.Y), flash: 0.35f, outline: false);
+        }
+        if (W.Rng.NextDouble() < 0.05)
+            W.Particles.Add(new Particle
+            {
+                Pos = new Vector3(Pos.X, _brazier ? 0.9f : 1.2f, Pos.Y),
+                Vel = new Vector3(0, 1.2f, 0),
+                Color = Pal.Flame,
+                Size = 0.07f,
+                Life = 0.6f,
+                MaxLife = 0.6f,
+                Gravity = -0.5f,
+                Glow = true,
+            });
+    }
+}
+
+/// <summary>Invisible logic: runs a check every frame and fires once.</summary>
+public sealed class Trigger : Entity
+{
+    private readonly Func<GameWorld, bool> _cond;
+    private readonly Action<GameWorld> _act;
+    private readonly string _flag;
+
+    public Trigger(Vector2 roomPos, string flag, Func<GameWorld, bool> cond, Action<GameWorld> act)
+    {
+        Pos = roomPos;
+        _flag = flag;
+        _cond = cond;
+        _act = act;
+        Radius = 0.01f;
+    }
+
+    public override void Added()
+    {
+        if (_flag != null && W.Save.Has(_flag)) Dead = true;
+    }
+
+    public override void Update(float dt)
+    {
+        if (W.RoomTransition > 0) return;
+        if (_cond(W))
+        {
+            if (_flag != null) W.Save.Set(_flag);
+            _act(W);
+            Dead = true;
+        }
+    }
+
+    public override void Draw(Renderer3D r) { }
+}

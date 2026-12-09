@@ -1,0 +1,230 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using PipGame.Core;
+using PipGame.World;
+
+namespace PipGame.Scenes;
+
+public interface IScene
+{
+    void Update(float dt);
+    void Draw(SpriteBatch sb, Point size);
+}
+
+/// <summary>Title screen: the village drifts by behind the logo.</summary>
+public sealed class TitleScene : IScene
+{
+    private readonly PipApp _app;
+    private readonly GameWorld _world;
+    private readonly List<string> _items = new();
+    private int _sel;
+    private float _t;
+    private float _fade = 1;
+    private int _fadeDir = -1;
+    private Action _after;
+    private bool _confirmNew;
+
+    public TitleScene(PipApp app)
+    {
+        _app = app;
+        _world = new GameWorld(app);
+        _world.Load(Maps.Build("overworld"), new Vector2(24, 33), 0);
+        _world.HidePlayer = true;
+        if (SaveData.Exists()) _items.Add("Continue");
+        _items.Add("New game");
+        _items.Add("Quit");
+        _app.Audio.PlayMusic("title");
+    }
+
+    public void Update(float dt)
+    {
+        _t += dt;
+        float x = 24 + MathF.Sin(_t * 0.07f) * 9;
+        _world.CameraOverride = new Vector3(x, 0, 31 + MathF.Sin(_t * 0.05f) * 3);
+        _world.Player.Pos = new Vector2(x, 33);
+        _world.Update(dt);
+
+        if (_fadeDir != 0)
+        {
+            _fade += _fadeDir * dt / 0.4f;
+            if (_fade <= 0) { _fade = 0; _fadeDir = 0; }
+            if (_fade >= 1)
+            {
+                _fade = 1;
+                _fadeDir = 0;
+                _after?.Invoke();
+                _world.Dispose();
+            }
+            return;
+        }
+
+        var input = _app.Input;
+        if (_confirmNew)
+        {
+            if (input.Pressed(Btn.Left) || input.Pressed(Btn.Right) || input.Pressed(Btn.Up) || input.Pressed(Btn.Down)) { _sel = 1 - _sel; _app.Audio.Play("menu"); }
+            if (input.Pressed(Btn.Back)) { _confirmNew = false; _sel = _items.IndexOf("New game"); }
+            if (input.Pressed(Btn.Confirm))
+            {
+                _confirmNew = false;
+                if (_sel == 0) StartNew();
+                else _sel = _items.IndexOf("New game");
+            }
+            return;
+        }
+        if (input.Pressed(Btn.Up)) { _sel = (_sel + _items.Count - 1) % _items.Count; _app.Audio.Play("menu"); }
+        if (input.Pressed(Btn.Down)) { _sel = (_sel + 1) % _items.Count; _app.Audio.Play("menu"); }
+        if (input.Pressed(Btn.Confirm))
+        {
+            _app.Audio.Play("select");
+            switch (_items[_sel])
+            {
+                case "Continue":
+                    var save = SaveData.Read();
+                    if (save == null)
+                    {
+                        _app.Audio.Play("error");
+                        return;
+                    }
+                    Go(() => _app.ContinueGame(save));
+                    break;
+                case "New game":
+                    if (SaveData.Exists())
+                    {
+                        _confirmNew = true;
+                        _sel = 1;
+                    }
+                    else StartNew();
+                    break;
+                case "Quit":
+                    _app.Exit();
+                    break;
+            }
+        }
+    }
+
+    private void StartNew() => Go(() => _app.NewGame());
+
+    private void Go(Action a)
+    {
+        _after = a;
+        _fadeDir = 1;
+    }
+
+    public void Draw(SpriteBatch sb, Point size)
+    {
+        _app.GraphicsDevice.Clear(_world.Map.Sky);
+        _world.Draw(_app.Renderer, size.X / (float)size.Y);
+        var ui = _app.Ui;
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(30, 20, 50) * 0.25f);
+
+        float bob = MathF.Sin(_t * 2) * 6;
+        var c = new Vector2(size.X / 2f, 170 + bob);
+        // drop shadow + logo
+        ui.Font.DrawCentered(sb, "PIP", c + new Vector2(8, 8), new Color(60, 30, 40) * 0.6f, 18);
+        ui.Font.DrawCentered(sb, "PIP", c, new Color(250, 140, 50), 18);
+        ui.Font.DrawCentered(sb, "AND THE SUNKEN RUIN", new Vector2(size.X / 2f, 290 + bob * 0.5f), new Color(255, 244, 214), 5);
+
+        var r = new Rectangle(size.X / 2 - 200, 380, 400, 60 + _items.Count * 54);
+        ui.DrawPanel(sb, r);
+        for (int i = 0; i < _items.Count; i++)
+        {
+            var col = i == _sel && !_confirmNew ? new Color(240, 128, 46) : new Color(60, 40, 50);
+            var pos = new Vector2(size.X / 2f, r.Y + 50 + i * 54);
+            ui.Font.DrawCentered(sb, (i == _sel && !_confirmNew ? "> " : "") + _items[i], pos, col, 4);
+        }
+        if (_confirmNew)
+        {
+            var cr = new Rectangle(size.X / 2 - 330, 300, 660, 190);
+            ui.DrawPanel(sb, cr, new Color(255, 236, 214));
+            ui.Font.DrawCentered(sb, "Start over? Your saved game\nwill be replaced when you next save.", new Vector2(size.X / 2f, cr.Y + 60), new Color(60, 40, 50), 3);
+            string[] opts = { "Yes", "No" };
+            for (int i = 0; i < 2; i++)
+                ui.Font.DrawCentered(sb, (i == _sel ? "> " : "") + opts[i], new Vector2(size.X / 2f - 90 + i * 180, cr.Bottom - 46), i == _sel ? new Color(240, 128, 46) : new Color(60, 40, 50), 4);
+        }
+        string hint = _app.Input.UsingGamepad ? "A: select    D-pad: move" : "ENTER / SPACE: select    ARROWS: move";
+        ui.Font.DrawCentered(sb, hint, new Vector2(size.X / 2f, size.Y - 40), Color.White * 0.85f, 2);
+        if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), Color.Black * _fade);
+        sb.End();
+    }
+}
+
+/// <summary>The ending: the meadow restored, a few words of epilogue, and the credits.</summary>
+public sealed class EndingScene : IScene
+{
+    private readonly PipApp _app;
+    private readonly GameWorld _world;
+    private float _t;
+    private float _fade = 1;
+    private bool _leaving;
+
+    private static readonly string[] Lines =
+    {
+        "With the Sunstone returned, warm light spread across Whisperwind Meadow.",
+        "The rumbling stopped. The wilted flowers lifted their heads.",
+        "And in Bramblewick, a small fox with a big sword was the talk of the village for years to come.",
+    };
+
+    public EndingScene(PipApp app)
+    {
+        _app = app;
+        _world = new GameWorld(app);
+        _world.Load(Maps.Build("overworld"), Maps.NewGameStart, MathHelper.Pi);
+        _world.Map.Sky = new Color(255, 214, 170);
+        _world.FreezePlayer = true;
+        _app.Audio.PlayMusic("title");
+    }
+
+    public void Update(float dt)
+    {
+        _t += dt;
+        _world.CameraOverride = new Vector3(20 + _t * 0.15f, 0, 34);
+        _world.Player.Pos = new Vector2(17.5f, 36.2f);
+        _world.Update(dt);
+        _world.Player.Facing = 0;
+        if (_fade > 0 && !_leaving) _fade = MathF.Max(0, _fade - dt / 1.2f);
+        if (_leaving)
+        {
+            _fade += dt / 0.6f;
+            if (_fade >= 1)
+            {
+                _world.Dispose();
+                _app.ShowTitle();
+            }
+            return;
+        }
+        if (_t > 14 && _app.Input.Pressed(Btn.Confirm)) _leaving = true;
+    }
+
+    public void Draw(SpriteBatch sb, Point size)
+    {
+        _app.GraphicsDevice.Clear(_world.Map.Sky);
+        _world.Draw(_app.Renderer, size.X / (float)size.Y);
+        var ui = _app.Ui;
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(255, 230, 180) * 0.18f);
+        for (int i = 0; i < Lines.Length; i++)
+        {
+            float a = MathHelper.Clamp((_t - 1.5f - i * 3.2f) / 1.2f, 0, 1);
+            if (a <= 0) continue;
+            var text = ui.Font.Wrap(Lines[i], 3, 1000);
+            var pos = new Vector2(size.X / 2f, 90 + i * 90);
+            ui.Font.DrawCentered(sb, text, pos, Color.White * a, 3);
+        }
+        float ca = MathHelper.Clamp((_t - 11.5f) / 1.5f, 0, 1);
+        if (ca > 0)
+        {
+            var r = new Rectangle(size.X / 2 - 330, size.Y - 290, 660, 240);
+            ui.DrawPanel(sb, r, new Color(255, 246, 224, (int)(235 * ca)), new Color(60, 40, 50) * ca);
+            ui.Font.DrawCentered(sb, "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, 5);
+            var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
+            ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
+                new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
+            ui.Font.DrawCentered(sb, "Pip and the Sunken Ruin\nMade with MonoGame. Every model, sound and note built in code.", new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
+            if (_t > 14 && (int)(_t * 2) % 2 == 0)
+                ui.Font.DrawCentered(sb, "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
+        }
+        if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);
+        sb.End();
+    }
+}

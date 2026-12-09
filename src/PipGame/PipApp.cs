@@ -1,0 +1,149 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using PipGame.Core;
+using PipGame.Scenes;
+using PipGame.Testing;
+using PipGame.World;
+
+namespace PipGame;
+
+public sealed class AppOptions
+{
+    public string TestScript;
+    public string OutDir = "screenshots";
+    public bool Mute;
+    public bool Windowed = true;
+}
+
+public sealed class PipApp : Game
+{
+    public const int ViewW = 1280, ViewH = 720;
+
+    private readonly GraphicsDeviceManager _gdm;
+    private readonly AppOptions _opt;
+    public Renderer3D Renderer;
+    public Ui Ui;
+    public Audio Audio;
+    public readonly Input Input = new();
+    public SaveData Save = new();
+    public PlayScene Play;
+    public IScene Scene;
+    private SpriteBatch _sb;
+    private RenderTarget2D _rt;
+    private TestRunner _test;
+    private KeyboardState _prevKeys;
+    public bool TestMode => _test != null;
+    public int Frame;
+
+    public PipApp(AppOptions opt)
+    {
+        _opt = opt;
+        _gdm = new GraphicsDeviceManager(this)
+        {
+            PreferredBackBufferWidth = ViewW,
+            PreferredBackBufferHeight = ViewH,
+            GraphicsProfile = GraphicsProfile.HiDef,
+            PreferMultiSampling = false,
+            SynchronizeWithVerticalRetrace = opt.TestScript == null,
+        };
+        Window.AllowUserResizing = true;
+        Window.Title = "Pip and the Sunken Ruin";
+        IsMouseVisible = true;
+        if (opt.TestScript != null)
+        {
+            IsFixedTimeStep = false;
+        }
+        else
+        {
+            IsFixedTimeStep = true;
+            TargetElapsedTime = TimeSpan.FromSeconds(1 / 60.0);
+        }
+    }
+
+    protected override void Initialize()
+    {
+        base.Initialize();
+    }
+
+    protected override void LoadContent()
+    {
+        Models.Build();
+        Renderer = new Renderer3D(GraphicsDevice);
+        Ui = new Ui(GraphicsDevice);
+        Audio = new Audio(!_opt.Mute);
+        _sb = new SpriteBatch(GraphicsDevice);
+        _rt = new RenderTarget2D(GraphicsDevice, ViewW, ViewH, false, SurfaceFormat.Color, DepthFormat.Depth24, _opt.TestScript != null ? 0 : 4, RenderTargetUsage.DiscardContents);
+        Play = new PlayScene(this);
+
+        if (_opt.TestScript != null)
+        {
+            Input.Scripted = true;
+            _test = new TestRunner(this, _opt.TestScript, _opt.OutDir);
+        }
+        ShowTitle();
+    }
+
+    public void ShowTitle() => Scene = new TitleScene(this);
+
+    public void ShowEnding() => Scene = new EndingScene(this);
+
+    public void NewGame()
+    {
+        Save = new SaveData();
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, true);
+    }
+
+    public void ContinueGame(SaveData save)
+    {
+        Save = save;
+        if (Save.Hp <= 0) Save.Hp = Math.Min(Save.MaxHp, 6);
+        var map = Save.Map == "dungeon" ? "dungeon" : "overworld";
+        var pos = Save.X >= 0 ? new Vector2(Save.X, Save.Z) : Maps.DefaultSpawn(map);
+        Scene = Play;
+        Play.Begin(map, pos, Maps.DefaultFacing(map), false);
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        Frame++;
+        float dt = _test != null ? 1 / 60f : MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 1 / 20f);
+
+        var k = Keyboard.GetState();
+        bool alt = k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt);
+        if ((k.IsKeyDown(Keys.F11) && !_prevKeys.IsKeyDown(Keys.F11)) || (alt && k.IsKeyDown(Keys.Enter) && !_prevKeys.IsKeyDown(Keys.Enter)))
+        {
+            _gdm.HardwareModeSwitch = false;
+            _gdm.ToggleFullScreen();
+        }
+        _prevKeys = k;
+
+        _test?.BeforeUpdate();
+        Input.Update(IsActive || _test != null);
+        Scene.Update(dt);
+        _test?.AfterUpdate();
+        if (_test != null && !_test.WantsFrame) SuppressDraw();
+        base.Update(gameTime);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        GraphicsDevice.SetRenderTarget(_rt);
+        GraphicsDevice.Clear(Color.Black);
+        Scene.Draw(_sb, new Point(ViewW, ViewH));
+        GraphicsDevice.SetRenderTarget(null);
+
+        _test?.Captured(_rt);
+
+        // letterbox the fixed-size view into the window
+        var pp = GraphicsDevice.PresentationParameters;
+        float scale = MathF.Min(pp.BackBufferWidth / (float)ViewW, pp.BackBufferHeight / (float)ViewH);
+        int w = (int)(ViewW * scale), h = (int)(ViewH * scale);
+        GraphicsDevice.Clear(Color.Black);
+        _sb.Begin(samplerState: SamplerState.LinearClamp);
+        _sb.Draw(_rt, new Rectangle((pp.BackBufferWidth - w) / 2, (pp.BackBufferHeight - h) / 2, w, h), Color.White);
+        _sb.End();
+        base.Draw(gameTime);
+    }
+}

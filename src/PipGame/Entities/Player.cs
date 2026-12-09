@@ -1,0 +1,470 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.World;
+
+namespace PipGame.Entities;
+
+/// <summary>Pip the fox: walks, swings a sword, rolls, blocks with a shield and fires a bow.</summary>
+public sealed class Player : Entity
+{
+    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition }
+
+    public St State = St.Normal;
+    private float _stateTime;
+    private float _walkPhase;
+    private float _speedNow;
+    private Vector2 _knock;
+    private readonly HashSet<Entity> _swingHits = new();
+    private float _rollCooldown;
+    private float _pushTime;
+    private Vector2 _pushDir;
+    private Vector2 _transDir;
+    private bool _arrowFired;
+    public bool Blocking;
+    public float WarpCooldown = 0.6f;
+    public Mesh HeldMesh;
+    public float DeadTime;
+    private Vector2 _lastSafe;
+
+    public const float WalkSpeed = 4.7f;
+    public const float RollSpeed = 9.5f;
+    public const float SwingTime = 0.27f;
+    public const float RollTime = 0.32f;
+    public const float SwordReach = 1.4f;
+
+    public bool CanWarp => WarpCooldown <= 0 && State is St.Normal or St.Swing or St.Roll;
+
+    public Player()
+    {
+        Radius = 0.3f;
+        Persistent = true;
+    }
+
+    private SaveData S => W.Save;
+    private Input In => W.App.Input;
+
+    public override void Update(float dt)
+    {
+        _stateTime += dt;
+        if (WarpCooldown > 0) WarpCooldown -= dt;
+        if (_rollCooldown > 0) _rollCooldown -= dt;
+        Blocking = false;
+
+        switch (State)
+        {
+            case St.Normal: UpdateNormal(dt); break;
+            case St.Swing: UpdateSwing(dt); break;
+            case St.Roll: UpdateRoll(dt); break;
+            case St.Bow: UpdateBow(dt); break;
+            case St.Hurt:
+                W.Move(this, _knock * dt);
+                _knock *= MathF.Pow(0.02f, dt);
+                if (_stateTime > 0.25f) SetState(St.Normal);
+                break;
+            case St.Falling:
+                if (_stateTime > 0.7f)
+                {
+                    Pos = W.Map.IsDungeon ? W.RoomEntryPos : _lastSafe;
+                    Facing = W.Map.IsDungeon ? W.RoomEntryFacing : Facing;
+                    Y = 0;
+                    SetState(St.Normal);
+                    Damage(1, null);
+                    Invuln = 1.2f;
+                }
+                break;
+            case St.Hold:
+                break; // released by the item-get overlay
+            case St.Dead:
+                DeadTime += dt;
+                break;
+        }
+
+        if (State is St.Normal or St.Swing && W.TileAt(Pos) != Tile.Pit) _lastSafe = Pos;
+        CheckPit();
+    }
+
+    private void SetState(St s)
+    {
+        State = s;
+        _stateTime = 0;
+    }
+
+    private void CheckPit()
+    {
+        if (State is St.Falling or St.Dead or St.Transition or St.Hold) return;
+        if (W.TileAt(Pos) == Tile.Pit)
+        {
+            SetState(St.Falling);
+            W.App.Audio.Play("fall");
+        }
+    }
+
+    private void UpdateNormal(float dt)
+    {
+        var move = In.Move;
+        bool shield = In.Down(Btn.Shield) && S.HasShield;
+        Blocking = shield;
+        float speed = WalkSpeed * (shield ? 0.45f : 1f);
+
+        if (move.LengthSquared() > 0.01f)
+        {
+            if (!shield) Facing = AngleOf(move);
+            var (bx, by) = W.Move(this, move * speed * dt, true);
+            _walkPhase += dt * 13f * move.Length() * (shield ? 0.6f : 1);
+            _speedNow = move.Length();
+
+            // pushing blocks
+            var card = Cardinal(move);
+            if ((bx || by) && card != Vector2.Zero && TryFindPushable(card) is PushBlock pb)
+            {
+                if (_pushDir == card) _pushTime += dt;
+                else
+                {
+                    _pushDir = card;
+                    _pushTime = 0;
+                }
+                if (_pushTime > 0.35f)
+                {
+                    pb.TryPush(card);
+                    _pushTime = 0;
+                }
+            }
+            else _pushTime = 0;
+        }
+        else
+        {
+            _speedNow = 0;
+            _walkPhase = 0;
+            _pushTime = 0;
+        }
+
+        // interact (talk / read / open) — also on the sword button when something is in front
+        var target = FindInteractable();
+        if (target != null && (In.Pressed(Btn.Interact) || In.Pressed(Btn.Sword)))
+        {
+            Facing = AngleOf(target.Pos - Pos);
+            target.Interact();
+            return;
+        }
+
+        if (In.Pressed(Btn.Sword) && S.HasSword && !shield)
+        {
+            SetState(St.Swing);
+            _swingHits.Clear();
+            W.App.Audio.Play("swing");
+            return;
+        }
+        if (In.Pressed(Btn.Roll) && _rollCooldown <= 0)
+        {
+            if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+            SetState(St.Roll);
+            W.App.Audio.Play("roll");
+            return;
+        }
+        if (In.Pressed(Btn.Item))
+        {
+            if (!S.HasBow) return;
+            if (S.Arrows <= 0)
+            {
+                W.App.Audio.Play("error");
+                return;
+            }
+            SetState(St.Bow);
+            _arrowFired = false;
+        }
+    }
+
+    public Entity FindInteractable()
+    {
+        Entity best = null;
+        float bestD = 1.25f;
+        foreach (var e in W.Entities)
+        {
+            if (e.Dead || !e.CanInteract || e == this) continue;
+            var d = e.Pos - Pos;
+            float dist = d.Length() - e.Radius;
+            if (dist > bestD) continue;
+            if (d.LengthSquared() > 0.0001f && Vector2.Dot(Vector2.Normalize(d), FacingDir) < 0.35f) continue;
+            best = e;
+            bestD = dist;
+        }
+        return best;
+    }
+
+    private PushBlock TryFindPushable(Vector2 dir)
+    {
+        foreach (var pb in W.All<PushBlock>())
+        {
+            var d = pb.Pos - Pos;
+            if (Vector2.Dot(d, dir) > 0.3f && Vector2.Dot(d, dir) < 1.0f && MathF.Abs(Vector2.Dot(d, new Vector2(dir.Y, dir.X))) < 0.45f)
+                return pb;
+        }
+        return null;
+    }
+
+    private static Vector2 Cardinal(Vector2 v)
+    {
+        if (MathF.Abs(v.X) > MathF.Abs(v.Y) * 1.5f) return new Vector2(MathF.Sign(v.X), 0);
+        if (MathF.Abs(v.Y) > MathF.Abs(v.X) * 1.5f) return new Vector2(0, MathF.Sign(v.Y));
+        return Vector2.Zero;
+    }
+
+    private void UpdateSwing(float dt)
+    {
+        // small lunge
+        if (_stateTime < 0.1f) W.Move(this, FacingDir * 2.5f * dt);
+        if (_stateTime > 0.03f && _stateTime < 0.2f)
+        {
+            foreach (var e in W.Entities.ToArray())
+            {
+                if (e == this || e.Dead || !e.Hittable || _swingHits.Contains(e)) continue;
+                if (!W.IsActive(e)) continue;
+                var d = e.Pos - Pos;
+                float dist = d.Length();
+                if (dist > SwordReach + e.Radius) continue;
+                if (dist > 0.3f)
+                {
+                    float dot = Vector2.Dot(d / dist, FacingDir);
+                    if (dot < 0.05f) continue;
+                }
+                _swingHits.Add(e);
+                if (e.TakeHit(new Hit { Damage = 1, Kind = HitKind.Sword, From = Pos, Source = this }))
+                {
+                    W.Burst(new Vector3(e.Pos.X, 0.6f, e.Pos.Y), Color.White, 6, 3, 0.08f, true);
+                }
+            }
+        }
+        if (_stateTime > SwingTime) SetState(St.Normal);
+    }
+
+    private void UpdateRoll(float dt)
+    {
+        Invuln = MathF.Max(Invuln, 0.02f);
+        float t = _stateTime / RollTime;
+        float sp = RollSpeed * (1 - t * 0.5f);
+        W.Move(this, FacingDir * sp * dt, true);
+        if (W.Rng.NextDouble() < 0.4) W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(230, 220, 190), 1, 1f, 0.1f);
+        if (_stateTime > RollTime)
+        {
+            SetState(St.Normal);
+            _rollCooldown = 0.15f;
+        }
+    }
+
+    private void UpdateBow(float dt)
+    {
+        var move = In.Move;
+        if (move.LengthSquared() > 0.01f) Facing = AngleOf(move); // allow re-aiming while drawing
+        if (!_arrowFired && _stateTime > 0.14f)
+        {
+            _arrowFired = true;
+            S.Arrows--;
+            var a = new Arrow(this, FacingDir, 15f);
+            a.Pos = Pos + FacingDir * 0.5f;
+            W.Add(a);
+            W.App.Audio.Play("arrow");
+        }
+        if (_stateTime > 0.32f) SetState(St.Normal);
+    }
+
+    public override bool TakeHit(Hit hit)
+    {
+        if (State is St.Dead or St.Falling or St.Transition or St.Hold) return false;
+        if (Invuln > 0) return false;
+        // shield blocks frontal attacks
+        if (Blocking && hit.Kind != HitKind.Explosion)
+        {
+            var toSrc = hit.From - Pos;
+            if (toSrc.LengthSquared() > 0.0001f && Vector2.Dot(Vector2.Normalize(toSrc), FacingDir) > 0.4f)
+            {
+                W.App.Audio.Play("block");
+                W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y) + new Vector3(FacingDir.X, 0, FacingDir.Y) * 0.4f, Pal.Gold, 5, 2.5f, 0.07f, true);
+                W.Move(this, -Vector2.Normalize(toSrc) * 0.25f);
+                return true;
+            }
+        }
+        Damage(hit.Damage, hit.Source);
+        var away = Pos - hit.From;
+        if (away.LengthSquared() < 0.0001f) away = -FacingDir;
+        _knock = Vector2.Normalize(away) * 9f;
+        if (State != St.Dead) SetState(St.Hurt);
+        return true;
+    }
+
+    public void Damage(int amount, Entity src)
+    {
+        S.Hp = Math.Max(0, S.Hp - amount);
+        Flash = 1f;
+        Invuln = 1.2f;
+        W.App.Audio.Play("hurt");
+        W.Shake(0.25f);
+        if (S.Hp <= 0)
+        {
+            SetState(St.Dead);
+            DeadTime = 0;
+            W.App.Audio.Play("die");
+        }
+    }
+
+    public void BeginTransition(Point newRoom, Point oldRoom)
+    {
+        SetState(St.Transition);
+        _transDir = new Vector2(newRoom.X - oldRoom.X, newRoom.Y - oldRoom.Y);
+        if (_transDir != Vector2.Zero) Facing = AngleOf(_transDir);
+    }
+
+    public void TransitionWalk(float dt)
+    {
+        Pos += _transDir * 3.2f * dt;
+        _walkPhase += dt * 13f;
+        _speedNow = 1;
+        if (W.RoomTransition <= 0)
+        {
+            SetState(St.Normal);
+            W.RoomEntryPos = Pos;
+            W.RoomEntryFacing = Facing;
+        }
+    }
+
+    public void BeginHold(Mesh m)
+    {
+        HeldMesh = m;
+        SetState(St.Hold);
+        Facing = 0;
+    }
+
+    public void EndHold()
+    {
+        HeldMesh = null;
+        SetState(St.Normal);
+    }
+
+    public void Revive()
+    {
+        SetState(St.Normal);
+        Invuln = 1.5f;
+        Flash = 0;
+    }
+
+    // ------------------------------------------------------------ drawing
+    public override void Draw(Renderer3D r)
+    {
+        float scaleY = 1f;
+        float sink = 0;
+        if (State == St.Falling)
+        {
+            float t = MathHelper.Clamp(_stateTime / 0.6f, 0, 1);
+            scaleY = 1 - t;
+            sink = -t * 0.8f;
+        }
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.42f * scaleY + 0.01f);
+        if (State == St.Falling && _stateTime > 0.6f) return;
+        if (Invuln > 0.05f && State != St.Roll && State != St.Dead && (int)(Invuln * 14) % 2 == 0) return;
+
+        float flash = Flash;
+        float bob = MathF.Abs(MathF.Sin(_walkPhase)) * 0.05f * _speedNow;
+        var root = Matrix.CreateScale(1, scaleY, 1) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y + sink, Pos.Y);
+
+        if (State == St.Dead)
+        {
+            float t = MathHelper.Clamp(DeadTime / 0.6f, 0, 1);
+            root = Matrix.CreateTranslation(0, -0.15f, 0) * Matrix.CreateRotationX(-t * MathHelper.PiOver2 * 0.95f) * Matrix.CreateTranslation(0, 0.15f + t * 0.1f, 0) * root;
+        }
+        if (State == St.Roll)
+        {
+            float t = MathHelper.Clamp(_stateTime / RollTime, 0, 1);
+            root = Matrix.CreateTranslation(0, -0.45f, 0) * Matrix.CreateRotationX(t * MathHelper.TwoPi) * Matrix.CreateTranslation(0, 0.45f, 0) * root;
+        }
+
+        float legSwing = MathF.Sin(_walkPhase) * 0.7f * _speedNow;
+        var bodyM = Matrix.CreateTranslation(0, bob, 0);
+
+        // legs
+        r.Draw(Models.PipLeg, Matrix.CreateRotationX(legSwing) * Matrix.CreateTranslation(-0.11f, 0.28f, 0) * root, flash: flash);
+        r.Draw(Models.PipLeg, Matrix.CreateRotationX(-legSwing) * Matrix.CreateTranslation(0.11f, 0.28f, 0) * root, flash: flash);
+        // body
+        r.Draw(Models.PipBody, bodyM * root, flash: flash);
+        // tail
+        float wag = MathF.Sin(W.Time * 7f) * 0.35f + MathF.Sin(_walkPhase) * 0.2f;
+        r.Draw(Models.PipTail, Matrix.CreateRotationY(wag) * Matrix.CreateTranslation(0, 0.34f + bob, -0.2f) * root, flash: flash);
+        // head
+        float headTilt = State == St.Hold ? -0.25f : 0;
+        r.Draw(Models.PipHead, Matrix.CreateRotationX(headTilt) * Matrix.CreateTranslation(0, 0.62f + bob, 0.02f) * root, flash: flash);
+
+        // arms, sword, shield, bow
+        var shoulderR = new Vector3(-0.26f, 0.56f + bob, 0.02f);
+        var shoulderL = new Vector3(0.26f, 0.56f + bob, 0.02f);
+        float armSwing = MathF.Sin(_walkPhase) * 0.6f * _speedNow;
+
+        if (State == St.Swing)
+        {
+            float t = MathHelper.Clamp(_stateTime / (SwingTime * 0.75f), 0, 1);
+            t = 1 - (1 - t) * (1 - t);
+            float phi = MathHelper.Lerp(-1.9f, 1.7f, t);
+            var dir = Matrix.CreateRotationX(MathHelper.PiOver2) * Matrix.CreateRotationY(phi);
+            var armM = Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateRotationY(phi) * Matrix.CreateTranslation(shoulderR) * root;
+            r.Draw(Models.PipArm, armM, flash: flash);
+            var hand = Vector3.Transform(new Vector3(0, 0, 0.26f), Matrix.CreateRotationY(phi)) + shoulderR;
+            r.Draw(Models.Sword, Matrix.CreateRotationZ(0) * dir * Matrix.CreateTranslation(hand) * root, flash: flash);
+            // swoosh trail
+            DrawSwoosh(r, root, phi, shoulderR);
+        }
+        else if (State == St.Hold)
+        {
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(MathHelper.Pi) * Matrix.CreateRotationZ(0.3f) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(MathHelper.Pi) * Matrix.CreateRotationZ(-0.3f) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+            if (HeldMesh != null)
+                r.Draw(HeldMesh, Matrix.CreateScale(1.4f) * Matrix.CreateRotationY(W.Time * 2) * Matrix.CreateTranslation(Pos.X, 1.75f, Pos.Y), flash: 0.15f);
+        }
+        else
+        {
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(armSwing) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
+            if (S.HasSword)
+                r.Draw(Models.Sword, Matrix.CreateRotationZ(0.7f) * Matrix.CreateRotationX(0.2f) * Matrix.CreateTranslation(0.08f, 0.3f + bob, -0.27f) * root, flash: flash);
+        }
+
+        if (State == St.Bow)
+        {
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+            r.Draw(Models.Bow, Matrix.CreateTranslation(0.0f, 0.55f + bob, 0.38f) * root, flash: flash);
+            if (S.HasShield)
+                r.Draw(Models.Shield, Matrix.CreateRotationY(MathHelper.PiOver2) * Matrix.CreateTranslation(0.3f, 0.4f + bob, -0.05f) * root, flash: flash);
+        }
+        else if (State != St.Hold)
+        {
+            if (Blocking)
+            {
+                r.Draw(Models.PipArm, Matrix.CreateRotationX(-1.3f) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+                r.Draw(Models.Shield, Matrix.CreateTranslation(0.08f, 0.5f + bob, 0.36f) * root, flash: flash);
+            }
+            else
+            {
+                r.Draw(Models.PipArm, Matrix.CreateRotationX(-armSwing) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+                if (S.HasShield)
+                    r.Draw(Models.Shield, Matrix.CreateRotationY(0.5f) * Matrix.CreateTranslation(0.33f, 0.42f + bob, 0.06f) * root, flash: flash);
+            }
+        }
+    }
+
+    private void DrawSwoosh(Renderer3D r, Matrix root, float phi, Vector3 shoulder)
+    {
+        const int segs = 8;
+        var verts = new Microsoft.Xna.Framework.Graphics.VertexPositionColor[segs * 6];
+        float start = MathF.Max(-1.9f, phi - 1.6f);
+        int n = 0;
+        for (int i = 0; i < segs; i++)
+        {
+            float a0 = MathHelper.Lerp(start, phi, i / (float)segs);
+            float a1 = MathHelper.Lerp(start, phi, (i + 1) / (float)segs);
+            float alpha0 = i / (float)segs, alpha1 = (i + 1) / (float)segs;
+            Vector3 P(float a, float rad) => Vector3.Transform(Vector3.Transform(new Vector3(0, 0, rad), Matrix.CreateRotationY(a)) + shoulder + new Vector3(0, -0.05f, 0), root);
+            var c0 = new Color(255, 255, 255) * (alpha0 * 0.6f);
+            var c1 = new Color(255, 255, 255) * (alpha1 * 0.6f);
+            var in0 = P(a0, 0.45f); var out0 = P(a0, 1.15f);
+            var in1 = P(a1, 0.45f); var out1 = P(a1, 1.15f);
+            verts[n++] = new(in0, c0 * 0.2f); verts[n++] = new(out0, c0); verts[n++] = new(out1, c1);
+            verts[n++] = new(in0, c0 * 0.2f); verts[n++] = new(out1, c1); verts[n++] = new(in1, c1 * 0.2f);
+        }
+        r.DrawTransparent(verts, n / 3);
+    }
+}

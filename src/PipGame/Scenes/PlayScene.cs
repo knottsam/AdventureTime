@@ -1,0 +1,677 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using PipGame.Core;
+using PipGame.Entities;
+using PipGame.World;
+
+namespace PipGame.Scenes;
+
+/// <summary>The in-game scene: the world plus HUD, dialogue, item-get, pause, inventory and game-over overlays.</summary>
+public sealed class PlayScene : IScene
+{
+    private readonly PipApp _app;
+    public GameWorld World;
+
+    // dialogue
+    private sealed class Dialogue
+    {
+        public string Speaker;
+        public Queue<string> Pages;
+        public string Current;
+        public float Shown;
+        public Action OnDone;
+        public string[] Choices;
+        public Action<int> OnChoice;
+        public int Selected;
+        public bool IsItem;
+    }
+    private Dialogue _dlg;
+
+    // overlays
+    private enum Overlay { None, Pause, Inventory, GameOver }
+    private Overlay _overlay;
+    private int _menuSel;
+    private float _fade;          // 0 = clear, 1 = black
+    private int _fadeDir;         // 1 fading out, -1 fading in
+    private Action _onFadedOut;
+    private Color _fadeColor = Color.Black;
+    private string _bannerTitle, _bannerSub;
+    private float _bannerTime;
+    private float _lowHpTimer;
+    private float _toastTime;
+    private string _toast;
+    private bool _endingQueued;
+
+    public PlayScene(PipApp app)
+    {
+        _app = app;
+    }
+
+    private SaveData S => _app.Save;
+    private Input In => _app.Input;
+
+    public bool HasDialogue => _dlg != null;
+    public bool HasOverlay => _overlay != Overlay.None;
+    public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
+
+    // ------------------------------------------------------------ lifecycle
+    public void Begin(string map, Vector2 pos, float facing, bool intro)
+    {
+        World?.Dispose();
+        World = new GameWorld(_app);
+        LoadMap(map, pos, facing);
+        _fade = 1;
+        _fadeDir = -1;
+        _overlay = Overlay.None;
+        _dlg = null;
+        if (intro)
+        {
+            Say("", new[]
+            {
+                "Bramblewick Village, at the edge of Whisperwind Meadow.",
+                "For three nights the ground has rumbled, and the flowers have begun to wilt...",
+                "Pip the fox wakes to find the village in a worried hush.\n\nMaybe Elder Rowan knows what's going on? His house is just to the west.",
+            });
+        }
+    }
+
+    private void LoadMap(string map, Vector2 pos, float facing)
+    {
+        var def = Maps.Build(map);
+        World.Load(def, pos, facing);
+        S.Map = map;
+        if (map == "dungeon") S.Set("visited_ruin");
+        _app.Audio.PlayMusic(World.Map.Music);
+        Banner(World.Map.DisplayName, map == "dungeon" ? "" : "");
+    }
+
+    public void WarpTo(string map, Vector2 pos, float facing)
+    {
+        if (_fadeDir == 1) return;
+        StartFade(() => LoadMap(map, pos, facing));
+    }
+
+    private void StartFade(Action atBlack, Color? color = null)
+    {
+        _fadeColor = color ?? Color.Black;
+        _fadeDir = 1;
+        _onFadedOut = atBlack;
+    }
+
+    // ------------------------------------------------------------ API used by entities
+    public void Say(string speaker, string[] pages, Action onDone = null)
+    {
+        if (pages == null || pages.Length == 0)
+        {
+            onDone?.Invoke();
+            return;
+        }
+        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(pages), OnDone = onDone };
+        NextPage();
+    }
+
+    public void Ask(string speaker, string question, string[] choices, Action<int> onChoice)
+    {
+        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(new[] { question }), Choices = choices, OnChoice = onChoice };
+        NextPage();
+    }
+
+    private void NextPage()
+    {
+        _dlg.Current = _dlg.Pages.Dequeue();
+        _dlg.Shown = 0;
+    }
+
+    public void Banner(string title, string sub)
+    {
+        if (string.IsNullOrEmpty(title)) return;
+        _bannerTitle = title;
+        _bannerSub = sub;
+        _bannerTime = 3.2f;
+    }
+
+    public void Toast(string text)
+    {
+        _toast = text;
+        _toastTime = 2f;
+    }
+
+    public void GiveSword()
+    {
+        S.HasSword = true;
+        S.HasShield = true;
+        ItemSequence(Models.Sword, new[]
+        {
+            "You got Grandpa Rowan's SWORD and SHIELD!",
+            "SWORD: J or SPACE (X on a gamepad).\nSHIELD: hold I or CTRL (a trigger on a gamepad).\nROLL: L or SHIFT (B on a gamepad).",
+        });
+    }
+
+    public void GiveItem(ItemKind kind, bool hold)
+    {
+        string[] text;
+        switch (kind)
+        {
+            case ItemKind.Bow:
+                S.HasBow = true;
+                S.Arrows = Math.Max(S.Arrows, 20);
+                text = new[] { "You got the BOW and 20 arrows!", "Press K (Y on a gamepad) to fire.\nArrows shut stone eyes, flip beetles over, and reach things your sword can't." };
+                break;
+            case ItemKind.Key:
+                S.SmallKeys++;
+                text = new[] { "You found a SMALL KEY!\nIt opens one locked door in this ruin." };
+                break;
+            case ItemKind.BigKey:
+                S.BigKey = true;
+                text = new[] { "You found the BIG KEY!\nIt opens the great door to the guardian's lair." };
+                break;
+            case ItemKind.HeartContainer:
+                S.MaxHp = Math.Min(20, S.MaxHp + 2);
+                S.Hp = S.MaxHp;
+                text = new[] { "HEART CONTAINER!\nYour life grew by one heart, and you're fully healed." };
+                break;
+            case ItemKind.GemHoard:
+                S.Gems = Math.Min(999, S.Gems + 50);
+                text = new[] { "A hidden stash! You found 50 gems." };
+                break;
+            case ItemKind.GemRed:
+                S.Gems = Math.Min(999, S.Gems + 20);
+                text = new[] { "A red gem! It's worth 20." };
+                break;
+            case ItemKind.Arrows:
+                S.Arrows = Math.Min(S.MaxArrows, S.Arrows + 10);
+                text = new[] { "You found 10 arrows." };
+                break;
+            case ItemKind.Sunstone:
+                S.Set("got:sunstone");
+                text = new[] { "You recovered the SUNSTONE!", "Warm golden light spills from your paws. Whisperwind Meadow will bloom again." };
+                _endingQueued = true;
+                break;
+            default:
+                text = new[] { "You got something!" };
+                break;
+        }
+        if (hold) ItemSequence(Pickup.MeshFor(kind), text);
+        else Say("", text);
+    }
+
+    private void ItemSequence(Mesh mesh, string[] text)
+    {
+        World.Player.BeginHold(mesh);
+        _app.Audio.Play("itemget");
+        Say("", text, () =>
+        {
+            World.Player.EndHold();
+            if (_endingQueued)
+            {
+                _endingQueued = false;
+                S.Cleared = true;
+                S.Map = "overworld";
+                S.X = Maps.NewGameStart.X;
+                S.Z = Maps.NewGameStart.Y;
+                S.Write();
+                _app.Audio.PlayMusic("fanfare");
+                StartFade(() => _app.ShowEnding(), Color.White);
+            }
+        });
+        if (_dlg != null) _dlg.IsItem = true;
+    }
+
+    // ------------------------------------------------------------ update
+    public void Update(float dt)
+    {
+        _app.Audio.Tick(dt);
+        if (_bannerTime > 0) _bannerTime -= dt;
+        if (_toastTime > 0) _toastTime -= dt;
+
+        // fades
+        if (_fadeDir != 0)
+        {
+            _fade += _fadeDir * dt / 0.35f;
+            if (_fadeDir == 1 && _fade >= 1)
+            {
+                _fade = 1;
+                _fadeDir = -1;
+                var a = _onFadedOut;
+                _onFadedOut = null;
+                a?.Invoke();
+                if (_app.Scene != this) return;
+            }
+            else if (_fadeDir == -1 && _fade <= 0)
+            {
+                _fade = 0;
+                _fadeDir = 0;
+            }
+            if (_fadeDir == 1) return; // world frozen while fading out
+        }
+
+        if (_dlg != null)
+        {
+            UpdateDialogue(dt);
+            World.Player.Update(0); // keep the hold pose
+            return;
+        }
+
+        switch (_overlay)
+        {
+            case Overlay.Pause:
+                UpdatePause();
+                return;
+            case Overlay.Inventory:
+                if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || In.Pressed(Btn.Confirm))
+                {
+                    _overlay = Overlay.None;
+                    _app.Audio.Play("pause");
+                    In.Consume();
+                }
+                return;
+            case Overlay.GameOver:
+                UpdateGameOver();
+                return;
+        }
+
+        World.Update(dt);
+        S.PlayTime += dt;
+
+        var p = World.Player;
+        if (p.State == Player.St.Dead && p.DeadTime > 1.6f)
+        {
+            _overlay = Overlay.GameOver;
+            _menuSel = 0;
+            _app.Audio.StopMusic();
+            return;
+        }
+
+        if (S.Hp <= 2 && S.Hp > 0)
+        {
+            _lowHpTimer -= dt;
+            if (_lowHpTimer <= 0)
+            {
+                _app.Audio.Play("lowhp", 0.6f);
+                _lowHpTimer = 1.2f;
+            }
+        }
+
+        if (In.Pressed(Btn.Pause) && p.State != Player.St.Hold)
+        {
+            _overlay = Overlay.Pause;
+            _menuSel = 0;
+            _app.Audio.Play("pause");
+        }
+        else if (In.Pressed(Btn.Inventory))
+        {
+            _overlay = Overlay.Inventory;
+            _app.Audio.Play("pause");
+        }
+    }
+
+    private void UpdateDialogue(float dt)
+    {
+        var d = _dlg;
+        int before = (int)d.Shown;
+        d.Shown += dt * 55;
+        if ((int)d.Shown != before && (int)d.Shown < d.Current.Length && (int)d.Shown % 3 == 0 && !d.IsItem) _app.Audio.Play("text", 0.5f);
+        bool done = d.Shown >= d.Current.Length;
+
+        if (done && d.Choices != null && d.Pages.Count == 0)
+        {
+            if (In.Pressed(Btn.Up) || In.Pressed(Btn.Left)) { d.Selected = (d.Selected + d.Choices.Length - 1) % d.Choices.Length; _app.Audio.Play("menu"); }
+            if (In.Pressed(Btn.Down) || In.Pressed(Btn.Right)) { d.Selected = (d.Selected + 1) % d.Choices.Length; _app.Audio.Play("menu"); }
+        }
+
+        if (In.Pressed(Btn.Confirm) || In.Pressed(Btn.Sword) || In.Pressed(Btn.Back))
+        {
+            if (!done)
+            {
+                d.Shown = d.Current.Length;
+                return;
+            }
+            if (d.Pages.Count > 0)
+            {
+                NextPage();
+                _app.Audio.Play("menu");
+                return;
+            }
+            _dlg = null;
+            In.Consume();
+            if (d.Choices != null)
+            {
+                _app.Audio.Play("select");
+                d.OnChoice?.Invoke(In.Pressed(Btn.Back) ? d.Choices.Length - 1 : d.Selected);
+            }
+            else d.OnDone?.Invoke();
+        }
+    }
+
+    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Quit to title" };
+
+    private void UpdatePause()
+    {
+        if (In.Pressed(Btn.Up)) { _menuSel = (_menuSel + PauseItems.Length - 1) % PauseItems.Length; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Down)) { _menuSel = (_menuSel + 1) % PauseItems.Length; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Back) || In.Pressed(Btn.Pause))
+        {
+            _overlay = Overlay.None;
+            _app.Audio.Play("pause");
+            In.Consume();
+            return;
+        }
+        bool left = In.Pressed(Btn.Left), right = In.Pressed(Btn.Right);
+        if (_menuSel == 2 && (left || right || In.Pressed(Btn.Confirm)))
+        {
+            float[] levels = { 0f, 0.25f, 0.55f, 0.8f };
+            int i = Array.FindIndex(levels, l => MathF.Abs(l - _app.Audio.MusicVolume) < 0.01f);
+            if (i < 0) i = 2;
+            i = left ? Math.Max(0, i - 1) : (i + 1) % levels.Length;
+            _app.Audio.SetMusicVolume(levels[i]);
+            _app.Audio.Play("menu");
+            return;
+        }
+        if (!In.Pressed(Btn.Confirm)) return;
+        _app.Audio.Play("select");
+        switch (_menuSel)
+        {
+            case 0:
+                _overlay = Overlay.None;
+                In.Consume();
+                break;
+            case 1:
+                SaveGame();
+                _overlay = Overlay.None;
+                In.Consume();
+                Toast("Game saved!");
+                _app.Audio.Play("save");
+                break;
+            case 3:
+                _overlay = Overlay.None;
+                StartFade(() => _app.ShowTitle());
+                break;
+        }
+    }
+
+    public void SaveGame()
+    {
+        S.Map = World.Map.Name;
+        var pos = World.Map.IsDungeon ? Maps.DungeonEntryPos : World.Player.Pos;
+        if (!World.Map.IsDungeon && (World.Player.State != Player.St.Normal || Map.IsSolid(World.TileAt(pos)))) pos = Maps.NewGameStart;
+        S.X = pos.X;
+        S.Z = pos.Y;
+        S.Write();
+    }
+
+    private void UpdateGameOver()
+    {
+        if (In.Pressed(Btn.Up) || In.Pressed(Btn.Down)) { _menuSel = 1 - _menuSel; _app.Audio.Play("menu"); }
+        if (!In.Pressed(Btn.Confirm)) return;
+        _app.Audio.Play("select");
+        if (_menuSel == 0)
+        {
+            _overlay = Overlay.None;
+            StartFade(() =>
+            {
+                S.Hp = Math.Min(S.MaxHp, 6);
+                var map = World.Map.Name;
+                LoadMap(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map));
+            });
+        }
+        else
+        {
+            _overlay = Overlay.None;
+            S.Hp = Math.Min(S.MaxHp, 6);
+            SaveGame();
+            StartFade(() => _app.ShowTitle());
+        }
+    }
+
+    // ------------------------------------------------------------ draw
+    public void Draw(SpriteBatch sb, Point size)
+    {
+        _app.GraphicsDevice.Clear(World.Map.Sky);
+        World.Draw(_app.Renderer, size.X / (float)size.Y);
+
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        DrawHud(sb, size);
+        if (_bannerTime > 0) DrawBanner(sb, size);
+        if (_toastTime > 0) DrawToast(sb, size);
+        if (_dlg != null) DrawDialogue(sb, size);
+        switch (_overlay)
+        {
+            case Overlay.Pause: DrawPause(sb, size); break;
+            case Overlay.Inventory: DrawInventory(sb, size); break;
+            case Overlay.GameOver: DrawGameOver(sb, size); break;
+        }
+        if (_fade > 0) _app.Ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), _fadeColor * MathHelper.Clamp(_fade, 0, 1));
+        sb.End();
+    }
+
+    private void DrawHud(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        // hearts
+        int hearts = S.MaxHp / 2;
+        for (int i = 0; i < hearts; i++)
+        {
+            int hp = S.Hp - i * 2;
+            var tex = hp >= 2 ? ui.HeartFull : hp == 1 ? ui.HeartHalf : ui.HeartEmpty;
+            float pulse = S.Hp <= 2 && i == 0 ? 1 + MathF.Abs(MathF.Sin(World.Time * 6)) * 0.15f : 1;
+            int sz = (int)(36 * pulse);
+            int x = 24 + (i % 10) * 40 - (sz - 36) / 2, y = 20 + (i / 10) * 38 - (sz - 36) / 2;
+            sb.Draw(tex, new Rectangle(x, y, sz, sz * 8 / 9), Color.White);
+        }
+        // counters
+        int cy = 20 + ((hearts - 1) / 10 + 1) * 38 + 6;
+        int cx = 24;
+        DrawCounter(sb, ui.GemIcon, S.Gems.ToString("000"), ref cx, cy);
+        if (S.HasBow) DrawCounter(sb, ui.ArrowIcon, S.Arrows.ToString("00"), ref cx, cy);
+        if (World.Map.IsDungeon)
+        {
+            DrawCounter(sb, ui.KeyIcon, "x" + S.SmallKeys, ref cx, cy);
+            if (S.BigKey) DrawCounter(sb, ui.BigKeyIcon, "", ref cx, cy);
+        }
+
+        // item slots (top right)
+        bool pad = In.UsingGamepad;
+        int slot = 72;
+        int sx = size.X - 24 - slot;
+        if (S.HasBow)
+        {
+            DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.BowIcon, pad ? "Y" : "K", S.Arrows > 0);
+            sx -= slot + 12;
+        }
+        if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.SwordIcon, pad ? "X" : "J", true);
+
+        // interaction prompt
+        var target = World.Player.State == Player.St.Normal ? World.Player.FindInteractable() : null;
+        if (target != null && _dlg == null && _overlay == Overlay.None)
+        {
+            string label = (pad ? "A: " : "E: ") + target.InteractLabel;
+            var m = ui.Font.Measure(label, 3);
+            var r = new Rectangle((int)(size.X / 2 - m.X / 2 - 18), size.Y - 92, (int)m.X + 36, 46);
+            ui.DrawPanel(sb, r, new Color(40, 30, 50, 220), new Color(255, 240, 200));
+            ui.Text(sb, label, new Vector2(r.X + 18, r.Y + 13), Color.White);
+        }
+
+        // boss health
+        var golem = World.All<Golem>().FirstOrDefault(g => g.Awake && World.InCurrentRoom(g.Pos));
+        if (golem != null && golem.State != Golem.S.Dying)
+        {
+            int w = 520, h = 22;
+            var r = new Rectangle(size.X / 2 - w / 2, size.Y - 54, w, h);
+            ui.TextCentered(sb, "GRAVELMAW", new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
+            ui.Rect(sb, new Rectangle(r.X - 4, r.Y - 4, r.Width + 8, r.Height + 8), new Color(30, 20, 30));
+            ui.Rect(sb, r, new Color(80, 40, 50));
+            ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * golem.HpFraction), r.Height), golem.Phase2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
+            ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * golem.HpFraction), 5), Color.White * 0.35f);
+        }
+    }
+
+    private void DrawCounter(SpriteBatch sb, Texture2D icon, string text, ref int x, int y)
+    {
+        int ih = 30, iw = icon.Width * ih / icon.Height;
+        sb.Draw(icon, new Rectangle(x, y, iw, ih), Color.White);
+        x += iw + 6;
+        if (text.Length > 0)
+        {
+            _app.Ui.Text(sb, text, new Vector2(x, y + 5), Color.White, 3);
+            x += (int)_app.Ui.Font.Measure(text, 3).X + 22;
+        }
+        else x += 12;
+    }
+
+    private void DrawSlot(SpriteBatch sb, Rectangle r, Texture2D icon, string key, bool enabled)
+    {
+        var ui = _app.Ui;
+        ui.DrawPanel(sb, r, new Color(255, 246, 224, 220));
+        int s = r.Width - 24;
+        sb.Draw(icon, new Rectangle(r.X + 12, r.Y + 10, s, s), enabled ? Color.White : Color.White * 0.35f);
+        var kr = new Rectangle(r.Right - 28, r.Bottom - 26, 34, 32);
+        ui.DrawPanel(sb, kr, new Color(60, 40, 70), new Color(255, 240, 200));
+        ui.Text(sb, key, new Vector2(kr.X + 11, kr.Y + 9), Color.White, 2);
+    }
+
+    private void DrawBanner(SpriteBatch sb, Point size)
+    {
+        float a = MathHelper.Clamp(MathF.Min(_bannerTime, 3.2f - _bannerTime) * 2.5f, 0, 1);
+        var ui = _app.Ui;
+        var m = ui.Font.Measure(_bannerTitle, 5);
+        int w = (int)m.X + 80;
+        var r = new Rectangle(size.X / 2 - w / 2, 120, w, string.IsNullOrEmpty(_bannerSub) ? 70 : 104);
+        ui.DrawPanel(sb, r, new Color(40, 30, 50) * (0.85f * a), new Color(255, 230, 170) * a);
+        ui.Font.DrawCentered(sb, _bannerTitle, new Vector2(size.X / 2f, r.Y + 38), new Color(255, 236, 190) * a, 5);
+        if (!string.IsNullOrEmpty(_bannerSub))
+            ui.Font.DrawCentered(sb, _bannerSub, new Vector2(size.X / 2f, r.Y + 78), Color.White * a, 2);
+    }
+
+    private void DrawToast(SpriteBatch sb, Point size)
+    {
+        float a = MathHelper.Clamp(_toastTime * 3, 0, 1);
+        var ui = _app.Ui;
+        var m = ui.Font.Measure(_toast, 3);
+        var r = new Rectangle((int)(size.X / 2 - m.X / 2 - 20), 130, (int)m.X + 40, 48);
+        ui.DrawPanel(sb, r, new Color(40, 30, 50) * (0.85f * a), new Color(140, 230, 150) * a);
+        ui.Text(sb, _toast, new Vector2(r.X + 20, r.Y + 14), Color.White * a);
+    }
+
+    private void DrawDialogue(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        var d = _dlg;
+        int w = Math.Min(1000, size.X - 80), h = 200;
+        var r = new Rectangle(size.X / 2 - w / 2, size.Y - h - 30, w, h);
+        ui.DrawPanel(sb, r);
+        if (!string.IsNullOrEmpty(d.Speaker))
+        {
+            var nm = ui.Font.Measure(d.Speaker, 3);
+            var nr = new Rectangle(r.X + 24, r.Y - 26, (int)nm.X + 36, 46);
+            ui.DrawPanel(sb, nr, new Color(240, 128, 46), new Color(60, 40, 50));
+            ui.Text(sb, d.Speaker, new Vector2(nr.X + 18, nr.Y + 13), Color.White);
+        }
+        var text = ui.Font.Wrap(d.Current, 3, w - 70);
+        // wrapping only swaps spaces for line breaks, so the typed count maps straight across
+        ui.Font.Draw(sb, text, new Vector2(r.X + 34, r.Y + 34), new Color(60, 40, 50), 3, false, maxChars: (int)d.Shown);
+
+        bool done = d.Shown >= d.Current.Length;
+        if (done && d.Choices != null && d.Pages.Count == 0)
+        {
+            for (int i = 0; i < d.Choices.Length; i++)
+            {
+                var pos = new Vector2(r.X + 70 + i * 320, r.Bottom - 56);
+                if (i == d.Selected) ui.Text(sb, ">", pos - new Vector2(28, 0), new Color(240, 128, 46));
+                ui.Font.Draw(sb, d.Choices[i], pos, i == d.Selected ? new Color(240, 128, 46) : new Color(60, 40, 50), 3, false);
+            }
+        }
+        else if (done && (int)(World.Time * 3) % 2 == 0)
+        {
+            ui.Text(sb, "~", new Vector2(r.Right - 50, r.Bottom - 46), new Color(240, 128, 46));
+        }
+    }
+
+    private void DrawPause(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.55f);
+        var r = new Rectangle(size.X / 2 - 230, size.Y / 2 - 190, 460, 380);
+        ui.DrawPanel(sb, r);
+        ui.Font.DrawCentered(sb, "PAUSED", new Vector2(size.X / 2f, r.Y + 50), new Color(240, 128, 46), 5);
+        for (int i = 0; i < PauseItems.Length; i++)
+        {
+            string label = PauseItems[i];
+            if (i == 2) label += ": " + (_app.Audio.MusicVolume <= 0 ? "OFF" : new string('#', (int)MathF.Round(_app.Audio.MusicVolume / 0.27f)));
+            var c = i == _menuSel ? new Color(240, 128, 46) : new Color(60, 40, 50);
+            var pos = new Vector2(r.X + 80, r.Y + 110 + i * 56);
+            if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
+            ui.Font.Draw(sb, label, pos, c, 3, false);
+        }
+        ui.Font.DrawCentered(sb, "TAB / BACK: items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(120, 100, 110), 2);
+    }
+
+    private void DrawInventory(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        ui.Font.DrawCentered(sb, "PIP'S PACK", new Vector2(r.X + 280, r.Y + 46), new Color(240, 128, 46), 4);
+
+        int y = r.Y + 90;
+        void Row(Texture2D icon, string name, string detail, bool have)
+        {
+            var c = have ? Color.White : Color.Black * 0.25f;
+            sb.Draw(icon, new Rectangle(r.X + 40, y, 44, 44 * icon.Height / icon.Width), c);
+            ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 4), have ? ink : ink * 0.4f, 3, false);
+            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 32), new Color(130, 100, 110), 2, false);
+            y += 66;
+        }
+        Row(ui.SwordIcon, "Rowan's Sword", "Slash with J / SPACE (X)", S.HasSword);
+        Row(ui.ShieldIcon, "Wooden Shield", "Hold I / CTRL (trigger)", S.HasShield);
+        Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}. Fire with K (Y)", S.HasBow);
+        Row(ui.KeyIcon, "Small Keys", $"Holding {S.SmallKeys}", S.SmallKeys > 0 || S.Has("door:d_lockA") || S.Has("door:d_lockB"));
+        Row(ui.BigKeyIcon, "Big Key", "Opens the guardian's door", S.BigKey);
+        Row(ui.SunIcon, "Sunstone", "The meadow's light", S.Has("got:sunstone"));
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 40, r.Bottom - 50), ink, 3, false);
+
+        // right column: quest + controls
+        int rx = r.X + 590;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "GOAL", new Vector2(rx, r.Y + 34), new Color(240, 128, 46), 3, false);
+        ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
+        ui.Font.Draw(sb, "CONTROLS   KEYBOARD / GAMEPAD", new Vector2(rx, r.Y + 210), new Color(240, 128, 46), 2, false);
+        string controls =
+            "MOVE      WASD/ARROWS / STICK\n" +
+            "SWORD     J, SPACE    / X\n" +
+            "BOW       K           / Y\n" +
+            "ROLL      L, SHIFT    / B\n" +
+            "SHIELD    I, CTRL     / LT,RT\n" +
+            "TALK      E, ENTER    / A\n" +
+            "PAUSE     ESC, P      / START\n" +
+            "ITEMS     TAB         / BACK\n" +
+            "FULLSCREEN  F11";
+        ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 244), ink, 2, false);
+    }
+
+    private string QuestHint()
+    {
+        if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
+        if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
+        if (S.Has("got:sunstone")) return "Peace has returned to Whisperwind Meadow.";
+        if (!S.Has("visited_ruin") && World.Map.Name != "dungeon") return "Find the Sunken Ruin, north of the meadow.";
+        if (!S.HasBow) return "Explore the ruin. Find keys to open locked doors. A bow is hidden somewhere inside.";
+        if (!S.BigKey) return "Use the bow on the stone eyes. Find the Big Key.";
+        if (!S.Has("boss_defeated")) return "Open the great door and defeat the guardian, Gravelmaw.";
+        return "Claim the Sunstone!";
+    }
+
+    private void DrawGameOver(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(40, 0, 10) * 0.6f);
+        ui.Font.DrawCentered(sb, "PIP FAINTED...", new Vector2(size.X / 2f, size.Y / 2f - 90), new Color(255, 200, 200), 6);
+        string[] items = { "Try again", "Save & quit" };
+        for (int i = 0; i < 2; i++)
+        {
+            var c = i == _menuSel ? new Color(255, 200, 120) : Color.White;
+            ui.Font.DrawCentered(sb, (i == _menuSel ? "> " : "  ") + items[i], new Vector2(size.X / 2f, size.Y / 2f + 10 + i * 50), c, 3);
+        }
+    }
+}

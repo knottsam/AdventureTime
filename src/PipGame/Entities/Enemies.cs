@@ -1,0 +1,451 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.World;
+
+namespace PipGame.Entities;
+
+public abstract class Enemy : Entity
+{
+    public int Hp, MaxHp;
+    public int ContactDamage = 1;
+    public bool CountsForClear = true;
+    protected Vector2 Knock;
+    protected float HurtTime;
+    protected float T; // general state timer
+    protected Vector2 Home;
+    public float DropChance = 0.45f;
+
+    public override bool Hittable => true;
+    public override bool BlocksArrows => false;
+
+    public override void Added()
+    {
+        Home = Pos;
+        MaxHp = Hp;
+    }
+
+    protected Player P => W.Player;
+    protected Vector2 ToPlayer => P.Pos - Pos;
+    protected float DistToPlayer => ToPlayer.Length();
+
+    /// <summary>Return false to make the hit bounce off (armour, closed eyes, etc.).</summary>
+    protected virtual bool Vulnerable(Hit hit) => true;
+
+    public override bool TakeHit(Hit hit)
+    {
+        if (Invuln > 0 || Dead) return false;
+        if (!Vulnerable(hit))
+        {
+            W.App.Audio.Play("clink");
+            W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Color.White, 4, 2, 0.06f, true);
+            OnDeflect(hit);
+            return false;
+        }
+        Hp -= hit.Damage;
+        Flash = 1;
+        Invuln = 0.3f;
+        HurtTime = 0.22f;
+        var away = Pos - hit.From;
+        if (away.LengthSquared() > 0.0001f) Knock = Vector2.Normalize(away) * 8f;
+        W.App.Audio.Play("hit");
+        OnHurt(hit);
+        if (Hp <= 0) Die();
+        return true;
+    }
+
+    protected virtual void OnDeflect(Hit hit) { }
+    protected virtual void OnHurt(Hit hit) { }
+
+    protected virtual void Die()
+    {
+        Dead = true;
+        W.Poof(new Vector3(Pos.X, 0.4f, Pos.Y));
+        W.App.Audio.Play("enemydie");
+        Pickup.DropRandom(W, Pos, null, DropChance);
+    }
+
+    /// <summary>Applies knockback and contact damage. Returns true while the enemy is reeling.</summary>
+    protected bool BaseUpdate(float dt)
+    {
+        if (Knock.LengthSquared() > 0.01f)
+        {
+            W.Move(this, Knock * dt);
+            Knock *= MathF.Pow(0.004f, dt);
+        }
+        if (ContactDamage > 0 && P.State != Player.St.Dead && Vector2.Distance(P.Pos, Pos) < Radius + P.Radius - 0.05f && HurtTime <= 0)
+            P.TakeHit(new Hit { Damage = ContactDamage, Kind = HitKind.Contact, From = Pos, Source = this });
+        if (HurtTime > 0)
+        {
+            HurtTime -= dt;
+            return true;
+        }
+        return false;
+    }
+
+    protected void TurnTowards(Vector2 dir, float dt, float rate = 8f)
+    {
+        if (dir.LengthSquared() < 0.0001f) return;
+        float target = AngleOf(dir);
+        Facing = MathHelper.WrapAngle(Facing + MathHelper.WrapAngle(target - Facing) * MathF.Min(1, dt * rate));
+    }
+
+    protected Vector2 RandomDir() => Vector2.Normalize(new Vector2((float)W.Rng.NextDouble() * 2 - 1, (float)W.Rng.NextDouble() * 2 - 1) + new Vector2(0.001f, 0));
+
+    protected void Shadow(Renderer3D r, float size) => r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), size);
+}
+
+// ---------------------------------------------------------------- slime
+public sealed class Slime : Enemy
+{
+    private bool _hopping;
+    private Vector2 _hopDir;
+    private float _vy;
+
+    public Slime(Vector2 pos)
+    {
+        Pos = pos;
+        Hp = 2;
+        Radius = 0.36f;
+        ContactDamage = 1;
+        DropChance = 0.4f;
+    }
+
+    public override void Added()
+    {
+        base.Added();
+        T = (float)W.Rng.NextDouble();
+    }
+
+    public override void Update(float dt)
+    {
+        if (BaseUpdate(dt)) return;
+        T -= dt;
+        if (_hopping)
+        {
+            _vy -= 22 * dt;
+            Y = MathF.Max(0, Y + _vy * dt);
+            W.Move(this, _hopDir * 3.4f * dt);
+            if (Y <= 0 && _vy < 0)
+            {
+                _hopping = false;
+                Y = 0;
+                T = 0.5f + (float)W.Rng.NextDouble() * 0.6f;
+            }
+        }
+        else if (T <= 0)
+        {
+            _hopping = true;
+            _vy = 5.5f;
+            _hopDir = DistToPlayer < 7 ? Vector2.Normalize(ToPlayer + RandomDir() * 0.4f) : RandomDir();
+            Facing = AngleOf(_hopDir);
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        Shadow(r, 0.4f * (1 - Y * 0.3f));
+        float squash = _hopping ? 1 + MathF.Min(0.25f, MathF.Abs(_vy) * 0.04f) : 1 - MathF.Max(0, 0.15f - T * 0.3f) + MathF.Sin(W.Time * 6 + Home.X) * 0.04f;
+        var m = Matrix.CreateScale(1 / MathF.Sqrt(squash), squash, 1 / MathF.Sqrt(squash)) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
+        r.Draw(Models.Slime, m, flash: Flash);
+    }
+}
+
+// ---------------------------------------------------------------- spear goblin
+public sealed class Goblin : Enemy
+{
+    private enum S { Wander, Chase, Windup, Lunge, Recover }
+    private S _s = S.Wander;
+    private Vector2 _wander;
+    private float _walk;
+    private bool _jabbed;
+
+    public Goblin(Vector2 pos)
+    {
+        Pos = pos;
+        Hp = 3;
+        Radius = 0.34f;
+        ContactDamage = 1;
+    }
+
+    public override void Update(float dt)
+    {
+        if (BaseUpdate(dt))
+        {
+            _s = S.Recover;
+            T = 0.3f;
+            return;
+        }
+        T -= dt;
+        float d = DistToPlayer;
+        switch (_s)
+        {
+            case S.Wander:
+                if (T <= 0)
+                {
+                    _wander = W.Rng.NextDouble() < 0.3 ? Vector2.Zero : RandomDir();
+                    T = 1 + (float)W.Rng.NextDouble();
+                }
+                if (_wander != Vector2.Zero)
+                {
+                    W.Move(this, _wander * 1.4f * dt);
+                    TurnTowards(_wander, dt);
+                    _walk += dt * 9;
+                }
+                if (d < 6f && P.State != Player.St.Dead) _s = S.Chase;
+                break;
+            case S.Chase:
+                TurnTowards(ToPlayer, dt);
+                W.Move(this, Vector2.Normalize(ToPlayer) * 2.4f * dt, true);
+                _walk += dt * 12;
+                if (d < 1.9f)
+                {
+                    _s = S.Windup;
+                    T = 0.45f;
+                    W.App.Audio.Play("growl");
+                }
+                if (d > 9f) _s = S.Wander;
+                break;
+            case S.Windup:
+                TurnTowards(ToPlayer, dt, 4);
+                if (T <= 0)
+                {
+                    _s = S.Lunge;
+                    T = 0.25f;
+                    _jabbed = false;
+                }
+                break;
+            case S.Lunge:
+                W.Move(this, FacingDir * 7f * dt);
+                var tip = Pos + FacingDir * 1.05f;
+                if (!_jabbed && (Vector2.Distance(tip, P.Pos) < 0.55f || Vector2.Distance(Pos + FacingDir * 0.6f, P.Pos) < 0.5f))
+                {
+                    _jabbed = true;
+                    if (P.TakeHit(new Hit { Damage = 2, Kind = HitKind.Contact, From = Pos, Source = this }) && P.Blocking)
+                    {
+                        Knock = -FacingDir * 6;
+                        _s = S.Recover;
+                        T = 0.8f;
+                    }
+                }
+                if (T <= 0)
+                {
+                    _s = S.Recover;
+                    T = 0.6f;
+                }
+                break;
+            case S.Recover:
+                if (T <= 0) _s = S.Chase;
+                break;
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        Shadow(r, 0.38f);
+        float bob = MathF.Abs(MathF.Sin(_walk)) * 0.06f;
+        float lean = _s == S.Windup ? -0.25f : _s == S.Lunge ? 0.3f : 0;
+        var root = Matrix.CreateRotationX(lean) * Matrix.CreateTranslation(0, bob, 0) * Root();
+        r.Draw(Models.Goblin, root, flash: Flash);
+        float spearZ = _s == S.Windup ? -0.3f : _s == S.Lunge ? 0.35f : 0;
+        float spearY = _s == S.Wander ? 0.55f : 0.42f;
+        var spear = (_s == S.Wander ? Matrix.CreateRotationX(-1.1f) : Matrix.Identity) * Matrix.CreateTranslation(-0.28f, spearY, spearZ) * root;
+        r.Draw(Models.GoblinSpear, spear, flash: Flash);
+    }
+}
+
+// ---------------------------------------------------------------- archer
+public sealed class Archer : Enemy
+{
+    private float _shootTimer = 1.5f;
+    private float _windup;
+    private float _walk;
+
+    public Archer(Vector2 pos)
+    {
+        Pos = pos;
+        Hp = 2;
+        Radius = 0.34f;
+        ContactDamage = 1;
+    }
+
+    public override void Update(float dt)
+    {
+        if (BaseUpdate(dt)) return;
+        float d = DistToPlayer;
+        bool aware = d < 9f && P.State != Player.St.Dead;
+        if (!aware)
+        {
+            _windup = 0;
+            return;
+        }
+        TurnTowards(ToPlayer, dt, 6);
+        if (_windup > 0)
+        {
+            _windup -= dt;
+            if (_windup <= 0)
+            {
+                var dir = Vector2.Normalize(ToPlayer);
+                var shot = new EnemyShot(this, dir, 8f, EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
+                W.Add(shot);
+                W.App.Audio.Play("arrow");
+                _shootTimer = 2.0f + (float)W.Rng.NextDouble() * 0.8f;
+            }
+            return;
+        }
+        // keep a comfortable distance
+        Vector2 move = Vector2.Zero;
+        if (d < 3.5f) move = -Vector2.Normalize(ToPlayer);
+        else if (d > 6.5f) move = Vector2.Normalize(ToPlayer);
+        else move = new Vector2(-ToPlayer.Y, ToPlayer.X) / d * MathF.Sin(W.Time * 0.7f + Home.X) * 0.6f;
+        if (move != Vector2.Zero)
+        {
+            W.Move(this, move * 1.8f * dt, true);
+            _walk += dt * 10;
+        }
+        _shootTimer -= dt;
+        if (_shootTimer <= 0)
+        {
+            _windup = 0.55f;
+            W.App.Audio.Play("draw");
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        Shadow(r, 0.38f);
+        float bob = MathF.Abs(MathF.Sin(_walk)) * 0.05f;
+        var root = Matrix.CreateTranslation(0, bob, 0) * Root();
+        float shake = _windup > 0 ? MathF.Sin(W.Time * 60) * 0.02f : 0;
+        r.Draw(Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
+        r.Draw(Models.Bow, Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.05f, 0.5f, 0.32f) * root, flash: Flash);
+    }
+}
+
+// ---------------------------------------------------------------- armoured beetle
+public sealed class Beetle : Enemy
+{
+    private enum S { Idle, Aim, Charge, Dizzy }
+    private S _s = S.Idle;
+    private Vector2 _chargeDir;
+    private Vector2 _wander;
+    private float _walk;
+
+    public Beetle(Vector2 pos)
+    {
+        Pos = pos;
+        Hp = 3;
+        Radius = 0.42f;
+        ContactDamage = 2;
+        DropChance = 0.6f;
+    }
+
+    protected override bool Vulnerable(Hit hit)
+    {
+        if (_s == S.Dizzy) return true;
+        if (hit.Kind == HitKind.Arrow)
+        {
+            // an arrow flips it onto its back
+            Dizzy(2.6f);
+            return false;
+        }
+        // the shell protects its front and top; strike from behind or the side
+        var from = hit.From - Pos;
+        if (from.LengthSquared() < 0.0001f) return false;
+        return Vector2.Dot(Vector2.Normalize(from), FacingDir) < -0.1f;
+    }
+
+    protected override void OnDeflect(Hit hit)
+    {
+        if (hit.Source is Player p && hit.Kind == HitKind.Sword)
+        {
+            var away = p.Pos - Pos;
+            if (away.LengthSquared() > 0.001f) W.Move(p, Vector2.Normalize(away) * 0.4f);
+        }
+    }
+
+    private void Dizzy(float time)
+    {
+        _s = S.Dizzy;
+        T = time;
+        W.App.Audio.Play("bonk");
+        W.Shake(0.15f);
+    }
+
+    public override void Update(float dt)
+    {
+        if (BaseUpdate(dt)) return;
+        T -= dt;
+        var to = ToPlayer;
+        switch (_s)
+        {
+            case S.Idle:
+                if (T <= 0)
+                {
+                    _wander = W.Rng.NextDouble() < 0.4 ? Vector2.Zero : RandomDir();
+                    T = 1.2f;
+                }
+                if (_wander != Vector2.Zero)
+                {
+                    W.Move(this, _wander * 1.1f * dt);
+                    TurnTowards(_wander, dt, 4);
+                    _walk += dt * 10;
+                }
+                // line up with the hero, then charge
+                if (DistToPlayer < 8 && (MathF.Abs(to.X) < 0.7f || MathF.Abs(to.Y) < 0.7f) && P.State != Player.St.Dead)
+                {
+                    _s = S.Aim;
+                    T = 0.5f;
+                    _chargeDir = MathF.Abs(to.X) < 0.7f ? new Vector2(0, MathF.Sign(to.Y)) : new Vector2(MathF.Sign(to.X), 0);
+                    W.App.Audio.Play("growl");
+                }
+                break;
+            case S.Aim:
+                TurnTowards(_chargeDir, dt, 14);
+                _walk += dt * 30;
+                if (T <= 0)
+                {
+                    _s = S.Charge;
+                    Facing = AngleOf(_chargeDir);
+                    T = 2.5f;
+                }
+                break;
+            case S.Charge:
+                var (bx, by) = W.Move(this, _chargeDir * 8.5f * dt);
+                _walk += dt * 24;
+                if (W.Rng.NextDouble() < 0.5) W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(220, 210, 180), 1, 1, 0.1f);
+                if (bx || by)
+                {
+                    Dizzy(2.2f);
+                    W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y) + new Vector3(_chargeDir.X, 0, _chargeDir.Y) * 0.5f, Color.White, 8, 3, 0.1f, true);
+                }
+                else if (T <= 0) _s = S.Idle;
+                break;
+            case S.Dizzy:
+                if (T <= 0)
+                {
+                    _s = S.Idle;
+                    T = 0.8f;
+                }
+                break;
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        Shadow(r, 0.5f);
+        if (_s == S.Dizzy)
+        {
+            float wob = MathF.Sin(W.Time * 14) * 0.1f;
+            r.Draw(Models.BeetleFlipped, Matrix.CreateRotationZ(wob) * Root(), flash: Flash);
+            // dizzy stars
+            for (int i = 0; i < 3; i++)
+            {
+                float a = W.Time * 5 + i * MathHelper.TwoPi / 3;
+                r.Draw(Models.Cube, Matrix.CreateScale(0.1f) * Matrix.CreateRotationY(a * 2) * Matrix.CreateTranslation(Pos.X + MathF.Cos(a) * 0.35f, 0.8f, Pos.Y + MathF.Sin(a) * 0.35f), Pal.Gold, 0.4f, false);
+            }
+            return;
+        }
+        float bob = MathF.Abs(MathF.Sin(_walk)) * 0.04f;
+        r.Draw(Models.BeetleBody, Matrix.CreateTranslation(0, bob, 0) * Root(), flash: _s == S.Aim ? 0.35f : Flash);
+    }
+}

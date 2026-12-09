@@ -1,0 +1,22 @@
+using PipGame;
+
+var opt = new AppOptions();
+for (int i = 0; i < args.Length; i++)
+{
+    switch (args[i])
+    {
+        case "--test" when i + 1 < args.Length:
+            opt.TestScript = args[++i];
+            break;
+        case "--out" when i + 1 < args.Length:
+            opt.OutDir = args[++i];
+            break;
+        case "--mute":
+            opt.Mute = true;
+            break;
+    }
+}
+
+using var game = new PipApp(opt);
+game.Run();
+return PipGame.Testing.TestRunner.ExitCode;
