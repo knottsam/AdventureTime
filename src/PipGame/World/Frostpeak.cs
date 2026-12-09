@@ -137,6 +137,7 @@ public static class Frostpeak
             for (int dx = -1; dx <= 1; dx++)
                 if (m[x + dx, y + dy] == Tile.Path || m[x + dx, y + dy] == Tile.Ice) nearPath = true;
             if (nearPath) continue;
+            if (E.Any(e => e is Enemy && (int)e.Pos.X == x && (int)e.Pos.Y == y)) continue; // never on top of a foe
             float h = Hash(x, y, 5);
             if (h < 0.09f) m[x, y] = Tile.Pine;
             else if (h < 0.12f) m[x, y] = Tile.Tree;

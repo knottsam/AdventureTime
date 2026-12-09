@@ -1143,6 +1143,7 @@ public static class TestScripts
             PathTo(G(0, 1, 11.5f, 5.5f), 600, 0.08f),
             Fight(), // the ice bats would otherwise catch the chain mid-flight
             PathTo(G(0, 1, 11.5f, 5.5f), 600, 0.08f),
+            Do(a => { foreach (var pk in W(a).All<Pickup>().Where(k => k.Life >= 0)) pk.Dead = true; }), // a dropped gem in the way would be reeled in instead
             Hook(West),
             Check(a => P(a).Pos.X < G(0, 1, 6f, 0).X, "pulled onto the island"),
             Fight(),
@@ -1916,8 +1917,8 @@ public static class TestScripts
             s.Add(Check(a =>
             {
                 var w = W(a);
-                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Bat && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing
-                    && (TileBlocked(w, e.Pos, e.Radius) || Map.IsHole(w.TileAt(e.Pos)))).ToList();
+                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing
+                    && (TileBlocked(w, e.Pos, e.Radius) || e is not Bat && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats fly over holes
                 foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
                 return bad.Count == 0;
             }, $"no enemy starts stuck in {map}"));
