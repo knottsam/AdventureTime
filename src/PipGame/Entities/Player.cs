@@ -468,6 +468,19 @@ public sealed class Player : Entity
         W.App.Audio.Play("hurt");
         W.Shake(0.25f);
         W.App.Rumble(0.6f, 0.2f);
+        if (S.Hp <= 0 && S.HasTonic)
+        {
+            // Mira's Healing Tonic: drunk on the spot instead of falling
+            S.HasTonic = false;
+            S.Hp = Math.Min(S.MaxHp, 8);
+            Invuln = 2f;
+            Chill = 0;
+            W.App.Audio.Play("heart");
+            W.App.Audio.Play("secret");
+            W.Burst(new Vector3(Pos.X, 0.6f, Pos.Y), new Color(120, 240, 160), 24, 3.5f, 0.1f, true);
+            W.App.Play.Toast("You drank the Healing Tonic!");
+            return;
+        }
         if (S.Hp <= 0)
         {
             SetState(St.Dead);

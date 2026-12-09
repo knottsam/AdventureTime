@@ -67,59 +67,48 @@ public static class Npcs
         return new[] { "You have the Big Key? Then the guardian awaits. Strike its eye after it slams the ground, then go for the core!" };
     }
 
+    public const int TonicCost = 40;
+
+    private sealed record ShopItem(string Label, int Cost, Func<bool> Full, Action Give, string FullLine, string ThanksLine);
+
     public static Npc Shopkeeper(Vector2 pos) => new("Mira", Models.Shopkeeper, pos, 0, w => new[] { "" })
     {
         OnTalk = (w, npc) =>
         {
             var s = w.Save;
-            if (!s.HasBow)
+            // what's on the shelf depends on what Pip can use; the Tonic is always there
+            var stock = new List<ShopItem>();
+            if (s.HasBow) stock.Add(new("Arrows 15", 15, () => s.Arrows >= s.MaxArrows, () => s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 10),
+                "Your quiver's already full, dear! Go and use some.", "Pleasure doing business! Mind the pointy end."));
+            if (s.HasBombs) stock.Add(new("Bombs 20", 20, () => s.Bombs >= s.MaxBombs, () => s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 5),
+                "You can't carry any more bombs, dear!", "Pleasure doing business! Careful with those."));
+            stock.Add(new("Tonic " + TonicCost, TonicCost, () => s.HasTonic, () => s.HasTonic = true,
+                "You've already got one, dear! Drink it before you buy another.",
+                "One Healing Tonic! If you take a fall, you'll gulp it down without even thinking. Come back for another after."));
+
+            string question = s.HasBombs ? "What'll it be? Ten arrows, five bombs, or a Healing Tonic?"
+                : s.HasBow ? "What'll it be? Ten arrows, or a Healing Tonic? A Tonic picks you right back up if you fall."
+                : "Welcome to Mira's Odds & Ends! A Healing Tonic picks you right back up if you fall. Only " + TonicCost + " gems!";
+            var labels = stock.Select(i => i.Label).Append("Nothing").ToArray();
+            w.App.Play.Ask("Mira", question, labels, choice =>
             {
-                w.App.Play.Say("Mira", new[]
+                if (choice >= stock.Count)
                 {
-                    "Welcome to Mira's Odds & Ends! ...Not that you've anything to shoot with yet.",
-                    "If you ever find a bow, come back. I sell arrows, 10 for 15 gems.",
-                });
-                return true;
-            }
-            if (s.HasBombs)
-            {
-                w.App.Play.Ask("Mira", "What'll it be? Ten arrows for 15 gems, or five bombs for 20?", new[] { "Arrows (15)", "Bombs (20)", "Nothing" }, choice =>
-                {
-                    if (choice == 2) { w.App.Play.Say("Mira", new[] { "Come back any time!" }); return; }
-                    int cost = choice == 0 ? 15 : 20;
-                    bool full = choice == 0 ? s.Arrows >= s.MaxArrows : s.Bombs >= s.MaxBombs;
-                    if (full) { w.App.Play.Say("Mira", new[] { "You can't carry any more of those, dear!" }); return; }
-                    if (s.Gems < cost) { w.App.Audio.Play("error"); w.App.Play.Say("Mira", new[] { "Oh dear, you're a bit short." }); return; }
-                    s.Gems -= cost;
-                    if (choice == 0) s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 10);
-                    else s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 5);
-                    w.App.Audio.Play("gem");
-                    w.App.Play.Say("Mira", new[] { "Pleasure doing business! Careful with those." });
-                });
-                return true;
-            }
-            if (s.Arrows >= s.MaxArrows)
-            {
-                w.App.Play.Say("Mira", new[] { "Your quiver's already full, dear! Go and use some." });
-                return true;
-            }
-            w.App.Play.Ask("Mira", "Arrows! Ten for 15 gems. Want some?", new[] { "Buy (15 gems)", "No thanks" }, choice =>
-            {
-                if (choice != 0)
-                {
-                    w.App.Play.Say("Mira", new[] { "Suit yourself. I'll be here!" });
+                    w.App.Play.Say("Mira", new[] { s.HasBow ? "Come back any time!" : "Come back any time! If you ever find a bow, I sell arrows too." });
                     return;
                 }
-                if (s.Gems < 15)
+                var item = stock[choice];
+                if (item.Full()) { w.App.Play.Say("Mira", new[] { item.FullLine }); return; }
+                if (s.Gems < item.Cost)
                 {
                     w.App.Audio.Play("error");
                     w.App.Play.Say("Mira", new[] { "Oh dear, you're a bit short. Cut some grass, smash some pots... gems turn up everywhere!" });
                     return;
                 }
-                s.Gems -= 15;
-                s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 10);
+                s.Gems -= item.Cost;
+                item.Give();
                 w.App.Audio.Play("gem");
-                w.App.Play.Say("Mira", new[] { "Pleasure doing business! Mind the pointy end." });
+                w.App.Play.Say("Mira", new[] { item.ThanksLine });
             });
             return true;
         },

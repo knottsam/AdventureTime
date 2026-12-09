@@ -6,6 +6,8 @@ namespace PipGame.Core;
 public sealed class SaveData
 {
     public int MaxHp { get; set; } = 6;       // in half hearts (6 = 3 hearts)
+    /// <summary>The most life Pip can ever have, in half hearts: 12 hearts, two rows on the HUD.</summary>
+    public const int HpCap = 24;
     public int Hp { get; set; } = 6;
     public int Gems { get; set; }
     public int Arrows { get; set; }
@@ -18,6 +20,7 @@ public sealed class SaveData
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
     public int HeartPieces { get; set; }
+    public bool HasTonic { get; set; }          // Mira's Healing Tonic: drunk automatically instead of falling
     public string Equipped { get; set; } = "bow";
     public Dictionary<string, int> KeyRing { get; set; } = new();
     public int Chapter { get; set; } = 1;

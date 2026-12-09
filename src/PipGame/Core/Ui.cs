@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -186,6 +186,19 @@ public sealed class Ui
             "..ORO..",
             "...O...",
         }, new() { ['O'] = new Color(90, 20, 20), ['R'] = new Color(255, 100, 40), ['Y'] = new Color(255, 230, 120) });
+
+        TonicIcon = Icon(new[]
+        {
+            "..OOO..",
+            "..OCO..",
+            "..OWO..",
+            ".OWWWO.",
+            "OWGGGWO",
+            "OGLGGGO",
+            "OGGGGGO",
+            "OGGGGGO",
+            ".OOOOO.",
+        }, new() { ['O'] = new Color(30, 40, 40), ['C'] = new Color(170, 110, 70), ['W'] = new Color(220, 240, 240), ['G'] = new Color(90, 220, 140), ['L'] = new Color(200, 255, 220) });
 
         ButtonA = Icon(new[]
         {

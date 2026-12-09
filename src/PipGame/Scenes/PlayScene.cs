@@ -54,6 +54,7 @@ public sealed class PlayScene : IScene
 
     public bool HasDialogue => _dlg != null;
     public string DialogueText => _dlg?.Current;
+    public bool DialogueTyping => _dlg != null && _dlg.Shown < _dlg.Current.Length;
 
     /// <summary>
     /// A moment after a conversation closes when talking to the same NPC again is ignored, so mashing
@@ -209,7 +210,7 @@ public sealed class PlayScene : IScene
                 text = new[] { "You found the BIG KEY!\nIt opens the great door to the guardian's lair." };
                 break;
             case ItemKind.HeartContainer:
-                S.MaxHp = Math.Min(20, S.MaxHp + 2);
+                S.MaxHp = Math.Min(SaveData.HpCap, S.MaxHp + 2);
                 S.Hp = S.MaxHp;
                 text = new[] { "HEART CONTAINER!\nYour life grew by one heart, and you're fully healed." };
                 break;
@@ -252,7 +253,7 @@ public sealed class PlayScene : IScene
                 int n = S.HeartPieces % 4;
                 if (n == 0)
                 {
-                    S.MaxHp = Math.Min(24, S.MaxHp + 2);
+                    S.MaxHp = Math.Min(SaveData.HpCap, S.MaxHp + 2);
                     S.Hp = S.MaxHp;
                     text = new[] { "You found a PIECE OF HEART!", "That makes four pieces: they join into a whole new HEART CONTAINER!" };
                 }
@@ -606,6 +607,7 @@ public sealed class PlayScene : IScene
         DrawCounter(sb, ui.GemIcon, S.Gems.ToString("000"), ref cx, cy);
         if (S.HasBow) DrawCounter(sb, ui.ArrowIcon, S.Arrows.ToString("00"), ref cx, cy);
         if (S.HasBombs) DrawCounter(sb, ui.BombIcon, S.Bombs.ToString("00"), ref cx, cy);
+        if (S.HasTonic) DrawCounter(sb, ui.TonicIcon, "", ref cx, cy);
         if (World.Map.IsDungeon)
         {
             DrawCounter(sb, ui.KeyIcon, "x" + S.Keys(World.Map.Name), ref cx, cy);
@@ -770,7 +772,8 @@ public sealed class PlayScene : IScene
         {
             for (int i = 0; i < d.Choices.Length; i++)
             {
-                var pos = new Vector2(r.X + 70 + i * 320, r.Bottom - 56);
+                int step = Math.Min(320, (w - 100) / d.Choices.Length); // up to four answers fit on one line
+                var pos = new Vector2(r.X + 70 + i * step, r.Bottom - 56);
                 if (i == d.Selected) ui.Text(sb, ">", pos - new Vector2(28, 0), new Color(240, 128, 46));
                 ui.Font.Draw(sb, d.Choices[i], pos, i == d.Selected ? new Color(240, 128, 46) : new Color(60, 40, 50), 3, false);
             }

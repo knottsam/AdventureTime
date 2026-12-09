@@ -63,7 +63,7 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 
 ## What's in the game
 
-- **Bramblewick Village**: four villagers (Elder Rowan, Mira the shopkeeper, Tobbin the fisher frog and Wren the kid), each with hints that change as you progress. Mira sells arrows once you have a bow.
+- **Bramblewick Village**: four villagers (Elder Rowan, Mira the shopkeeper, Tobbin the fisher frog and Wren the kid), each with hints that change as you progress. Mira sells a **Healing Tonic** (40 gems, carry one): if Pip would fall, it's drunk automatically and refills four hearts. She sells arrows too, once you have a bow.
 - **Whisperwind Meadow**: slimes, spear goblins, an archer, an armoured beetle, cuttable bushes and a hidden clearing in the east woods.
 - **The Sunken Ruin**: a 10-room dungeon with a room-locked camera and:
   - push-block and floor-switch puzzles
@@ -76,7 +76,7 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 ### Chapter two: Frostpeak
 
 - **The east trail**: a wall of ice in the meadow's east woods. Once you have the Sunstone, examine it to melt it.
-- **Frostpeak Pass**: a snowy mountain with a slippery frozen lake, ice bats, frost goblins and archers, and Old Pell the owl hermit at his camp. A hookshot-only ledge over a crevasse hides a purse of gems.
+- **Frostpeak Pass**: a snowy mountain with a slippery frozen lake, ice bats, frost slimes, frost goblins and archers, and Old Pell the owl hermit at his camp. A hookshot-only ledge over a crevasse hides a purse of gems.
 - **The Glacier Temple**: another 10-room dungeon built around ice and the new item:
   - floors of slippery ice, and push blocks that glide until something stops them
   - crystal turrets that fire ice shards along rows and columns
@@ -119,12 +119,15 @@ There are **8 Heart Pieces** in all: four from quests and four hidden in the wor
 - One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows. The title screen shows a summary of it (chapter, hearts, gems, play time).
 - Pause menu settings: music volume, sound volume and controller rumble, saved to `settings.json` next to the save.
 - In dungeons, a minimap in the bottom-right corner fills in as you explore. The boss room is marked once you have its Big Key.
+- Once a dungeon's boss door is unlocked, a game over (or loading a save made in that dungeon) puts Pip just outside it instead of back at the entrance.
 - Game feel: a brief hit-stop when blows land, controller rumble when you're hurt or near a blast, and a chime when a sealed room opens.
 
 ### Tips
 
 - Beetles' shells block sword hits from the front. Sidestep their charge so they hit a wall and get dizzy, strike from behind, or flip them with an arrow.
 - You can't be hurt mid-roll, and the shield stops spears and arrows from the front.
+- Frostpeak's slimes and goblins are tougher, and a touch or a spear jab leaves Pip chilled: walking slowly for a couple of seconds. Rolling is still full speed.
+- Cinder Peak's fire slimes leave embers where they land, and imps charge faster and jab harder than goblins. Roll through embers rather than walking.
 - If a push block gets stuck, leave the room and come back: unsolved blocks reset.
 - On ice, let go early: Pip keeps sliding. Blocks pushed onto ice glide until they hit something.
 - The hookshot only grabs wooden posts with iron rings (and Shiverclaw's ring). Aim straight at them.
@@ -154,7 +157,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
+Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

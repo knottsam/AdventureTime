@@ -61,15 +61,13 @@ public static class TestScripts
         s.AddRange(new[]
         {
             // walk to the elder and get the sword
-            WalkTo(new Vector2(16.5f, 36.2f)),
-            WalkTo(new Vector2(11.5f, 36.2f)),
-            WalkTo(new Vector2(10.6f, 36.6f)),
-            Move(new Vector2(0, -1), 6),
+            PathTo(new Vector2(10.5f, 36.8f), 900, 0.15f),
+            Face(North),
             Press(Btn.Interact),
             Wait(30),
             Shot("elder_talk"),
-            SkipDialogue(),
-            Until(a => a.Play.HasDialogue, 60, "item get text"),
+            // turn the elder's pages until he hands over the sword (SkipDialogue would skip the item text too)
+            AdvanceUntil(a => P(a).State == Player.St.Hold, 900, "item get text"),
             Wait(20),
             Shot("sword_get"),
             SkipDialogue(),
@@ -617,6 +615,26 @@ public static class TestScripts
             Wait(40),
             Check(a => a.Save.HasBow && a.Save.Gems == 37, "loaded the saved game"),
             Shot("m_continued"),
+            // buy a Healing Tonic (second on the shelf: arrows, tonic, nothing)
+            Do(a => a.Save.Gems = 50),
+            Teleport(37.5f, 36.9f, North),
+            Press(Btn.Interact),
+            AdvanceUntil(a => a.Play.HasDialogue, 60, "shop dialogue"),
+            Until(a => !a.Play.DialogueTyping, 300, "Mira's question typed out"),
+            Press(Btn.Right), Wait(4),
+            Shot("m_shop_tonic"),
+            Press(Btn.Confirm), Wait(20),
+            SkipDialogue(),
+            Check(a => a.Save.HasTonic && a.Save.Gems == 50 - Npcs.TonicCost, "bought a Healing Tonic"),
+            Shot("m_tonic_hud"),
+            // a fatal blow drinks it instead of ending the game
+            Do(a => a.Save.Hp = 1),
+            Teleport(24f, 27.5f, North),
+            Do(a => a.Play.World.Add(new Slime(new Vector2(24f, 26.6f)))),
+            Until(a => !a.Save.HasTonic, 600, "tonic drunk"),
+            Wait(10),
+            Shot("m_tonic_drunk"),
+            Check(a => P(a).State != Player.St.Dead && a.Save.Hp == a.Save.MaxHp, "the tonic saved Pip"),
         });
         return s;
     }
