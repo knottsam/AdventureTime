@@ -224,6 +224,40 @@ public sealed class FireVent : Entity
     }
 }
 
+/// <summary>A small patch of embers a fire slime leaves where it lands. It burns briefly, then dies out.</summary>
+public sealed class EmberPatch : Entity
+{
+    private const float Life = 2.4f;
+    private const float Kindle = 0.25f; // harmless for a moment so a slime landing on Pip doesn't hit twice
+    private float _t;
+
+    public EmberPatch(Vector2 pos)
+    {
+        Pos = pos;
+        Radius = 0.4f;
+    }
+
+    private float Strength => _t < Kindle ? _t / Kindle : MathHelper.Clamp((Life - _t) / 0.6f, 0, 1);
+
+    public override void Update(float dt)
+    {
+        _t += dt;
+        if (_t >= Life) { Dead = true; return; }
+        if (W.Rng.NextDouble() < 0.3 * Strength)
+            W.Particles.Add(new Particle { Pos = new Vector3(Pos.X + ((float)W.Rng.NextDouble() - 0.5f) * 0.6f, 0.05f, Pos.Y + ((float)W.Rng.NextDouble() - 0.5f) * 0.6f), Vel = new Vector3(0, 1.6f, 0), Color = Pal.Flame, Size = 0.08f, Life = 0.4f, MaxLife = 0.4f, Gravity = -0.5f, Glow = true });
+        if (_t >= Kindle && Strength > 0.3f && W.Player.Y < 0.2f && Vector2.Distance(W.Player.Pos, Pos) < Radius + W.Player.Radius - 0.1f)
+            W.Player.TakeHit(new Hit { Damage = 1, Kind = HitKind.Explosion, From = Pos, Source = this });
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        float s = Strength;
+        if (s <= 0.02f) return;
+        float f = 1 + MathF.Sin(W.Time * 25 + Pos.X * 5) * 0.15f;
+        r.Draw(Models.Flame, Matrix.CreateScale(1.4f * s, 0.7f * s * f, 1.4f * s) * Matrix.CreateRotationY(W.Time * 3 + Pos.Y) * Matrix.CreateTranslation(Pos.X, 0.02f, Pos.Y), flash: 0.4f, outline: false);
+    }
+}
+
 /// <summary>Bubbles and sparks rising from lava near the camera.</summary>
 public sealed class LavaGlow : Entity
 {

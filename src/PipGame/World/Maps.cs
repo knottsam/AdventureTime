@@ -40,6 +40,28 @@ public static class Maps
     };
 
     public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep";
+
+    /// <summary>Each dungeon's boss door. Every dungeon puts it in the north wall of room (1,1).</summary>
+    public static string BossDoorId(string map) => map switch
+    {
+        "dungeon" => "d_boss",
+        "icetemple" => "i_boss",
+        "emberkeep" => "e_boss",
+        _ => null,
+    };
+
+    /// <summary>In front of the boss door, between the two braziers, facing it.</summary>
+    public static readonly Vector2 BossCheckpointPos = new(1 * Map.RoomW + 8f, 1 * Map.RoomH + 2.6f);
+
+    /// <summary>
+    /// Where Pip comes back on this map after a game over or when loading a save. Once a dungeon's
+    /// boss door has been unlocked, that's just outside it rather than back at the entrance.
+    /// </summary>
+    public static Vector2 RespawnPos(string map, SaveData save)
+    {
+        var door = BossDoorId(map);
+        return door != null && save.Has("door:" + door) ? BossCheckpointPos : DefaultSpawn(map);
+    }
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
 

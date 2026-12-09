@@ -19,6 +19,7 @@ public static class TestScripts
         "tour3" => Tour3(),
         "play3" => Playthrough3(),
         "quests" => SideQuests(),
+        "checkpoint" => Checkpoint(),
         _ => Smoke(),
     };
 
@@ -619,6 +620,73 @@ public static class TestScripts
         return s;
     }
 
+    /// <summary>Game over in a dungeon: back at the entrance until the boss door is open, then just outside it.
+    /// Also checks the frost and fire variants' tricks.</summary>
+    private static List<Step> Checkpoint()
+    {
+        static Step[] DieAndContinue(string what) => new[]
+        {
+            Do(a => { a.Save.Hp = 1; P(a).Invuln = 0; }),
+            Do(a => W(a).Add(new Slime(P(a).Pos + new Vector2(0, -0.4f)))),
+            Until(a => a.Play.HasOverlay, 600, "game over screen (" + what + ")"),
+            Wait(20),
+            Press(Btn.Confirm),
+            Until(a => !a.Play.HasOverlay && P(a).State == Player.St.Normal && a.Save.Hp == 6, 200, "respawned (" + what + ")"),
+            Wait(10),
+        };
+        static Step Near(Vector2 target, string what) => Check(a => Vector2.Distance(P(a).Pos, target) < 0.6f, what);
+        static Step SpotIsClear(string map) => Check(a =>
+            W(a).Map.Name == map && !Map.IsSolid(W(a).TileAt(Maps.BossCheckpointPos)) && W(a).TileAt(Maps.BossCheckpointPos) is not (Tile.Pit or Tile.Lava)
+            && !W(a).BoxBlocked(Maps.BossCheckpointPos, P(a).Radius, P(a)), "checkpoint spot is clear in " + map);
+        static Step Warp(string map) => Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map)));
+
+        var s = new List<Step>();
+        s.AddRange(StartNewGame());
+        s.Add(Do(a => { a.Save.HasSword = a.Save.HasShield = true; }));
+
+        // the Sunken Ruin, boss door still sealed: back to the entrance
+        s.Add(Warp("dungeon"));
+        s.Add(Until(a => W(a).Map.Name == "dungeon" && P(a).State == Player.St.Normal, 200, "in the ruin"));
+        s.Add(Wait(30));
+        s.AddRange(DieAndContinue("door sealed"));
+        s.Add(Near(Maps.DefaultSpawn("dungeon"), "respawned at the ruin entrance"));
+
+        // boss door open: back just outside it, facing it
+        s.Add(Do(a => a.Save.Set("door:" + Maps.BossDoorId("dungeon"))));
+        s.AddRange(DieAndContinue("door open"));
+        s.Add(Near(Maps.BossCheckpointPos, "respawned outside the boss door"));
+        s.Add(SpotIsClear("dungeon"));
+        s.Add(Wait(60));
+        s.Add(Check(a => !W(a).All<Enemy>().Any(e => W(a).Map.RoomOf(e.Pos) == W(a).Map.RoomOf(Maps.BossCheckpointPos)), "the room before the boss stays cleared"));
+        s.Add(Shot("c_checkpoint_ruin"));
+
+        // saving in the dungeon now stores the checkpoint too
+        s.Add(Do(a => a.Play.SaveGame()));
+        s.Add(Check(a => Vector2.Distance(new Vector2(a.Save.X, a.Save.Z), Maps.BossCheckpointPos) < 0.01f, "save stores the checkpoint"));
+
+        // the other two dungeons put Pip somewhere clear as well
+        foreach (var map in new[] { "icetemple", "emberkeep" })
+        {
+            s.Add(Warp(map));
+            s.Add(Until(a => W(a).Map.Name == map && P(a).State == Player.St.Normal, 200, "in " + map));
+            s.Add(SpotIsClear(map));
+        }
+
+        // frost slimes chill on contact, fire slimes leave embers where they land
+        s.Add(Warp("overworld"));
+        s.Add(Until(a => W(a).Map.Name == "overworld" && P(a).State == Player.St.Normal, 200, "back outside"));
+        s.Add(KeepHeroAlive(true));
+        s.Add(Do(a => { P(a).Invuln = 0; W(a).Add(new Slime(P(a).Pos + new Vector2(0, -0.3f), frost: true)); }));
+        s.Add(Until(a => P(a).Chill > 0, 300, "frost slime chills Pip"));
+        s.Add(Check(a => W(a).All<Slime>().Any(sl => sl.Frost && sl.MaxHp == 3), "frost slimes have 3 HP"));
+        s.Add(Do(a => { foreach (var sl in W(a).All<Slime>()) sl.Dead = true; }));
+        s.Add(Do(a => W(a).Add(new Slime(P(a).Pos + new Vector2(2.5f, 0)) { Fire = true })));
+        s.Add(Until(a => W(a).All<EmberPatch>().Any(), 300, "fire slime leaves embers"));
+        s.Add(Shot("c_embers"));
+        s.Add(KeepHeroAlive(false));
+        return s;
+    }
+
     private static List<Step> Action()
     {
         var s = new List<Step>();
@@ -904,6 +972,8 @@ public static class TestScripts
 
             Note("== Island heart container"),
             PathTo(G(1, 1, 1.5f, 6f), 600, 0.3f),
+            PathTo(G(0, 1, 11.5f, 5.5f), 600, 0.08f),
+            Fight(), // the ice bats would otherwise catch the chain mid-flight
             PathTo(G(0, 1, 11.5f, 5.5f), 600, 0.08f),
             Hook(West),
             Check(a => P(a).Pos.X < G(0, 1, 6f, 0).X, "pulled onto the island"),

@@ -8,6 +8,7 @@ public abstract class Enemy : Entity
 {
     public int Hp, MaxHp;
     public int ContactDamage = 1;
+    public float ContactChill;    // frost foes: seconds of slow walking a touch inflicts
     public bool CountsForClear = true;
     protected Vector2 Knock;
     protected float HurtTime;
@@ -89,7 +90,7 @@ public abstract class Enemy : Entity
             Knock *= MathF.Pow(0.004f, dt);
         }
         if (ContactDamage > 0 && P.State != Player.St.Dead && Vector2.Distance(P.Pos, Pos) < Radius + P.Radius - 0.05f && HurtTime <= 0)
-            P.TakeHit(new Hit { Damage = ContactDamage, Kind = HitKind.Contact, From = Pos, Source = this });
+            P.TakeHit(new Hit { Damage = ContactDamage, Kind = HitKind.Contact, From = Pos, Source = this, Chill = ContactChill });
         if (HurtTime > 0)
         {
             HurtTime -= dt;
@@ -139,6 +140,10 @@ public sealed class Slime : Enemy
 
     public override void Added()
     {
+        // Frostpeak and Cinder Peak slimes are tougher, and each kind has its own trick:
+        // frost slimes chill Pip on contact, fire slimes leave embers where they land.
+        if (Frost || Fire) Hp = 3;
+        if (Frost) ContactChill = 2.5f;
         base.Added();
         T = (float)W.Rng.NextDouble();
     }
@@ -157,6 +162,7 @@ public sealed class Slime : Enemy
                 _hopping = false;
                 Y = 0;
                 T = 0.5f + (float)W.Rng.NextDouble() * 0.6f;
+                if (Fire && DistToPlayer < 9) W.Add(new EmberPatch(Pos));
             }
         }
         else if (T <= 0)
@@ -199,6 +205,18 @@ public sealed class Goblin : Enemy
         ContactDamage = 1;
     }
 
+    // Frost goblins take more hits and their spear chills; imps are quick, with a short tell and a harder jab.
+    private float ChaseSpeed => Fire ? 3.3f : 2.4f;
+    private float WindupTime => Fire ? 0.3f : 0.45f;
+    private int JabDamage => Fire ? 3 : 2;
+    private float JabChill => Frost ? 2.5f : 0f;
+
+    public override void Added()
+    {
+        if (Frost || Fire) Hp = 4;
+        base.Added();
+    }
+
     public override void Update(float dt)
     {
         if (BaseUpdate(dt))
@@ -227,12 +245,12 @@ public sealed class Goblin : Enemy
                 break;
             case S.Chase:
                 TurnTowards(ToPlayer, dt);
-                W.Move(this, Vector2.Normalize(ToPlayer) * 2.4f * dt, true);
+                W.Move(this, Vector2.Normalize(ToPlayer) * ChaseSpeed * dt, true);
                 _walk += dt * 12;
                 if (d < 1.9f)
                 {
                     _s = S.Windup;
-                    T = 0.45f;
+                    T = WindupTime;
                     W.App.Audio.Play("growl");
                 }
                 if (d > 9f) _s = S.Wander;
@@ -252,7 +270,7 @@ public sealed class Goblin : Enemy
                 if (!_jabbed && (Vector2.Distance(tip, P.Pos) < 0.55f || Vector2.Distance(Pos + FacingDir * 0.6f, P.Pos) < 0.5f))
                 {
                     _jabbed = true;
-                    if (P.TakeHit(new Hit { Damage = 2, Kind = HitKind.Contact, From = Pos, Source = this }) && P.Blocking)
+                    if (P.TakeHit(new Hit { Damage = JabDamage, Kind = HitKind.Contact, From = Pos, Source = this, Chill = JabChill }) && P.Blocking)
                     {
                         Knock = -FacingDir * 6;
                         _s = S.Recover;

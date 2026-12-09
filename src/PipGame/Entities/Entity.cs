@@ -11,6 +11,7 @@ public struct Hit
     public HitKind Kind;
     public Vector2 From;      // world XZ of the attacker
     public Entity Source;
+    public float Chill;       // seconds of frostbite (slow walking) it gives Pip if it lands
 }
 
 public abstract class Entity

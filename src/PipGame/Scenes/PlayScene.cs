@@ -99,6 +99,13 @@ public sealed class PlayScene : IScene
         var def = Maps.Build(map);
         World.Load(def, pos, facing);
         S.Map = map;
+        if (World.Map.IsDungeon && Vector2.Distance(pos, Maps.BossCheckpointPos) < 0.01f)
+        {
+            // Pip fought through this room to reach the boss door: don't refill it on a respawn.
+            var room = World.Map.RoomOf(pos);
+            foreach (var e in World.All<Enemy>().ToList())
+                if (World.Map.RoomOf(e.Pos) == room) e.Dead = true;
+        }
         if (map == "dungeon") S.Set("visited_ruin");
         if (map == "emberkeep") S.Set("visited_emberkeep");
         _app.Audio.PlayMusic(World.Map.Music);
@@ -505,7 +512,7 @@ public sealed class PlayScene : IScene
     public void SaveGame()
     {
         S.Map = World.Map.Name;
-        var pos = World.Map.IsDungeon ? Maps.DefaultSpawn(World.Map.Name) : World.Player.Pos;
+        var pos = World.Map.IsDungeon ? Maps.RespawnPos(World.Map.Name, S) : World.Player.Pos;
         if (!World.Map.IsDungeon && (World.Player.State != Player.St.Normal || Map.IsSolid(World.TileAt(pos)) || World.TileAt(pos) == Tile.Pit)) pos = Maps.DefaultSpawn(World.Map.Name);
         S.X = pos.X;
         S.Z = pos.Y;
@@ -524,7 +531,7 @@ public sealed class PlayScene : IScene
             {
                 S.Hp = Math.Min(S.MaxHp, 6);
                 var map = World.Map.Name;
-                LoadMap(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map));
+                LoadMap(map, Maps.RespawnPos(map, S), Maps.DefaultFacing(map));
             });
         }
         else

@@ -32,6 +32,7 @@ public sealed class Player : Entity
     public const float ChargeTime = 0.75f;
     public Hookshot Hook;           // the hookshot head while it's out
     private Vector2 _pullTarget;
+    public float Chill;             // frostbitten: walks slowly while > 0
 
     public const float WalkSpeed = 4.7f;
     public const float RollSpeed = 9.5f;
@@ -56,6 +57,12 @@ public sealed class Player : Entity
         if (WarpCooldown > 0) WarpCooldown -= dt;
         if (_rollCooldown > 0) _rollCooldown -= dt;
         Blocking = false;
+        if (Chill > 0)
+        {
+            Chill -= dt;
+            if (W.Rng.NextDouble() < 0.25)
+                W.Burst(new Vector3(Pos.X, 0.4f + (float)W.Rng.NextDouble() * 0.5f, Pos.Y), new Color(200, 235, 255), 1, 0.6f, 0.06f, true);
+        }
 
         switch (State)
         {
@@ -126,7 +133,7 @@ public sealed class Player : Entity
         var move = In.Move;
         bool shield = In.Down(Btn.Shield) && S.HasShield;
         Blocking = shield;
-        float speed = WalkSpeed * (shield ? 0.45f : _charging ? 0.6f : 1f);
+        float speed = WalkSpeed * (shield ? 0.45f : _charging ? 0.6f : 1f) * (Chill > 0 ? 0.55f : 1f);
 
         // charging a spin attack: keep holding the sword button, release to spin
         if (_charging)
@@ -441,6 +448,7 @@ public sealed class Player : Entity
             }
         }
         Damage(hit.Damage, hit.Source);
+        if (hit.Chill > 0 && State != St.Dead) Chill = MathF.Max(Chill, hit.Chill);
         if (Hook != null) { Hook.Finish(); Hook = null; }
         var away = Pos - hit.From;
         if (away.LengthSquared() < 0.0001f) away = -FacingDir;
