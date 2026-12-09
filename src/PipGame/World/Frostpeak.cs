@@ -7,6 +7,7 @@ namespace PipGame.World;
 /// <summary>Chapter two: Frostpeak Pass and the Glacier Temple.</summary>
 public static class Frostpeak
 {
+    public static readonly Vector2 SnowDriftPos = new(9.5f, 30.5f);
     public static readonly Vector2 EntryPos = new(2.6f, 29.5f);
     public static readonly Vector2 TempleExitPos = new(22.5f, 4.3f);
     public static readonly Vector2 TempleEntryPos = new(24.0f, 45.4f);
@@ -162,13 +163,31 @@ public static class Frostpeak
                 m.AddProp(Models.GrassTuft, Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(x + 0.5f, 0, y + 0.5f), new Color(200, 220, 230), false);
         }
 
-        def.OnLoad = w => w.Add(new Snowfall());
+        def.OnLoad = w =>
+        {
+            w.Add(new Snowfall());
+            // a drift by Pell's tent that has never melted: only a strong wind will shift it (heart piece)
+            if (w.Save.Has("got:hp_drift")) return;
+            if (w.Save.Has("leaves:fp_drift")) w.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift"));
+            else w.Add(new LeafPile(SnowDriftPos, null, "fp_drift") { Snow = true, OnBlown = ww => ww.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift")) });
+        };
         return def;
     }
 
     public static Npc Pell(Vector2 pos) => new("Old Pell", Models.Owl, pos, 0, w =>
     {
         var s = w.Save;
+        if (s.Has("got:galestone"))
+            return new[] { "Hoo! Feel that wind turn. Autumn, then winter, right on time. The mountain likes its seasons in the proper order." };
+        if (s.Has("chapter3_done") && !s.Has("got:hp_drift"))
+            return new[]
+            {
+                "Hoo. Storm owl up in the clouds, is it? I knew one once. Terrible temper. Lovely feathers.",
+                "Funny thing: that drift by my tent hasn't melted since the day the temple woke. Packed hard as stone. No spade will shift it.",
+                s.HasFan ? "But a good strong wind might. Is that a fan in your pack?" : "It'd take a proper gale to blow it away, I reckon.",
+            };
+        if (s.Has("chapter3_done"))
+            return new[] { "Hoo! You blew my old drift clean away. If you meet that storm owl, give it a gust from me." };
         if (s.Has("got:snowheart"))
             return new[] { "Hoo! The mountain breathes easy again. Spring will come to Frostpeak after all." };
         if (!s.HasHookshot)

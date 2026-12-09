@@ -309,6 +309,16 @@ public static class Maps
             {
                 w.Add(new Updraught(C(SkyRoadTile.X, SkyRoadTile.Y)));
                 w.Map.Warps.Add(new Warp { Area = new Rectangle(SkyRoadTile.X, SkyRoadTile.Y, 1, 1), TargetMap = "galeisles", TargetPos = Gale.EntryPos, TargetFacing = MathHelper.Pi });
+                AddLeafDrifts(w);
+            }
+            // after the Galestone, autumn finally reaches the meadow
+            if (w.Save.Has("got:galestone"))
+            {
+                w.Map.Autumnal = true;
+                int i = 0;
+                foreach (var p in w.Map.Props)
+                    if (p.Mesh == Models.Tree) p.Mesh = i++ % 3 == 0 ? Models.AutumnTreeRed : Models.AutumnTree;
+                w.RebuildStatic();
             }
             // brambles stay cut once Pip has the sword and has cleared them before
             if (w.Save.Has("brambles_cut"))
@@ -316,6 +326,24 @@ public static class Maps
                     b.Dead = true;
         };
         return def;
+    }
+
+    /// <summary>Where Bryn's kite came down, in the ruin hollow.</summary>
+    public static readonly Vector2 KiteDrift = new(33.5f, 9.5f);
+
+    /// <summary>Chapter four: the storm strips the meadow's trees, leaving leaf drifts about. One hides Bryn's kite.</summary>
+    private static void AddLeafDrifts(GameWorld w)
+    {
+        var s = w.Save;
+        foreach (var (x, y, drop) in new (int, int, ItemKind?)[]
+        {
+            (15, 9, null), (20, 10, ItemKind.GemBlue), (29, 10, null), (14, 3, ItemKind.Heart),   // the hollow
+            (19, 24, ItemKind.GemGreen), (29, 20, null), (17, 33, null), (34, 28, ItemKind.GemBlue), // the meadow
+        })
+            if (!Map.IsSolid(w.Map[x, y])) w.Add(new LeafPile(C(x, y), drop, $"ow_drift{x}_{y}"));
+        if (s.Has("got:kite")) return;
+        if (s.Has("leaves:ow_kite")) w.Add(new Pickup(ItemKind.Kite, KiteDrift, "kite"));
+        else w.Add(new LeafPile(KiteDrift, null, "ow_kite") { OnBlown = ww => ww.Add(new Pickup(ItemKind.Kite, KiteDrift, "kite")) });
     }
 
     private static void AddHouse(Map m, int ax, int ay, Mesh mesh)

@@ -270,6 +270,10 @@ public sealed class PlayScene : IScene
                 else text = new[] { $"You found a PIECE OF HEART! ({n}/4)", "Collect four to grow a new heart." };
                 break;
             }
+            case ItemKind.Kite:
+                S.Set("got:kite");
+                text = new[] { "You found the COMET!", "A blue kite with a gold spar and a ribbon tail, hardly torn at all. Bryn will be over the moon." };
+                break;
             case ItemKind.Lure:
                 S.Set("got:lure");
                 text = new[] { "You found a LUCKY LURE!", "Red and white, with a little painted eye. This must be Tobbin's!" };
@@ -931,7 +935,7 @@ public sealed class PlayScene : IScene
         }
         ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
         ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
-        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places across all three regions, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(130, 100, 110), 2, false);
+        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(130, 100, 110), 2, false);
         ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(130, 100, 110), 2);
     }
 

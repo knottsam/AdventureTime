@@ -23,6 +23,7 @@ public static class TestScripts
         "dialogue" => Dialogue(),
         "gale" => GaleTour(),
         "play4" => Playthrough4(),
+        "quests4" => Quests4(),
         _ => Smoke(),
     };
 
@@ -1528,7 +1529,7 @@ public static class TestScripts
             WalkTo(new Vector2(7.5f, 32.3f), 300, 0.2f),
             OpenChest(new Vector2(7.5f, 32.4f), South),
             SkipDialogue(),
-            Check(a => a.Save.Gems > gems, "islet treasure"),
+            Check(a => a.Save.HeartPieces == 1, "islet treasure: a heart piece"),
 
             // a leaf pile hides a gem
             Do(a => { var m = W(a).Map; var pile = new Point(4, 23); foreach (var d in new[] { new Point(1, 0), new Point(0, 1), new Point(-1, 0), new Point(0, -1) }) if (m[pile.X + d.X, pile.Y + d.Y] is Tile.Grass or Tile.Path && m[pile.X + 2 * d.X, pile.Y + 2 * d.Y] is Tile.Grass or Tile.Path) { P(a).Pos = new Vector2(pile.X + 2 * d.X + 0.5f, pile.Y + 2 * d.Y + 0.5f); P(a).Facing = Entity.AngleOf(new Vector2(-d.X, -d.Y)); break; } }), Wait(5),
@@ -1754,6 +1755,95 @@ public static class TestScripts
             Press(Btn.Confirm),
             Until(a => a.Scene is Scenes.TitleScene, 300, "back to title"),
             Check(a => SaveData.Read()?.Cleared == true && SaveData.Read()?.Has("got:galestone") == true, "game cleared"),
+        };
+    }
+
+    /// <summary>Puts Pip two clear tiles from a target (a drift, a pinwheel...) and gusts it.</summary>
+    private static Step GustAt(Vector2 target) => new Lambda2(new Step[]
+    {
+        Do(a =>
+        {
+            var m = W(a).Map;
+            var t = new Point((int)MathF.Floor(target.X), (int)MathF.Floor(target.Y));
+            bool Open(int x, int y) => !Map.IsSolid(m[x, y]) && !Map.IsHole(m[x, y]) && m[x, y] != Tile.Water;
+            foreach (var d in new[] { new Point(0, 1), new Point(1, 0), new Point(-1, 0), new Point(0, -1) })
+                if (Open(t.X + d.X, t.Y + d.Y) && Open(t.X + 2 * d.X, t.Y + 2 * d.Y))
+                {
+                    P(a).Pos = new Vector2(t.X + 2 * d.X + 0.5f, t.Y + 2 * d.Y + 0.5f);
+                    P(a).Facing = Entity.AngleOf(new Vector2(-d.X, -d.Y));
+                    P(a).StopMomentum();
+                    break;
+                }
+            foreach (var e in W(a).All<Enemy>()) if (Vector2.Distance(e.Pos, P(a).Pos) < 8) e.Dead = true;
+        }),
+        Wait(10),
+        Press(Btn.Item),
+        Wait(40),
+    });
+
+    /// <summary>Walks onto a pickup and waits out its item-get text.</summary>
+    private static Step Collect(ItemKind kind, Func<PipApp, bool> got, string what) => new Lambda2(new Step[]
+    {
+        Do(a =>
+        {
+            var p = W(a).All<Pickup>().Where(k => k.Kind == kind).OrderBy(k => Vector2.Distance(k.Pos, P(a).Pos)).FirstOrDefault();
+            if (p != null) { P(a).Pos = p.Pos + new Vector2(0, 0.9f); P(a).Facing = North; }
+        }),
+        Move(new Vector2(0, -1), 20),
+        AdvanceUntil(a => !a.Play.HasDialogue && got(a), 600, what),
+    });
+
+    private static List<Step> Quests4()
+    {
+        int maxHp = 0;
+        return new List<Step>
+        {
+            Wait(45),
+            Chapter4Start("galeisles", new Vector2(20.5f, 36.6f), North, fan: true),
+            Do(a => a.Save.HeartPieces = 8),
+            Note("== Bryn's Runaway Kite"),
+            Talk(new Vector2(20.5f, 36.6f), North),
+            Wait(30), Shot("q4_bryn_asks"),
+            SkipDialogue(),
+            Check(a => a.Save.Has("q:kite:start"), "Bryn's quest started"),
+            Do(a => a.Play.WarpTo("overworld", new Vector2(24.5f, 12.8f), North)), Wait(80),
+            Check(a => W(a).All<LeafPile>().Count() >= 6, "leaf drifts across the meadow"),
+            Teleport(26.5f, 8.5f, North), Wait(30), Shot("q4_hollow_drifts"),
+            GustAt(Maps.KiteDrift),
+            Check(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.Kite), "the Comet under the leaves"),
+            Shot("q4_kite_found"),
+            Collect(ItemKind.Kite, a => a.Save.Has("got:kite"), "picked up the Comet"),
+            Do(a => a.Play.WarpTo("galeisles", new Vector2(20.5f, 36.6f), North)), Wait(80),
+            Do(a => maxHp = a.Save.MaxHp),
+            Talk(new Vector2(20.5f, 36.6f), North),
+            AdvanceUntil(a => !a.Play.HasDialogue && a.Save.Has("q:kite:done"), 900, "Bryn's reward"),
+            Check(a => a.Save.HeartPieces == 9, "heart piece from Bryn"),
+
+            Note("== The isles' treasure islets"),
+            Do(a => a.Save.Set("pinwheel:gi_islet")),
+            Do(a => a.Play.WarpTo("galeisles", new Vector2(7.5f, 30.5f), South)), Wait(60),
+            OpenChest(new Vector2(7.5f, 32.4f), South),
+            Check(a => a.Save.HeartPieces == 10, "heart piece on the pinwheel islet"),
+            Teleport(42.5f, 11.5f, North), Wait(10),
+            OpenChest(new Vector2(42.5f, 11.4f), North),
+            Check(a => a.Save.HeartPieces == 11, "heart piece on the hook islet"),
+
+            Note("== Pell's snowdrift"),
+            Do(a => a.Play.WarpTo("frostpeak", new Vector2(11.5f, 29.5f), West)), Wait(80),
+            Shot("q4_snowdrift"),
+            Talk(new Vector2(12.9f, 32.0f), North), Wait(20), Shot("q4_pell"), SkipDialogue(),
+            Do(a => maxHp = a.Save.MaxHp),
+            GustAt(Frostpeak.SnowDriftPos),
+            Check(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.HeartPiece), "a heart piece under the drift"),
+            Collect(ItemKind.HeartPiece, a => a.Save.HeartPieces == 12, "picked up the drift's heart piece"),
+            Check(a => a.Save.MaxHp == maxHp + 2, "twelve pieces: a new heart"),
+
+            Note("== Autumn in the meadow"),
+            Do(a => { a.Save.Set("got:galestone"); a.Save.Set("stormwing_defeated"); }),
+            Do(a => a.Play.WarpTo("overworld", new Vector2(24f, 18f), North)), Wait(80),
+            Check(a => W(a).Map.Autumnal && W(a).Map.Props.Any(p => p.Mesh == Models.AutumnTree), "autumn has reached the meadow"),
+            Shot("q4_autumn_meadow"),
+            Teleport(24f, 36f, North), Wait(30), Shot("q4_autumn_village"),
         };
     }
 

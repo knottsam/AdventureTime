@@ -4,7 +4,7 @@ using PipGame.World;
 
 namespace PipGame.Entities;
 
-public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, GaleFan, Galestone }
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, GaleFan, Galestone, Kite }
 
 // ---------------------------------------------------------------- NPCs & signs
 public sealed class Npc : Entity

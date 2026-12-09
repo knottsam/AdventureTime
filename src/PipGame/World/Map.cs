@@ -64,6 +64,7 @@ public sealed class Map
     public bool Volcanic;  // overworld ground is ash
     public bool FireTheme; // dungeon in dark basalt
     public bool Skyward;   // overworld ground is autumn grass on floating islands
+    public bool Autumnal;  // the meadow after the Galestone: grass turning golden-green
     public bool WindTheme; // dungeon in pale stone and timber
 
     // Dungeon rooms: the map is a grid of RoomW x RoomH rooms.
@@ -208,6 +209,12 @@ public sealed class Map
                     // the isles are stuck in late summer turning to autumn: golden grass
                     ground = ((x + y) & 1) == 0 ? new Color(206, 196, 104) : new Color(194, 184, 94);
                     ground = Lerp(ground, new Color(178, 168, 84), v * 0.45f);
+                }
+                else if (Autumnal)
+                {
+                    var g0 = new Color(164, 192, 92);
+                    ground = ((x + y) & 1) == 0 ? g0 : Lerp(g0, new Color(150, 170, 80), 0.3f);
+                    ground = Lerp(ground, new Color(150, 170, 80), v * 0.35f);
                 }
                 else
                 {

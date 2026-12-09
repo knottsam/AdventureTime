@@ -106,13 +106,14 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 ### Chapter four: the Gale Isles (the final chapter)
 
 - **The sky road**: after the Emberstone, a whirlwind touches down by the village well. Step into it to ride up above the clouds (and back down again).
-- **The Gale Isles**: five autumn islands joined by rope bridges, with Bryn the hare and her kites. Mind the edges: stepping off costs a heart. Cloud slimes, sky goblins with kite shields, archers and hawks live here. Optional extras: a leaf pile hiding gems, a pinwheel that lowers a bridge to a treasure islet, and hook posts out to a little islet in the north-east.
+- **The Gale Isles**: five autumn islands joined by rope bridges, with Bryn the hare and her kites. Mind the edges: stepping off costs a heart. Cloud slimes, sky goblins with kite shields, archers and hawks live here. Optional extras: leaf piles hiding gems, a pinwheel that lowers a bridge to a treasure islet, and hook posts out to a little islet in the north-east (each islet holds a Heart Piece).
 - **The Windmill Spire**: the fourth 10-room dungeon, open to the sky. It has:
   - gaps in the floor straight down to the clouds
   - stone bellows that blow Pip towards the drop (raise the shield to brace against them)
   - the **Gale Fan**: its gust shoves small foes (right off a ledge, if one's nearby), tears the kite shields off goblins, blows enemy shots away, scatters leaf piles, rolls bombs, pushes blocks from a distance and spins pinwheels
   - pinwheel-worked gates and bridges (some only stay down for a few seconds), a push block blown across a chasm onto a switch, a switch hidden under a leaf pile for the **Heart Container**, and twin pinwheels that must turn together for the **Big Key**
 - **Stormwing**: the final boss, a great storm owl that hovers inside a cyclone, which turns aside swords and arrows. It throws volleys of feather darts. Blow the cyclone apart with the Gale Fan and Stormwing drops to the floor, dazed, for you to strike. At half health it calls hawks, its cyclone takes two quick gusts to break, and it beats up gales that push Pip towards the open sky. Your gusts are useless against its gale, so brace with the shield and wait for it to end.
+- **Back home**: the storm sheds leaf drifts all over the meadow (blow them about for gems), and every villager has something to say about the weather. Once the Galestone is safe, autumn finally reaches Whisperwind Meadow.
 
 ### Side quests and Heart Pieces
 
@@ -125,8 +126,9 @@ Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab
 | Pell's Lost Purse | Old Pell (Frostpeak) | needs the hookshot | Heart Piece |
 | Dagny's Pickaxe | Dagny (Cinder Peak) | needs the hookshot | Heart Piece |
 | Mira's Fire Opal | Mira (shop) | chapter three, needs bombs | Big Quiver (50 arrows) and Big Bomb Bag (30 bombs) |
+| Bryn's Runaway Kite | Bryn (Gale Isles) | chapter four, needs the Gale Fan | Heart Piece |
 
-There are **8 Heart Pieces** in all: four from quests and four hidden in the world (one needs bombs, two need the hookshot, one is out on Frostpeak's frozen lake). Every four pieces make a new heart.
+There are **12 Heart Pieces** in all: five from quests and seven hidden in the world (one needs bombs, three need the hookshot, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, and one waits on the Gale Isles' pinwheel islet). Every four pieces make a new heart.
 
 ![Quest log](docs/quests.png)
 
@@ -176,7 +178,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

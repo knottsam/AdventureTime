@@ -131,7 +131,7 @@ public static partial class Gale
         var pin = new Pinwheel("gi_islet", C(9, 26), 0) { OnSpin = w => LowerIsletBridge(w, false) };
         E.Add(pin);
         E.Add(new SignPost(C(5, 26), "The old bridge winch.\nIt turns with the wind... if there were any wind down here."));
-        E.Add(new Chest("gi_islet", C(7, 33), ItemKind.GemHoard));
+        E.Add(new Chest("gi_islet", C(7, 33), ItemKind.HeartPiece));
 
         // ---- East Isle: hawks, and hook posts out to a little islet
         E.Add(new Goblin(C(41, 25)) { Sky = true });
@@ -139,7 +139,7 @@ public static partial class Gale
         E.Add(new Bat(C(43, 24)) { Sky = true });
         E.Add(new HookPost(C(41, 18)));
         E.Add(new HookPost(C(42, 12)));
-        E.Add(new Chest("gi_hook", C(42, 10), ItemKind.GemRed));
+        E.Add(new Chest("gi_hook", C(42, 10), ItemKind.HeartPiece));
 
         // ---- Spire Isle: the Windmill Spire
         // the tower stands on solid tiles; its door (the warp) is in the middle of the south face
@@ -200,7 +200,13 @@ public static partial class Gale
     {
         var s = w.Save;
         if (s.Has("got:galestone"))
-            return new[] { "Feel that? A proper autumn wind! My kites haven't flown this well in years. Thank you, little fox." };
+            return s.Has("q:kite:done")
+                ? new[] { "Look at the Comet go! A proper autumn wind, and my best kite back on her string. Thank you, little fox." }
+                : new[] { "Feel that? A proper autumn wind! My kites haven't flown this well in years. If only the Comet were up there with them..." };
+        if (s.Has("q:kite:start") && !s.Has("q:kite:done"))
+            return new[] { "Any sign of the Comet? She went down over the ruin hollow, north of your meadow. Blow those leaf drifts about with your fan!" };
+        if (s.Has("q:kite:done"))
+            return new[] { "The Comet's safe in my tent until the storm lifts. Go and give Stormwing a good gust from me!" };
         if (!s.HasFan)
             return new[]
             {

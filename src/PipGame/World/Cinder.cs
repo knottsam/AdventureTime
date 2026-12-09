@@ -163,6 +163,14 @@ public static class Cinder
     public static Npc Dagny(Vector2 pos) => new("Dagny", Models.Mole, pos, -MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (s.Has("got:galestone"))
+            return new[] { "Smell that? Cool air coming down off the clouds. First proper autumn the peak's had in ages. Even the lava's sulking less." };
+        if (s.Has("chapter3_done"))
+            return new[]
+            {
+                "That storm up north's blowing ash into every tunnel I've got. Sneezed for three days straight.",
+                "You're off to the sky islands? Keep your feet under you, fox. Up there, falling's a lot further than down here.",
+            };
         if (s.Has("got:emberstone"))
             return new[] { "The mountain's gone quiet. Good riddance to that crow! Come dig with me some time, fox." };
         if (!s.HasBombs)

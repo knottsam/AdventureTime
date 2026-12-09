@@ -9,7 +9,7 @@ namespace PipGame.World;
 /// </summary>
 public static class Quests
 {
-    public const int TotalHeartPieces = 8;
+    public const int TotalHeartPieces = 12;
 
     public sealed class Entry
     {
@@ -98,6 +98,31 @@ public static class Quests
                 }
                 return false;
 
+            case "Bryn":
+                if (!s.HasFan) return false;
+                if (s.Has("got:kite") && !s.Has("q:kite:done"))
+                {
+                    play.Say("Bryn", new[]
+                    {
+                        "The COMET! You found her! Not a tear in her, either. Oh, you clever, clever fox.",
+                        "I'll have her flying again the moment this storm lifts. Here, this was tied to her spool for luck. I think you need it more than I do.",
+                    }, () => { s.Set("q:kite:done"); play.GiveItem(ItemKind.HeartPiece, true); });
+                    return true;
+                }
+                if (!s.Has("q:kite:start") && !s.Has("q:kite:done"))
+                {
+                    s.Set("q:kite:start");
+                    play.Say("Bryn", new[]
+                    {
+                        "The Gale Fan! The sky folk used those to turn the windmills. Say... could I ask a favour?",
+                        "When the storm hit, my best kite, the COMET, snapped her string and fell clean through the clouds.",
+                        "I watched her go down over that old ruin hollow, north of your meadow. The trees down there are shedding like mad in this wind.",
+                        "She'll be buried in leaves by now. But a fan like that would blow them clear in no time!",
+                    });
+                    return true;
+                }
+                return false;
+
             case "Mira":
                 if (!s.Has("chapter2_done")) return false;
                 if (s.Has("got:fireopal") && !s.Has("q:opal:done"))
@@ -152,6 +177,8 @@ public static class Quests
             "Dagny's pickaxe is on an island in Cinder Peak's lava pool.", "Bring the pickaxe back to Dagny.", s.Has("got:pickaxe"));
         Add("Mira's Fire Opal", s.Has("q:opal:start") || s.Has("got:fireopal"), s.Has("q:opal:done"),
             "Find a fire opal on Cinder Peak. Something sealed with rock?", "Bring the fire opal to Mira's shop.", s.Has("got:fireopal"));
+        Add("Bryn's Runaway Kite", s.Has("q:kite:start") || s.Has("got:kite"), s.Has("q:kite:done"),
+            "Bryn's kite fell into the ruin hollow, under the leaves. Blow them clear with the Gale Fan.", "Take the Comet back to Bryn on the Gale Isles.", s.Has("got:kite"));
         return l;
     }
 }

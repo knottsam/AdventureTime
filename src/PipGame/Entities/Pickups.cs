@@ -51,6 +51,7 @@ public sealed class Pickup : Entity
         ItemKind.FireOpal => Models.FireOpal,
         ItemKind.GaleFan => Models.GaleFan,
         ItemKind.Galestone => Models.Galestone,
+        ItemKind.Kite => Models.KiteToy,
         _ => Models.Cube,
     };
 
@@ -95,7 +96,7 @@ public sealed class Pickup : Entity
                 return;
             }
         }
-        float reach = Kind is ItemKind.HeartPiece or ItemKind.Lure or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        float reach = Kind is ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
         float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer ? 1.2f : 0.25f;
         if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();

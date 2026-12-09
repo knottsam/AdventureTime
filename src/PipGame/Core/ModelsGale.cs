@@ -6,7 +6,7 @@ public static partial class Models
 {
     // The Gale Isles & the Windmill Spire
     public static Mesh SkySlime, SkyGoblin, SkyArcher, HawkBody, HawkWing, KiteShield, GustSwirl, PinwheelPost, PinwheelSails,
-        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare, WindVent, Gear, StormwingBody, StormwingWing, StormwingHead, Feather;
+        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare, WindVent, Gear, StormwingBody, StormwingWing, StormwingHead, Feather, KiteToy, SnowDrift;
 
     public static readonly Color SkyBlue = new(150, 200, 250);
     public static readonly Color Canvas = new(250, 244, 226);
@@ -217,6 +217,22 @@ public static partial class Models
         b.SetColor(slateDark).Box(V(0, 0, 0), V(0.025f, 0.025f, 0.5f));
         b.SetColor(new Color(255, 240, 120)).Pyramid(V(0, 0, 0.25f), new Vector2(0.05f, 0.05f), V(0, 0, 0.36f));
         Feather = b.Build();
+
+        // Bryn's prize kite, the Comet: a little diamond kite with a ribbon tail, lying on its side for pickups
+        b = new MeshBuilder();
+        b.Push(Matrix.CreateRotationX(-0.5f) * Matrix.CreateScale(1.5f));
+        b.SetColor(new Color(80, 150, 220));
+        b.Quad(V(0, 0.34f, 0), V(0.22f, 0.08f, 0), V(0, -0.3f, 0), V(-0.22f, 0.08f, 0), Vector3.Backward);
+        b.Quad(V(0, 0.34f, 0), V(-0.22f, 0.08f, 0), V(0, -0.3f, 0), V(0.22f, 0.08f, 0), Vector3.Forward);
+        b.SetColor(Pal.Gold).Box(V(0, 0.02f, 0.01f), V(0.03f, 0.62f, 0.02f));
+        b.SetColor(Pal.Gold).Box(V(0, 0.08f, 0.01f), V(0.42f, 0.03f, 0.02f));
+        b.SetColor(Color.White).Pyramid(V(0, 0.14f, 0.02f), new Vector2(0.1f, 0.02f), V(0, 0.26f, 0.02f));
+        for (int i = 0; i < 3; i++)
+            b.SetColor(i % 2 == 0 ? Pal.Red : Pal.Gold).Box(V(0.03f * (i % 2 == 0 ? 1 : -1), -0.38f - i * 0.1f, 0), V(0.09f, 0.04f, 0.02f));
+        b.Pop();
+        KiteToy = b.Build();
+
+        SnowDrift = Recolor(LeafPile, new() { [new Color(214, 120, 50)] = new Color(236, 244, 252), [new Color(236, 170, 60)] = Color.White, [new Color(190, 70, 50)] = new Color(214, 228, 244) });
         AutumnTreeRed = Recolor(Tree, new() { [Pal.Leaf] = new Color(200, 70, 60), [Pal.LeafLight] = new Color(236, 110, 70), [Pal.Red] = Pal.Gold });
 
         // Bryn: a hare kite-flyer with a scarf and goggles

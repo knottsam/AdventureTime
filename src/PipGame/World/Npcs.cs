@@ -106,6 +106,8 @@ public static class Npcs
             string question = s.HasBombs ? "What'll it be? Ten arrows, five bombs, or a Healing Tonic?"
                 : s.HasBow ? "What'll it be? Ten arrows, or a Healing Tonic? A Tonic picks you right back up if you fall."
                 : "Welcome to Mira's Odds & Ends! A Healing Tonic picks you right back up if you fall. Only " + TonicCost + " gems!";
+            if (s.Has("got:galestone")) question = "Autumn at last, and business is booming! " + question;
+            else if (s.Has("chapter3_done")) question = "This wind is blowing my awning to bits! " + question;
             var labels = stock.Select(i => i.Label).Append("Nothing").ToArray();
             w.App.Play.Ask("Mira", question, labels, choice =>
             {
@@ -134,6 +136,13 @@ public static class Npcs
     public static Npc Fisher(Vector2 pos) => new("Tobbin", Models.Fisher, pos, MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (s.Has("got:galestone")) return new[] { "Leaves on the water, a nip in the air, and the fish fattening up for winter. Autumn at last. Ribbit!" };
+        if (s.Has("chapter3_done"))
+            return new[]
+            {
+                "Ribbit... this wind! It keeps blowing my line into the reeds. And that ring of cloud up there hasn't moved in weeks.",
+                "If you're going up the sky road, take a tip from an old fisher: wind pushes everything the same way. Use it, don't fight it.",
+            };
         if (s.Has("got:emberstone")) return new[] { "Warm days, cool nights, fish biting. Perfect. Ribbit." };
         if (s.Has("chapter2_done")) return new[] { "The pond's practically steaming! Ribbit.", "Fire beetles have tougher shells than the others. I hear they don't care for explosions, though." };
         if (s.Has("got:snowheart")) return new[] { "No more ice on my pond. Bliss. Ribbit." };
@@ -152,6 +161,14 @@ public static class Npcs
         var s = w.Save;
         if (!s.HasSword)
             return new[] { "The path north is all brambles! Grandpa Rowan says only a proper sword could cut through.", "He lives in the house to the west, by the path." };
+        if (s.Has("got:galestone"))
+            return new[] { "Look at all the leaves, Pip! Grandpa and I made the BIGGEST pile, and I jumped right in it!", "When I grow up I'm going to fly kites on the Gale Isles. Bryn said I could!" };
+        if (s.Has("chapter3_done"))
+            return new[]
+            {
+                "The well WHISTLES now, Pip! Grandpa says it's a whirlwind going all the way up into the sky. Are you really going up there?",
+                "If you see any birds up there, tell them Wren the Bold says hello. Unless they're mean ones. Then bonk them.",
+            };
         if (s.Has("chapter2_done") && !s.Has("got:emberstone"))
             return new[] { "I SAW it, Pip! A giant crow, with a pointy hat and a stick that was ON FIRE!", "You're going to beat him, right? Right?!" };
         if (s.Has("chapter1_done") && !s.Has("got:snowheart"))

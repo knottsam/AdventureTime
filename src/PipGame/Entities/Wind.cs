@@ -191,6 +191,7 @@ public sealed class LeafPile : Entity
     public readonly string Id;          // optional: stays cleared once blown away
     private readonly ItemKind? _drop;
     public Action<GameWorld> OnBlown;
+    public bool Snow;                   // a snowdrift instead of leaves
 
     public LeafPile(Vector2 pos, ItemKind? drop = null, string id = null)
     {
@@ -219,7 +220,7 @@ public sealed class LeafPile : Entity
         if (hit.Kind == HitKind.Sword)
         {
             // the blade just stirs them about
-            W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), new Color(220, 130, 50), 4, 1.5f, 0.08f);
+            W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), Snow ? Color.White : new Color(220, 130, 50), 4, 1.5f, 0.08f);
             W.App.Audio.Play("cut");
         }
         return false;
@@ -229,8 +230,9 @@ public sealed class LeafPile : Entity
     {
         if (Dead) return;
         Dead = true;
-        W.App.Audio.Play("cut");
-        foreach (var c in new[] { new Color(230, 120, 40), new Color(210, 70, 40), new Color(240, 190, 70), new Color(170, 110, 50) })
+        W.App.Audio.Play(Snow ? "roll" : "cut");
+        var colours = Snow ? new[] { Color.White, new Color(230, 240, 252), new Color(210, 226, 246), Color.White } : new[] { new Color(230, 120, 40), new Color(210, 70, 40), new Color(240, 190, 70), new Color(170, 110, 50) };
+        foreach (var c in colours)
             for (int i = 0; i < 5; i++)
                 W.Particles.Add(new Particle
                 {
@@ -250,7 +252,7 @@ public sealed class LeafPile : Entity
     public override void Draw(Renderer3D r)
     {
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.5f, 0.5f);
-        r.Draw(Models.LeafPile, Root());
+        r.Draw(Snow ? Models.SnowDrift : Models.LeafPile, Root());
     }
 }
 
