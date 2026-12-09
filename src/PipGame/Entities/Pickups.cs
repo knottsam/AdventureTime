@@ -81,7 +81,8 @@ public sealed class Pickup : Entity
                 return;
             }
         }
-        if (_age > 0.25f && Vector2.Distance(W.Player.Pos, Pos) < 0.6f && W.Player.State != Player.St.Dead)
+        float reach = Kind is ItemKind.Sunstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        if (_age > 0.25f && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();
     }
 

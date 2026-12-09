@@ -286,9 +286,7 @@ public static class Maps
             d.Fill(cxLeft + 1, cy, 0, 5, 0, 6, Tile.Floor);
         }
         Door NorthDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 8, 0.5f), false);
-        Door SouthDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 8, 11.5f), false) { Low = true };
         Door EastDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 15.5f, 6), true);
-        Door WestDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 0.5f, 6), true);
 
         bool RoomClear(GameWorld w, int cx, int cy)
         {
@@ -352,7 +350,7 @@ public static class Maps
 
         // ---------------- (1,2) bridge room: shoot the eye to raise a bridge over the chasm
         OpenEW(1, 2); OpenNS(1, 1);
-        d.Fill(1, 2, 1, 4, 14, 6, Tile.Pit);
+        d.Fill(1, 2, 1, 3, 14, 4, Tile.Pit);
         var eyeBridge = new EyeSwitch("d_eyeBridge", d.L(1, 2, 4.5f, 1.4f), 0)
         {
             OnShut = w => RaiseBridge(w),
@@ -444,7 +442,7 @@ public static class Maps
             w.App.Audio.PlayMusic("dungeon");
             w.App.Audio.Play("secret");
         };
-        golem.OnAwake = w => w.App.Play.Banner("GRAVELMAW", "Guardian of the Sunken Ruin");
+        golem.OnAwake = w => w.App.Play.Banner("GRAVELMAW", "Guardian of the Sunken Ruin", true);
         d.Add(new Trigger(d.L(1, 0, 8, 6), null, w => w.CurrentRoom == new Point(1, 0) && !w.Save.Has("boss_defeated") && w.Player.Pos.Y < 9.2f, w => golem.Wake()));
 
         d.Def.OnLoad = w =>
@@ -473,7 +471,7 @@ public static class Maps
     private static void RaiseBridge(GameWorld w, bool instant = false)
     {
         var o = new Point(1 * Map.RoomW, 2 * Map.RoomH);
-        for (int y = 4; y <= 6; y++)
+        for (int y = 3; y <= 4; y++)
         for (int x = 7; x <= 8; x++)
             w.Map[o.X + x, o.Y + y] = Tile.Floor;
         w.RebuildStatic();
@@ -481,7 +479,7 @@ public static class Maps
         {
             w.App.Audio.Play("secret");
             w.Shake(0.3f);
-            for (int y = 4; y <= 6; y++)
+            for (int y = 3; y <= 4; y++)
                 w.Poof(new Vector3(o.X + 8f, 0.2f, o.Y + y + 0.5f));
         }
     }

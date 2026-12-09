@@ -122,9 +122,12 @@ public sealed class PlayScene : IScene
         _dlg.Shown = 0;
     }
 
-    public void Banner(string title, string sub)
+    private int _bannerY = 120;
+
+    public void Banner(string title, string sub, bool low = false)
     {
         if (string.IsNullOrEmpty(title)) return;
+        _bannerY = low ? 440 : 120;
         _bannerTitle = title;
         _bannerSub = sub;
         _bannerTime = 3.2f;
@@ -535,7 +538,7 @@ public sealed class PlayScene : IScene
         var ui = _app.Ui;
         var m = ui.Font.Measure(_bannerTitle, 5);
         int w = (int)m.X + 80;
-        var r = new Rectangle(size.X / 2 - w / 2, 120, w, string.IsNullOrEmpty(_bannerSub) ? 70 : 104);
+        var r = new Rectangle(size.X / 2 - w / 2, _bannerY, w, string.IsNullOrEmpty(_bannerSub) ? 70 : 104);
         ui.DrawPanel(sb, r, new Color(40, 30, 50) * (0.85f * a), new Color(255, 230, 170) * a);
         ui.Font.DrawCentered(sb, _bannerTitle, new Vector2(size.X / 2f, r.Y + 38), new Color(255, 236, 190) * a, 5);
         if (!string.IsNullOrEmpty(_bannerSub))

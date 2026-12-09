@@ -330,6 +330,8 @@ public sealed class Beetle : Enemy
     private Vector2 _wander;
     private float _walk;
 
+    public bool IsDizzy => _s == S.Dizzy;
+
     public Beetle(Vector2 pos)
     {
         Pos = pos;

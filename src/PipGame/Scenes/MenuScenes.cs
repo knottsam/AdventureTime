@@ -178,8 +178,8 @@ public sealed class EndingScene : IScene
     public void Update(float dt)
     {
         _t += dt;
-        _world.CameraOverride = new Vector3(20 + _t * 0.15f, 0, 34);
-        _world.Player.Pos = new Vector2(17.5f, 36.2f);
+        _world.CameraOverride = new Vector3(16.5f + MathF.Sin(_t * 0.2f) * 1.5f, 0, 38.6f);
+        _world.Player.Pos = new Vector2(16.5f, 40.4f);
         _world.Update(dt);
         _world.Player.Facing = 0;
         if (_fade > 0 && !_leaving) _fade = MathF.Max(0, _fade - dt / 1.2f);
@@ -193,7 +193,7 @@ public sealed class EndingScene : IScene
             }
             return;
         }
-        if (_t > 14 && _app.Input.Pressed(Btn.Confirm)) _leaving = true;
+        if (_t > 15 && _app.Input.Pressed(Btn.Confirm)) _leaving = true;
     }
 
     public void Draw(SpriteBatch sb, Point size)
@@ -205,23 +205,23 @@ public sealed class EndingScene : IScene
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(255, 230, 180) * 0.18f);
         for (int i = 0; i < Lines.Length; i++)
         {
-            float a = MathHelper.Clamp((_t - 1.5f - i * 3.2f) / 1.2f, 0, 1);
+            float a = MathHelper.Clamp((_t - 1.5f - i * 3.2f) / 1.2f, 0, 1) * MathHelper.Clamp((12.5f - _t) / 1f, 0, 1);
             if (a <= 0) continue;
             var text = ui.Font.Wrap(Lines[i], 3, 1000);
             var pos = new Vector2(size.X / 2f, 90 + i * 90);
             ui.Font.DrawCentered(sb, text, pos, Color.White * a, 3);
         }
-        float ca = MathHelper.Clamp((_t - 11.5f) / 1.5f, 0, 1);
+        float ca = MathHelper.Clamp((_t - 12.5f) / 1.5f, 0, 1);
         if (ca > 0)
         {
-            var r = new Rectangle(size.X / 2 - 330, size.Y - 290, 660, 240);
+            var r = new Rectangle(size.X / 2 - 330, 40, 660, 240);
             ui.DrawPanel(sb, r, new Color(255, 246, 224, (int)(235 * ca)), new Color(60, 40, 50) * ca);
             ui.Font.DrawCentered(sb, "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, 5);
             var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
             ui.Font.DrawCentered(sb, "Pip and the Sunken Ruin\nMade with MonoGame. Every model, sound and note built in code.", new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
-            if (_t > 14 && (int)(_t * 2) % 2 == 0)
+            if (_t > 15 && (int)(_t * 2) % 2 == 0)
                 ui.Font.DrawCentered(sb, "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);

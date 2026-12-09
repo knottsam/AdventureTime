@@ -120,11 +120,20 @@ public sealed class TestRunner
     };
 
     /// <summary>Walks towards a world position until close (or timeout).</summary>
-    public static Step WalkTo(Vector2 target, int timeout = 600, float tolerance = 0.25f) => new Lambda
+    public static Step WalkTo(Vector2 target, int timeout = 600, float tolerance = 0.25f)
     {
-        F = (t, f) =>
+        string map = null;
+        return new Lambda
         {
-            var p = t._app.Play.World.Player.Pos;
+            F = (t, f) =>
+            {
+                if (f == 0) map = t._app.Play.World.Map.Name;
+                if (t._app.Play.World.Map.Name != map)
+                {
+                    t._app.Input.ScriptMove = Vector2.Zero;
+                    return true; // warped somewhere: stop walking
+                }
+                var p = t._app.Play.World.Player.Pos;
             var d = target - p;
             if (d.Length() < tolerance || f >= timeout)
             {
@@ -132,10 +141,94 @@ public sealed class TestRunner
                 if (f >= timeout) t.Fail($"WalkTo {target} timed out at {p}");
                 return true;
             }
-            t._app.Input.ScriptMove = d.Length() > 0.6f ? Vector2.Normalize(d) : d / 0.6f;
-            return false;
-        },
-    };
+                t._app.Input.ScriptMove = d.Length() > 0.6f ? Vector2.Normalize(d) : d / 0.6f;
+                return false;
+            },
+        };
+    }
+
+    /// <summary>Walks to a position along a breadth-first path over the tile grid.</summary>
+    public static Step PathTo(Vector2 target, int timeout = 900, float tolerance = 0.15f)
+    {
+        string map = null;
+        List<Vector2> path = null;
+        int wp = 0, replan = 0;
+        return new Lambda
+        {
+            F = (t, f) =>
+            {
+                var w = t._app.Play.World;
+                if (f == 0) { map = w.Map.Name; path = null; }
+                if (w.Map.Name != map) { t._app.Input.ScriptMove = Vector2.Zero; return true; }
+                if (t._app.Play.HasDialogue) { t._app.Input.ScriptButtons[(int)Btn.Confirm] = f % 4 < 2; return false; }
+                t._app.Input.ScriptButtons[(int)Btn.Confirm] = false;
+                var p = w.Player.Pos;
+                if (path == null || f - replan > 120)
+                {
+                    path = FindPath(w, p, target);
+                    wp = 0;
+                    replan = f;
+                    if (path == null) { t.Fail($"No path from {p} to {target}"); t._app.Input.ScriptMove = Vector2.Zero; return true; }
+                }
+                while (wp < path.Count - 1 && Vector2.Distance(p, path[wp]) < 0.2f) wp++;
+                var goal = path[wp];
+                var d = goal - p;
+                if (wp == path.Count - 1 && d.Length() < tolerance || f >= timeout)
+                {
+                    t._app.Input.ScriptMove = Vector2.Zero;
+                    if (f >= timeout) t.Fail($"PathTo {target} timed out at {p} (state {w.Player.State}, wp {wp}/{path.Count}, goal {goal}, move {t._app.Input.ScriptMove})");
+                    return true;
+                }
+                t._app.Input.ScriptMove = d.Length() > 0.5f ? Vector2.Normalize(d) : d / 0.5f;
+                return false;
+            },
+        };
+    }
+
+    private static List<Vector2> FindPath(World.GameWorld w, Vector2 from, Vector2 to)
+    {
+        var m = w.Map;
+        bool Free(int x, int y)
+        {
+            var t = m[x, y];
+            if (World.Map.IsSolid(t) || t == World.Tile.Pit || t == World.Tile.Void) return false;
+            var c = new Vector2(x + 0.5f, y + 0.5f);
+            foreach (var e in w.Entities)
+                if (e.Solid && !e.Dead && e != w.Player)
+                {
+                    var h = e.CollHalf;
+                    if (MathF.Abs(e.Pos.X - c.X) < h.X + 0.3f && MathF.Abs(e.Pos.Y - c.Y) < h.Y + 0.3f && e is not Entities.Enemy) return false;
+                }
+            return true;
+        }
+        var start = new Point((int)from.X, (int)from.Y);
+        var goal = new Point((int)to.X, (int)to.Y);
+        var prev = new Dictionary<Point, Point>();
+        var q = new Queue<Point>();
+        q.Enqueue(start);
+        prev[start] = start;
+        var dirs = new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) };
+        while (q.Count > 0)
+        {
+            var c = q.Dequeue();
+            if (c == goal) break;
+            foreach (var d in dirs)
+            {
+                var n = new Point(c.X + d.X, c.Y + d.Y);
+                if (prev.ContainsKey(n) || !m.In(n.X, n.Y)) continue;
+                if (n != goal && !Free(n.X, n.Y)) continue;
+                prev[n] = c;
+                q.Enqueue(n);
+            }
+        }
+        if (!prev.ContainsKey(goal)) return null;
+        var pts = new List<Vector2>();
+        for (var c = goal; c != start; c = prev[c]) pts.Add(new Vector2(c.X + 0.5f, c.Y + 0.5f));
+        pts.Reverse();
+        if (pts.Count > 0) pts.RemoveAt(pts.Count - 1);
+        pts.Add(to);
+        return pts;
+    }
 
     public static Step Press(Btn b, int hold = 2) => new Lambda
     {

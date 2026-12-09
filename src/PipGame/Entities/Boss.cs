@@ -28,7 +28,7 @@ public sealed class Golem : Enemy
     {
         Pos = pos;
         Hp = 8;
-        Radius = 1.0f;
+        Radius = 1.1f;
         ContactDamage = 2;
         CountsForClear = true;
         Facing = 0;
@@ -270,12 +270,12 @@ public sealed class Golem : Enemy
         float sway = MathF.Sin(_walk) * 0.06f;
         float flash = Flash;
         if (State == S.Dying) flash = (int)(T * 12) % 2 == 0 ? 0.8f : 0;
-        var root = Matrix.CreateRotationX(_slump * 0.9f) * Matrix.CreateRotationZ(sway) * Matrix.CreateTranslation(0, bob + sink - _slump * 0.45f, 0) * Root();
+        var root = Matrix.CreateRotationX(-_slump * 0.75f) * Matrix.CreateRotationZ(sway) * Matrix.CreateTranslation(0, bob + sink - _slump * 0.25f, 0) * Root(1.15f);
         r.Draw(Models.GolemBody, root, flash: flash);
         bool eyeOpen = State is S.EyeOpen or S.Stunned;
         var eyeM = Matrix.CreateTranslation(0, 1.2f, 0.7f) * root;
         r.Draw(eyeOpen ? Models.GolemEyeOpen : Models.GolemEyeClosed, eyeM, flash: State == S.EyeOpen ? 0.15f + MathF.Sin(W.Time * 12) * 0.15f : flash);
-        r.Draw(Models.GolemHead, Matrix.CreateRotationX(-_slump * 0.3f) * Matrix.CreateTranslation(0, 1.95f, -0.05f) * root, flash: flash);
+        r.Draw(Models.GolemHead, Matrix.CreateRotationX(-_slump * 0.5f) * Matrix.CreateTranslation(0, 1.95f, -0.05f) * root, flash: flash);
         float armRaise = _arms * 2.6f;
         float armSwingL = State == S.Walk ? MathF.Sin(_walk) * 0.4f : 0;
         r.Draw(Models.GolemArm, Matrix.CreateRotationX(-armRaise + armSwingL) * Matrix.CreateTranslation(-1.25f, 1.7f, 0) * root, flash: flash);
