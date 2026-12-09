@@ -432,7 +432,7 @@ public sealed class Audio
         string fpLead =
             "B4:2 E5:2 G5:2 F#5:2 | E5:3 D5:1 B4:4 | C5:2 E5:2 A5:2 G5:2 | F#5:6 .:2 |" +
             "B4:2 E5:2 G5:2 B5:2 | A5:3 G5:1 F#5:4 | E5:2 G5:2 F#5:2 D5:2 | E5:6 .:2";
-        string emB = "E2:2 B2:2 G3:2 B2:2", cB = "C3:2 G3:2 E3:2 G3:2", amB2 = "A2:2 E3:2 C3:2 E3:2", bB = "B2:2 F#3:2 D#3:2 F#3:2", dB = "D3:2 A3:2 F#3:2 A3:2";
+        string emB = "E2:2 B2:2 G3:2 B2:2", cB = "C3:2 G3:2 E3:2 G3:2", amB2 = "A2:2 E3:2 C3:2 E3:2", bB = "B2:2 F#3:2 D#3:2 F#3:2";
         string fpBass = string.Join(" | ", emB, emB, amB2, bB, emB, cB, amB2, emB);
         string fpArp = string.Join(" | ",
             "E5 G5 B5 G5 E5 G5 B5 G5", "E5 G5 B5 G5 E5 G5 B5 G5", "A4 C5 E5 C5 A4 C5 E5 C5", "B4 D#5 F#5 D#5 B4 D#5 F#5 D#5",

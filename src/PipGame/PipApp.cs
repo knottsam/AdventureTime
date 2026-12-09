@@ -56,6 +56,8 @@ public sealed class PipApp : Game
 
     public Settings Settings = Settings.Load();
     public int Frame;
+    public int RenderScale = 1;
+    public Matrix UiTransform = Matrix.Identity;
 
     public PipApp(AppOptions opt)
     {
@@ -96,7 +98,12 @@ public sealed class PipApp : Game
         Audio.MusicVolume = Settings.MusicVolume;
         Audio.SfxVolume = Settings.SfxVolume;
         _sb = new SpriteBatch(GraphicsDevice);
-        _rt = new RenderTarget2D(GraphicsDevice, ViewW, ViewH, false, SurfaceFormat.Color, DepthFormat.Depth24, _opt.TestScript != null ? 0 : 4, RenderTargetUsage.PreserveContents);
+        // Render at 2x and scale down: smooth, driver-independent anti-aliasing (MSAA render targets
+        // are unreliable on some OpenGL drivers). Set PIP_SCALE=1 for weak GPUs.
+        RenderScale = _opt.TestScript != null ? 1 : 2;
+        if (int.TryParse(Environment.GetEnvironmentVariable("PIP_SCALE"), out var sc) && sc >= 1 && sc <= 3) RenderScale = sc;
+        UiTransform = Matrix.CreateScale(RenderScale);
+        _rt = new RenderTarget2D(GraphicsDevice, ViewW * RenderScale, ViewH * RenderScale, false, SurfaceFormat.Color, DepthFormat.Depth24, 0, RenderTargetUsage.PreserveContents);
         Play = new PlayScene(this);
 
         if (_opt.TestScript != null)
@@ -144,7 +151,7 @@ public sealed class PipApp : Game
     protected override void Update(GameTime gameTime)
     {
         Frame++;
-        float dt = _test != null ? 1 / 60f : MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 1 / 20f);
+        float dt = _test != null ? 1 / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 1 / 20f);
 
         var k = Keyboard.GetState();
         bool alt = k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt);

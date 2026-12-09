@@ -51,7 +51,7 @@ public sealed class Corvin : Enemy, IBlastable
     {
         if (!_shield && State is S.Float or S.Cast)
         {
-            Stun(2.2f);
+            KnockDown(2.2f);
             W.App.Audio.Play("latch");
             return true;
         }
@@ -82,7 +82,7 @@ public sealed class Corvin : Enemy, IBlastable
             _shield = false;
             w.App.Audio.Play("bosshurt");
             w.Burst(new Vector3(Pos.X, _height + 0.6f, Pos.Y), Pal.Flame, 20, 4, 0.12f, true);
-            Stun(3.2f);
+            KnockDown(3.2f);
         }
         else if (State == S.Stunned) TakeHit(new Hit { Damage = 1, Kind = HitKind.Explosion, From = Pos + Vector2.UnitY });
     }
@@ -103,13 +103,13 @@ public sealed class Corvin : Enemy, IBlastable
             shot.Rally();
             return false;
         }
-        Stun(_phase2 ? 3.0f : 3.6f);
+        KnockDown(_phase2 ? 3.0f : 3.6f);
         W.App.Audio.Play("bosshurt");
         W.Burst(new Vector3(Pos.X, _height + 0.6f, Pos.Y), new Color(200, 230, 255), 16, 4, 0.12f, true);
         return true;
     }
 
-    private void Stun(float time)
+    private void KnockDown(float time)
     {
         State = S.Stunned;
         T = time;

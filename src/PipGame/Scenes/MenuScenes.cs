@@ -58,8 +58,9 @@ public sealed class TitleScene : IScene
         if (_fadeDir != 0)
         {
             _fade += _fadeDir * dt / 0.4f;
-            if (_fade <= 0) { _fade = 0; _fadeDir = 0; }
-            if (_fade >= 1)
+            if (_fadeDir == -1 && _fade <= 0) { _fade = 0; _fadeDir = 0; }
+            // only a fade-OUT finishing means "go"; the first frame can report zero elapsed time
+            if (_fadeDir == 1 && _fade >= 1)
             {
                 _fade = 1;
                 _fadeDir = 0;
@@ -126,7 +127,7 @@ public sealed class TitleScene : IScene
         _app.GraphicsDevice.Clear(_world.Map.Sky);
         _world.Draw(_app.Renderer, size.X / (float)size.Y);
         var ui = _app.Ui;
-        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(30, 20, 50) * 0.25f);
 
         float bob = MathF.Sin(_t * 2) * 6;
@@ -234,7 +235,7 @@ public sealed class EndingScene : IScene
         _app.GraphicsDevice.Clear(_world.Map.Sky);
         _world.Draw(_app.Renderer, size.X / (float)size.Y);
         var ui = _app.Ui;
-        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(255, 230, 180) * 0.18f);
         for (int i = 0; i < Lines.Length; i++)
         {

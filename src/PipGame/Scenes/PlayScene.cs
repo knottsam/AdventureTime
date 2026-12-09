@@ -542,7 +542,7 @@ public sealed class PlayScene : IScene
         _app.GraphicsDevice.Clear(World.Map.Sky);
         World.Draw(_app.Renderer, size.X / (float)size.Y);
 
-        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+        sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
         DrawHud(sb, size);
         if (_bannerTime > 0) DrawBanner(sb, size);
         if (_toastTime > 0) DrawToast(sb, size);
