@@ -81,7 +81,7 @@ public sealed class Hookshot : Entity
                             _owner.BeginPull(e.Pos);
                             break;
                         }
-                        if (e is Pickup p && p.Kind is ItemKind.Heart or ItemKind.GemGreen or ItemKind.GemBlue or ItemKind.GemRed or ItemKind.Arrows)
+                        if (e is Pickup p && p.Kind is ItemKind.Heart or ItemKind.GemGreen or ItemKind.GemBlue or ItemKind.GemRed or ItemKind.Arrows or ItemKind.Bombs)
                         {
                             _carry = p;
                             Retract(false);
@@ -167,6 +167,7 @@ public sealed class HookPost : Entity
 /// <summary>An ice bat: flutters in loops and swoops at the hero. It flies over chasms.</summary>
 public sealed class Bat : Enemy
 {
+    public bool Fire;
     private float _phase;
     private Vector2 _drift;
 
@@ -207,15 +208,19 @@ public sealed class Bat : Enemy
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
         float flap = MathF.Sin(_phase * 22) * 0.7f;
         var root = Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
-        r.Draw(Models.BatBody, root, flash: Flash);
-        r.Draw(Models.BatWing, Matrix.CreateRotationZ(flap) * Matrix.CreateTranslation(0.12f, 0.05f, 0) * root, flash: Flash);
-        r.Draw(Models.BatWing, Matrix.CreateScale(-1, 1, 1) * Matrix.CreateRotationZ(-flap) * Matrix.CreateTranslation(-0.12f, 0.05f, 0) * root, flash: Flash);
+        var body = Fire ? Models.FireBatBody : Models.BatBody;
+        var wing = Fire ? Models.FireBatWing : Models.BatWing;
+        r.Draw(body, root, flash: Flash);
+        r.Draw(wing, Matrix.CreateRotationZ(flap) * Matrix.CreateTranslation(0.12f, 0.05f, 0) * root, flash: Flash);
+        r.Draw(wing, Matrix.CreateScale(-1, 1, 1) * Matrix.CreateRotationZ(-flap) * Matrix.CreateTranslation(-0.12f, 0.05f, 0) * root, flash: Flash);
+        if (Fire && W.Rng.NextDouble() < 0.15) W.Burst(new Vector3(Pos.X, Y, Pos.Y), Pal.Flame, 1, 0.5f, 0.05f, true);
     }
 }
 
 /// <summary>A crystal growth that spits ice shards along rows and columns.</summary>
 public sealed class Turret : Enemy
 {
+    public bool Fire;
     private float _cool = 1.5f;
     private float _windup;
     private Vector2 _aim;
@@ -246,8 +251,8 @@ public sealed class Turret : Enemy
             _windup -= dt;
             if (_windup <= 0)
             {
-                W.Add(new EnemyShot(this, _aim, 7.5f, EnemyShot.Kind.IceShard, 1) { Pos = Pos + _aim * 0.55f });
-                W.App.Audio.Play("shard");
+                W.Add(new EnemyShot(this, _aim, 7.5f, Fire ? EnemyShot.Kind.Fireball : EnemyShot.Kind.IceShard, Fire ? 2 : 1) { Pos = Pos + _aim * 0.55f });
+                W.App.Audio.Play(Fire ? "flame" : "shard");
                 _cool = 1.8f;
             }
             return;
@@ -266,7 +271,7 @@ public sealed class Turret : Enemy
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.45f, 0.7f);
         float glow = _windup > 0 ? 0.5f - _windup : Flash;
         float spin = W.Time * 0.6f + Home.X;
-        r.Draw(Models.Turret, Matrix.CreateRotationY(spin) * Matrix.CreateTranslation(Pos.X, 0, Pos.Y), flash: MathF.Max(0, glow));
+        r.Draw(Fire ? Models.FireTurret : Models.Turret, Matrix.CreateRotationY(spin) * Matrix.CreateTranslation(Pos.X, 0, Pos.Y), flash: MathF.Max(0, glow));
     }
 }
 

@@ -86,7 +86,13 @@ public sealed class PipApp : Game
 
     public void ShowTitle() => Scene = new TitleScene(this);
 
-    public void ShowEnding(int chapter = 2) => Scene = new EndingScene(this, chapter);
+    public void ShowEnding(int chapter = 3) => Scene = new EndingScene(this, chapter);
+
+    public void BeginChapter3()
+    {
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, false, true);
+    }
 
     /// <summary>After chapter one's ending, play carries on in the village.</summary>
     public void BeginChapter2()
@@ -106,7 +112,7 @@ public sealed class PipApp : Game
     {
         Save = save;
         if (Save.Hp <= 0) Save.Hp = Math.Min(Save.MaxHp, 6);
-        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" ? Save.Map : "overworld";
+        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" or "cinder" or "emberkeep" ? Save.Map : "overworld";
         var pos = Save.X >= 0 ? new Vector2(Save.X, Save.Z) : Maps.DefaultSpawn(map);
         Scene = Play;
         Play.Begin(map, pos, Maps.DefaultFacing(map), false);

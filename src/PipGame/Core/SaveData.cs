@@ -14,6 +14,9 @@ public sealed class SaveData
     public bool HasShield { get; set; }
     public bool HasBow { get; set; }
     public bool HasHookshot { get; set; }
+    public bool HasBombs { get; set; }
+    public int Bombs { get; set; }
+    public int MaxBombs { get; set; } = 20;
     public string Equipped { get; set; } = "bow";
     public Dictionary<string, int> KeyRing { get; set; } = new();
     public int Chapter { get; set; } = 1;
@@ -35,15 +38,36 @@ public sealed class SaveData
     public void AddKeys(string map, int n) => KeyRing[map] = Math.Max(0, Keys(map) + n);
     public bool HasBigKey(string map) => Has("bigkey:" + map);
 
+    /// <summary>The items Pip owns, in swap order.</summary>
+    public List<string> OwnedItems
+    {
+        get
+        {
+            var l = new List<string>();
+            if (HasBow) l.Add("bow");
+            if (HasHookshot) l.Add("hookshot");
+            if (HasBombs) l.Add("bombs");
+            return l;
+        }
+    }
+
     /// <summary>The item the K / Y button uses, if Pip owns it.</summary>
     public string ActiveItem
     {
         get
         {
-            if (Equipped == "hookshot" && HasHookshot) return "hookshot";
-            if (HasBow) return "bow";
-            return HasHookshot ? "hookshot" : null;
+            var owned = OwnedItems;
+            if (owned.Count == 0) return null;
+            return owned.Contains(Equipped) ? Equipped : owned[0];
         }
+    }
+
+    public void CycleItem()
+    {
+        var owned = OwnedItems;
+        if (owned.Count < 2) return;
+        int i = owned.IndexOf(ActiveItem);
+        Equipped = owned[(i + 1) % owned.Count];
     }
 
     private void Migrate()
@@ -52,6 +76,12 @@ public sealed class SaveData
         if (BigKey) Set("bigkey:dungeon");
         SmallKeys = 0;
         BigKey = false;
+        if (Has("got:snowheart") && Chapter < 3)
+        {
+            Chapter = 3;
+            Set("chapter2_done");
+            Cleared = false;
+        }
         if (Has("got:sunstone") && Chapter < 2)
         {
             Chapter = 2;

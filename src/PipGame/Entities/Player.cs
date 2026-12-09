@@ -26,6 +26,7 @@ public sealed class Player : Entity
     public float DeadTime;
     private Vector2 _lastSafe;
     private Vector2 _vel;           // used for sliding on ice
+    private bool _burning;          // fell into lava rather than a pit
     public Hookshot Hook;           // the hookshot head while it's out
     private Vector2 _pullTarget;
 
@@ -75,7 +76,8 @@ public sealed class Player : Entity
                     Facing = W.Map.IsDungeon ? W.RoomEntryFacing : Facing;
                     Y = 0;
                     SetState(St.Normal);
-                    Damage(1, null);
+                    Damage(_burning ? 2 : 1, null);
+                    _burning = false;
                     Invuln = 1.2f;
                 }
                 break;
@@ -86,7 +88,7 @@ public sealed class Player : Entity
                 break;
         }
 
-        if (State is St.Normal or St.Swing && W.TileAt(Pos) != Tile.Pit) _lastSafe = Pos;
+        if (State is St.Normal or St.Swing && W.TileAt(Pos) is not (Tile.Pit or Tile.Lava)) _lastSafe = Pos;
         CheckPit();
     }
 
@@ -99,10 +101,18 @@ public sealed class Player : Entity
     private void CheckPit()
     {
         if (State is St.Falling or St.Dead or St.Transition or St.Hold or St.Pulled) return;
-        if (W.TileAt(Pos) == Tile.Pit)
+        var under = W.TileAt(Pos);
+        if (under == Tile.Pit)
         {
             SetState(St.Falling);
             W.App.Audio.Play("fall");
+        }
+        else if (under == Tile.Lava)
+        {
+            SetState(St.Falling);
+            _burning = true;
+            W.App.Audio.Play("burn");
+            W.Burst(new Vector3(Pos.X, 0.3f, Pos.Y), Pal.Flame, 14, 3, 0.12f, true);
         }
     }
 
@@ -178,11 +188,11 @@ public sealed class Player : Entity
             W.App.Audio.Play("roll");
             return;
         }
-        if (In.Pressed(Btn.Swap) && S.HasBow && S.HasHookshot)
+        if (In.Pressed(Btn.Swap) && S.OwnedItems.Count > 1)
         {
-            S.Equipped = S.ActiveItem == "bow" ? "hookshot" : "bow";
+            S.CycleItem();
             W.App.Audio.Play("menu");
-            W.App.Play.Toast(S.Equipped == "bow" ? "Bow ready" : "Hookshot ready");
+            W.App.Play.Toast(S.ActiveItem switch { "bow" => "Bow ready", "hookshot" => "Hookshot ready", _ => "Bombs ready" });
         }
         if (In.Pressed(Btn.Item))
         {
@@ -197,6 +207,18 @@ public sealed class Player : Entity
                     if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
                     SetState(St.Bow);
                     _arrowFired = false;
+                    break;
+                case "bombs":
+                    if (S.Bombs <= 0 || W.All<Bomb>().Count() >= 2)
+                    {
+                        W.App.Audio.Play("error");
+                        return;
+                    }
+                    S.Bombs--;
+                    var spot = Pos + FacingDir * 0.7f;
+                    if (W.BoxBlocked(spot, 0.2f, this, ignoreEntities: true) || W.TileAt(spot) is Tile.Pit or Tile.Lava) spot = Pos;
+                    W.Add(new Bomb(spot));
+                    W.App.Audio.Play("fuse");
                     break;
                 case "hookshot":
                     if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
@@ -237,7 +259,7 @@ public sealed class Player : Entity
             Hook?.Finish();
             HookFinished();
             // never leave Pip hovering over a chasm
-            if (W.TileAt(Pos) == Tile.Pit) Pos = _lastSafe;
+            if (W.TileAt(Pos) is Tile.Pit or Tile.Lava) Pos = _lastSafe;
             return;
         }
         Pos += Vector2.Normalize(d) * step;

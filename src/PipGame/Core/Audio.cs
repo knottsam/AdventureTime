@@ -251,6 +251,12 @@ public sealed class Audio
         Add("hookshot", Concat(Enumerable.Range(0, 6).Select(i => Mix(Tone(1600 + i * 80, 1500 + i * 80, 0.035, 0, 0.3, vol: 0.12), NoiseBurst(0.035, 0.15, 0.8, 2))).ToArray()));
         Add("latch", Mix(Tone(900, 700, 0.12, 0, 0.5, vol: 0.25), Tone(1800, 1700, 0.1, 3, vol: 0.2), NoiseBurst(0.06, 0.3, 0.6)));
         Add("shard", Mix(Tone(2400, 1200, 0.18, 3, vol: 0.18), NoiseBurst(0.12, 0.25, 0.8, 2)));
+        Add("boom", Mix(Tone(120, 30, 0.6, 1, vol: 0.8), NoiseBurst(0.7, 0.9, 0.25, 1.4), NoiseBurst(0.25, 0.5, 0.8, 2)));
+        Add("fuse", NoiseBurst(0.3, 0.2, 0.9, 0.5));
+        Add("burn", Mix(NoiseBurst(0.5, 0.5, 0.3, 1), Tone(400, 150, 0.4, 2, vol: 0.2)));
+        Add("flame", Mix(NoiseBurst(0.45, 0.45, 0.15, 1), Tone(160, 90, 0.4, 2, vol: 0.15)));
+        Add("reflect", Mix(Tone(500, 1400, 0.15, 0, 0.3, vol: 0.3), Tone(1800, 2200, 0.12, 3, vol: 0.2)));
+        Add("charge", Tone(200, 900, 0.7, 2, vol: 0.18, vibrato: 0.06));
         Add("save", Notes(new[] { "G5", "B5", "D6", "G6" }, 0.07, 1, 0.45, 0.5, 3));
     }
 
@@ -442,6 +448,33 @@ public sealed class Audio
             Render(84, 64, (Voice.Soft, itLead), (Voice.Bass, itBass), (Voice.Drums, Repeat("k . . . . . h .", 8))),
             Render(84, 64, (Voice.Bass, itBass), (Voice.Arp, string.Join(" | ", "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "Bb4 D5 F5 D5 Bb4 D5 F5 D5", "C5 E5 G5 E5 C5 E5 G5 E5",
                 "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "G4 Bb4 D5 Bb4 G4 Bb4 D5 Bb4", "A4 C#5 E5 C#5 A4 C#5 E5 C#5")), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
+
+        // --- Cinder Peak: A minor, heavy and stomping, 104 BPM
+        string cpLead =
+            "A4:2 C5:2 E5:3 D5:1 | C5:2 B4:2 A4:4 | F5:2 E5:2 D5:2 C5:2 | B4:2 G#4:2 E4:4 |" +
+            "A4:2 C5:2 E5:3 F5:1 | G5:2 F5:2 E5:4 | F5:2 D5:2 E5:2 C5:2 | A4:6 .:2";
+        string cpBass = string.Join(" | ",
+            "A1 A1 A2 A1 E2 A1 G2 A1", "A1 A1 A2 A1 E2 A1 G2 A1", "F1 F1 F2 F1 C2 F1 E2 F1", "E1 E1 E2 E1 B1 E1 G#1 E1",
+            "A1 A1 A2 A1 E2 A1 G2 A1", "C2 C2 C3 C2 G2 C2 B1 C2", "D2 D2 D3 D2 E2 E2 E3 E2", "A1 A1 A2 A1 E2 A1 A2 .");
+        _music["cinder"] = ToSound(Render(104, 64, (Voice.Lead, cpLead), (Voice.Bass, cpBass), (Voice.Drums, Repeat("k . h k s . h .", 8))));
+
+        // --- Ember Keep: E phrygian, tense, 96 BPM
+        string ekLead =
+            ".:2 E5:2 F5:2 E5:2 | B4:4 C5:2 B4:2 | .:2 E5:2 G5:2 F5:2 | E5:6 .:2 |" +
+            ".:2 A5:2 G5:2 F5:2 | E5:2 F5:2 G5:4 | A5:2 G5:2 F5:2 E5:2 | F5:4 E5:4";
+        string ekBass = string.Join(" | ", Repeat("E2 . E2 F2 E2 . B1 .", 4), Repeat("A1 . A1 Bb1 A1 . E2 .", 2), "D2 . D2 E2 F2 . E2 .", "E2 . E2 F2 E2 . E2 .");
+        _music["emberkeep"] = ToSound(Concat(
+            Render(96, 64, (Voice.Soft, ekLead), (Voice.Bass, ekBass), (Voice.Drums, Repeat("k . . h s . h .", 8))),
+            Render(96, 64, (Voice.Bass, ekBass), (Voice.Arp, Repeat("E4 G4 B4 G4 F4 A4 C5 A4", 8)), (Voice.Drums, Repeat("k . . h s . h .", 8)))));
+
+        // --- Corvin: C minor, frantic, 160 BPM
+        string fbLead =
+            "C5 Eb5 G5 C6 B5:2 G5:2 | Ab5:2 G5:2 F5:2 Eb5:2 | F5 G5 Ab5 C6 D6:2 B5:2 | C6:6 .:2 |" +
+            "Eb6:2 D6:2 C6:2 G5:2 | Ab5:2 Bb5:2 C6:4 | D6:2 C6:2 B5:2 G5:2 | C6:4 G5:4";
+        string fbBass = string.Join(" | ",
+            "C2 C3 C2 C3 C2 C3 C2 C3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "F1 F2 F1 F2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3",
+            "Eb2 Eb3 Eb2 Eb3 Eb2 Eb3 Eb2 Eb3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 G1 G2 G1 G2");
+        _music["finalboss"] = ToSound(Render(160, 64, (Voice.Lead, fbLead), (Voice.Bass, fbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))));
 
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";

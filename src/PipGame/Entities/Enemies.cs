@@ -124,6 +124,7 @@ public sealed class Slime : Enemy
     private float _vy;
 
     public bool Frost;
+    public bool Fire;
     protected override bool OnHooked(Hit hit) => false;
 
     public Slime(Vector2 pos, bool frost = false)
@@ -172,7 +173,8 @@ public sealed class Slime : Enemy
         Shadow(r, 0.4f * (1 - Y * 0.3f));
         float squash = _hopping ? 1 + MathF.Min(0.25f, MathF.Abs(_vy) * 0.04f) : 1 - MathF.Max(0, 0.15f - T * 0.3f) + MathF.Sin(W.Time * 6 + Home.X) * 0.04f;
         var m = Matrix.CreateScale(1 / MathF.Sqrt(squash), squash, 1 / MathF.Sqrt(squash)) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
-        r.Draw(Frost ? Models.FrostSlime : Models.Slime, m, flash: Flash);
+        r.Draw(Fire ? Models.FireSlime : Frost ? Models.FrostSlime : Models.Slime, m, flash: Flash);
+        if (Fire && W.Rng.NextDouble() < 0.08) W.Burst(new Vector3(Pos.X, 0.6f + Y, Pos.Y), Pal.Flame, 1, 0.6f, 0.06f, true);
     }
 }
 
@@ -186,6 +188,7 @@ public sealed class Goblin : Enemy
     private bool _jabbed;
 
     public bool Frost;
+    public bool Fire;
 
     public Goblin(Vector2 pos, bool frost = false)
     {
@@ -274,7 +277,7 @@ public sealed class Goblin : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.06f;
         float lean = _s == S.Windup ? -0.25f : _s == S.Lunge ? 0.3f : 0;
         var root = Matrix.CreateRotationX(lean) * Matrix.CreateTranslation(0, bob, 0) * Root();
-        r.Draw(Frost ? Models.FrostGoblin : Models.Goblin, root, flash: Flash);
+        r.Draw(Fire ? Models.Imp : Frost ? Models.FrostGoblin : Models.Goblin, root, flash: Flash);
         float spearZ = _s == S.Windup ? -0.3f : _s == S.Lunge ? 0.35f : 0;
         float spearY = _s == S.Wander ? 0.55f : 0.42f;
         var spear = (_s == S.Wander ? Matrix.CreateRotationX(-1.1f) : Matrix.Identity) * Matrix.CreateTranslation(-0.28f, spearY, spearZ) * root;
@@ -290,6 +293,7 @@ public sealed class Archer : Enemy
     private float _walk;
 
     public bool Frost;
+    public bool Fire;
 
     public Archer(Vector2 pos, bool frost = false)
     {
@@ -317,7 +321,7 @@ public sealed class Archer : Enemy
             if (_windup <= 0)
             {
                 var dir = Vector2.Normalize(ToPlayer);
-                var shot = new EnemyShot(this, dir, 8f, Frost ? EnemyShot.Kind.IceShard : EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
+                var shot = new EnemyShot(this, dir, 8f, Fire ? EnemyShot.Kind.Fireball : Frost ? EnemyShot.Kind.IceShard : EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
                 W.Add(shot);
                 W.App.Audio.Play("arrow");
                 _shootTimer = 2.0f + (float)W.Rng.NextDouble() * 0.8f;
@@ -348,7 +352,7 @@ public sealed class Archer : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.05f;
         var root = Matrix.CreateTranslation(0, bob, 0) * Root();
         float shake = _windup > 0 ? MathF.Sin(W.Time * 60) * 0.02f : 0;
-        r.Draw(Frost ? Models.FrostArcher : Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
+        r.Draw(Fire ? Models.ImpArcher : Frost ? Models.FrostArcher : Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
         r.Draw(Models.Bow, Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.05f, 0.5f, 0.32f) * root, flash: Flash);
     }
 }
@@ -363,6 +367,7 @@ public sealed class Beetle : Enemy
     private float _walk;
 
     public bool IsDizzy => _s == S.Dizzy;
+    public bool Magma;
 
     public Beetle(Vector2 pos)
     {
@@ -381,7 +386,7 @@ public sealed class Beetle : Enemy
 
     protected override bool Vulnerable(Hit hit)
     {
-        if (_s == S.Dizzy) return true;
+        if (_s == S.Dizzy || hit.Kind == HitKind.Explosion) return true;
         if (hit.Kind == HitKind.Arrow)
         {
             // an arrow flips it onto its back
@@ -476,7 +481,7 @@ public sealed class Beetle : Enemy
         if (_s == S.Dizzy)
         {
             float wob = MathF.Sin(W.Time * 14) * 0.1f;
-            r.Draw(Models.BeetleFlipped, Matrix.CreateRotationZ(wob) * Root(), flash: Flash);
+            r.Draw(Magma ? Models.MagmaBeetleFlipped : Models.BeetleFlipped, Matrix.CreateRotationZ(wob) * Root(), flash: Flash);
             // dizzy stars
             for (int i = 0; i < 3; i++)
             {
@@ -486,6 +491,6 @@ public sealed class Beetle : Enemy
             return;
         }
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.04f;
-        r.Draw(Models.BeetleBody, Matrix.CreateTranslation(0, bob, 0) * Root(), flash: _s == S.Aim ? 0.35f : Flash);
+        r.Draw(Magma ? Models.MagmaBeetle : Models.BeetleBody, Matrix.CreateTranslation(0, bob, 0) * Root(), flash: _s == S.Aim ? 0.35f : Flash);
     }
 }

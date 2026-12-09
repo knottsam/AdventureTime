@@ -26,6 +26,20 @@ public static class Npcs
     private static string[] ElderLines(GameWorld w)
     {
         var s = w.Save;
+        if (s.Has("got:emberstone"))
+            return new[] { "All three stones, safe at last. Pip, you've done what no hero in our stories ever managed. I'm so proud of you." };
+        if (s.Has("chapter2_done"))
+        {
+            if (!s.Has("visited_emberkeep"))
+                return new[]
+                {
+                    "Pip! That quake... and the smoke from Cinder Peak! I've never seen the volcano so angry.",
+                    "Wren saw a crow sorcerer flying west. I fear it's Corvin Ashfeather, from the old tales. He wanted the power of the seasons for himself.",
+                    "He must have woken the guardians so that you'd free the Sunstone and the Snowheart... and now he's after the Emberstone in Ember Keep.",
+                    "The quake knocked the rockfall off the west trail, past the pond. Hurry, Pip!",
+                };
+            return new[] { "Be careful in that keep. Corvin loves his fire. Remember what the old songs say: what is thrown can be returned." };
+        }
         if (s.Has("got:snowheart"))
             return new[] { "The frost is gone and the Sunstone shines. Two great adventures, Pip! Bramblewick will be telling your story for generations." };
         if (s.Has("chapter1_done"))
@@ -67,6 +81,23 @@ public static class Npcs
                 });
                 return true;
             }
+            if (s.HasBombs)
+            {
+                w.App.Play.Ask("Mira", "What'll it be? Ten arrows for 15 gems, or five bombs for 20?", new[] { "Arrows (15)", "Bombs (20)", "Nothing" }, choice =>
+                {
+                    if (choice == 2) { w.App.Play.Say("Mira", new[] { "Come back any time!" }); return; }
+                    int cost = choice == 0 ? 15 : 20;
+                    bool full = choice == 0 ? s.Arrows >= s.MaxArrows : s.Bombs >= s.MaxBombs;
+                    if (full) { w.App.Play.Say("Mira", new[] { "You can't carry any more of those, dear!" }); return; }
+                    if (s.Gems < cost) { w.App.Audio.Play("error"); w.App.Play.Say("Mira", new[] { "Oh dear, you're a bit short." }); return; }
+                    s.Gems -= cost;
+                    if (choice == 0) s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 10);
+                    else s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 5);
+                    w.App.Audio.Play("gem");
+                    w.App.Play.Say("Mira", new[] { "Pleasure doing business! Careful with those." });
+                });
+                return true;
+            }
             if (s.Arrows >= s.MaxArrows)
             {
                 w.App.Play.Say("Mira", new[] { "Your quiver's already full, dear! Go and use some." });
@@ -97,6 +128,8 @@ public static class Npcs
     public static Npc Fisher(Vector2 pos) => new("Tobbin", Models.Fisher, pos, MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (s.Has("got:emberstone")) return new[] { "Warm days, cool nights, fish biting. Perfect. Ribbit." };
+        if (s.Has("chapter2_done")) return new[] { "The pond's practically steaming! Ribbit.", "Fire beetles have tougher shells than the others. I hear they don't care for explosions, though." };
         if (s.Has("got:snowheart")) return new[] { "No more ice on my pond. Bliss. Ribbit." };
         if (s.Has("chapter1_done")) return new[] { "Ribbit... my pond froze over last night. In SPRING! Something's wrong up on Frostpeak.", "Those ice bats up there flutter in loops. Wait for them to swoop close, then swing." };
         if (s.Has("got:sunstone")) return new[] { "Fish are biting again now the Sunstone's back. Ribbit!" };
@@ -113,6 +146,8 @@ public static class Npcs
         var s = w.Save;
         if (!s.HasSword)
             return new[] { "The path north is all brambles! Grandpa Rowan says only a proper sword could cut through.", "He lives in the house to the west, by the path." };
+        if (s.Has("chapter2_done") && !s.Has("got:emberstone"))
+            return new[] { "I SAW it, Pip! A giant crow, with a pointy hat and a stick that was ON FIRE!", "You're going to beat him, right? Right?!" };
         if (s.Has("chapter1_done") && !s.Has("got:snowheart"))
             return new[] { "Brrr! It's so cold in the mornings now. Grandpa Rowan says you're going to the mountain!", "Bring me back a snowball? Pleeease?" };
         if (!s.Has("got:sunstone"))

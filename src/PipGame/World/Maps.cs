@@ -17,6 +17,8 @@ public static class Maps
         "dungeon" => Dungeon(),
         "frostpeak" => Frostpeak.Build(),
         "icetemple" => Frostpeak.Temple(),
+        "cinder" => Cinder.Build(),
+        "emberkeep" => Cinder.Keep(),
         _ => Overworld(),
     };
 
@@ -25,12 +27,20 @@ public static class Maps
         "dungeon" => DungeonEntryPos,
         "frostpeak" => Frostpeak.EntryPos,
         "icetemple" => Frostpeak.TempleEntryPos,
+        "cinder" => Cinder.EntryPos,
+        "emberkeep" => Cinder.KeepEntryPos,
         _ => NewGameStart,
     };
 
-    public static float DefaultFacing(string name) => name == "frostpeak" ? MathHelper.PiOver2 : MathHelper.Pi;
+    public static float DefaultFacing(string name) => name switch
+    {
+        "frostpeak" => MathHelper.PiOver2,
+        "cinder" => -MathHelper.PiOver2,
+        _ => MathHelper.Pi,
+    };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple";
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep";
+    public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
 
     private static float Hash(int x, int y, int salt = 0)
@@ -135,6 +145,13 @@ public static class Maps
         m.AddProp(Models.Mushroom, Matrix.CreateTranslation(39.7f, 0, 18.6f), outline: true);
         m.AddProp(Models.Mushroom, Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(42.6f, 0, 17.8f), outline: true);
 
+        // the old west trail to Cinder Peak, blocked by a rockfall until the volcano wakes
+        m.Fill(0, 25, 9, 26, Tile.Path);
+        E.Add(new CrackedWall("ow_westrock_a", new Vector2(3.5f, 25.5f), false, true));
+        E.Add(new CrackedWall("ow_westrock_b", new Vector2(3.5f, 26.5f), false, true));
+        m.Warps.Add(new Warp { Area = new Rectangle(0, 25, 1, 2), TargetMap = "cinder", TargetPos = Cinder.EntryPos, TargetFacing = -MathHelper.PiOver2 });
+        E.Add(new SignPost(C(7, 24), "WEST: Cinder Peak\nThe old volcano. Sleeping, they say."));
+
         // scattered boulders and tree clumps in the meadow
         foreach (var (bx, by) in new[] { (16, 13), (31, 14), (20, 21), (34, 24), (14, 27), (28, 27), (35, 17) })
             m[bx, by] = Tile.Boulder;
@@ -237,6 +254,9 @@ public static class Maps
 
         def.OnLoad = w =>
         {
+            // the chapter-three earthquake shook the west rockfall loose
+            if (w.Save.Has("chapter2_done"))
+                foreach (var c in w.All<CrackedWall>().ToList()) if (c.Pos.X < 5) c.Dead = true;
             // brambles stay cut once Pip has the sword and has cleared them before
             if (w.Save.Has("brambles_cut"))
                 foreach (var b in w.All<Breakable>().Where(b => b.Pos.Y > 29 && b.Pos.Y < 30).ToList())

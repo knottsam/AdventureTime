@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -161,6 +161,31 @@ public sealed class Ui
             "..OIO..",
             "...O...",
         }, new() { ['O'] = new Color(40, 70, 120), ['I'] = new Color(140, 220, 255), ['W'] = Color.White });
+
+        BombIcon = Icon(new[]
+        {
+            "......Y.",
+            ".....YO.",
+            "....OO..",
+            "..OOGGO.",
+            ".OBBBBBO",
+            "OBWBBBBO",
+            "OBBBBBBO",
+            "OBBBBBBO",
+            ".OBBBBO.",
+            "..OOOO..",
+        }, new() { ['O'] = new Color(20, 20, 30), ['B'] = new Color(60, 60, 90), ['W'] = new Color(170, 170, 210), ['G'] = new Color(120, 120, 130), ['Y'] = new Color(255, 190, 60) });
+
+        EmberIcon = Icon(new[]
+        {
+            "...O...",
+            "..OYO..",
+            ".ORYRO.",
+            "ORRYRRO",
+            ".ORRRO.",
+            "..ORO..",
+            "...O...",
+        }, new() { ['O'] = new Color(90, 20, 20), ['R'] = new Color(255, 100, 40), ['Y'] = new Color(255, 230, 120) });
 
         ButtonA = Icon(new[]
         {

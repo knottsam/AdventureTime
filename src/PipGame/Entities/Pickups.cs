@@ -40,6 +40,9 @@ public sealed class Pickup : Entity
         ItemKind.Sunstone => Models.Sunstone,
         ItemKind.Hookshot => Models.HookshotGun,
         ItemKind.Snowheart => Models.Snowheart,
+        ItemKind.Bombs => Models.Bomb,
+        ItemKind.BombBag => Models.BombBag,
+        ItemKind.Emberstone => Models.Emberstone,
         _ => Models.Cube,
     };
 
@@ -54,6 +57,7 @@ public sealed class Pickup : Entity
             bool hurt = w.Save.Hp < w.Save.MaxHp;
             if (hurt && r < 0.4) kind = ItemKind.Heart;
             else if (w.Save.HasBow && w.Save.Arrows < 10 && r < 0.65) kind = ItemKind.Arrows;
+            else if (w.Save.HasBombs && w.Save.Bombs < 6 && r < 0.8) kind = ItemKind.Bombs;
             else if (r < 0.9) kind = ItemKind.GemGreen;
             else kind = ItemKind.GemBlue;
         }
@@ -83,8 +87,8 @@ public sealed class Pickup : Entity
                 return;
             }
         }
-        float reach = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
-        float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.HeartContainer ? 1.2f : 0.25f;
+        float reach = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer ? 1.2f : 0.25f;
         if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();
     }
@@ -114,6 +118,10 @@ public sealed class Pickup : Entity
                 s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 5);
                 W.App.Audio.Play("gem");
                 break;
+            case ItemKind.Bombs:
+                s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 4);
+                W.App.Audio.Play("gem");
+                break;
             default:
                 // big items go through the item-get sequence
                 W.App.Play.GiveItem(Kind, true);
@@ -128,10 +136,10 @@ public sealed class Pickup : Entity
         if (Life > 0 && Life < 3 && (int)(Life * 10) % 2 == 0) return;
  float hover = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Key ? 0.45f + MathF.Sin(W.Time * 3) * 0.1f : 0.25f;
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
-        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart ? 1.2f : 1f;
-        float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
+        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 1.2f : Kind == ItemKind.Bombs ? 0.8f : 1f;
+        float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
         r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Matrix.CreateRotationY(W.Time * 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
-        if (Kind == ItemKind.Sunstone && W.Rng.NextDouble() < 0.2)
+        if (Kind is ItemKind.Sunstone or ItemKind.Emberstone && W.Rng.NextDouble() < 0.2)
             W.Burst(new Vector3(Pos.X, hover + 0.3f, Pos.Y), new Color(255, 240, 150), 1, 1.5f, 0.06f, true);
     }
 }
@@ -220,9 +228,38 @@ public sealed class Arrow : Projectile
 /// <summary>Projectiles fired by enemies; the hero's shield can block them.</summary>
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball, IceShard }
+    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball }
     public readonly Kind K;
     private float _spin;
+    public bool Reflectable;   // Pip's sword can bat it back
+    public bool Reflected;     // currently heading back at its caster
+
+    public override bool Hittable => Reflectable && !Reflected;
+
+    public override bool TakeHit(Hit hit)
+    {
+        if (!Reflectable || Reflected || hit.Kind != HitKind.Sword) return false;
+        Reflected = true;
+        var target = Owner != null && !Owner.Dead ? Owner.Pos : Pos - Vel;
+        var dir = target - Pos;
+        if (dir.LengthSquared() < 0.001f) dir = -Vel;
+        Vel = Vector2.Normalize(dir) * Vel.Length() * 1.35f;
+        Life = 3f;
+        W.App.Audio.Play("reflect");
+        W.Burst(new Vector3(Pos.X, Height, Pos.Y), Color.White, 8, 3, 0.08f, true);
+        return true;
+    }
+
+    /// <summary>The caster bats it back towards Pip (a rally).</summary>
+    public void Rally()
+    {
+        Reflected = false;
+        var dir = W.Player.Pos - Pos;
+        if (dir.LengthSquared() < 0.001f) dir = -Vel;
+        Vel = Vector2.Normalize(dir) * MathF.Min(13f, Vel.Length() * 1.1f);
+        Life = 3f;
+        W.App.Audio.Play("reflect");
+    }
 
     public EnemyShot(Entity owner, Vector2 dir, float speed, Kind kind, int damage)
     {
@@ -238,6 +275,14 @@ public sealed class EnemyShot : Projectile
 
     protected override void CheckHits()
     {
+        if (Reflected)
+        {
+            if (Owner is Corvin c && !c.Dead && Vector2.Distance(c.Pos, Pos) < c.Radius + Radius + 0.2f)
+            {
+                if (c.FireballReturned(this)) Dead = true;
+            }
+            return;
+        }
         var p = W.Player;
         if (Vector2.Distance(p.Pos, Pos) < p.Radius + Radius)
         {
@@ -263,6 +308,12 @@ public sealed class EnemyShot : Projectile
     public override void Update(float dt)
     {
         _spin += dt * 10;
+        if (Reflected && Owner != null && !Owner.Dead)
+        {
+            // a returned fireball curves after its caster
+            var want = Vector2.Normalize(Owner.Pos - Pos + new Vector2(0.0001f, 0)) * Vel.Length();
+            Vel = Vector2.Lerp(Vel, want, MathF.Min(1, dt * 5));
+        }
         base.Update(dt);
     }
 
@@ -280,8 +331,15 @@ public sealed class EnemyShot : Projectile
             case Kind.IceShard:
                 r.Draw(Models.IceShard, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.2f);
                 break;
+            case Kind.BigFireball:
+            {
+                float s = 1.6f + MathF.Sin(_spin * 2) * 0.12f;
+                r.Draw(Models.Fireball, Matrix.CreateScale(s) * Matrix.CreateRotationY(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), Reflected ? new Color(200, 230, 255) : null, 0.5f, false);
+                if (W.Rng.NextDouble() < 0.6) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Reflected ? new Color(180, 220, 255) : Pal.Flame, 1, 0.8f, 0.08f, true);
+                break;
+            }
             default:
-                r.Draw(Models.Flame, Matrix.CreateScale(1.4f) * Matrix.CreateRotationX(MathHelper.PiOver2) * Matrix.CreateRotationY(Facing + MathHelper.Pi) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.4f, outline: false);
+                r.Draw(Models.Fireball, Matrix.CreateScale(0.9f) * Matrix.CreateRotationY(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.45f, outline: false);
                 break;
         }
     }

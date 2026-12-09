@@ -62,6 +62,11 @@ public static class Models
         FrostSlime, FrostGoblin, FrostArcher, Owl, SnowPine, SnowTree, SnowBoulder, IceArch, IcePillar, Snowman, Tent,
         CrabBody, CrabRing, CrabLeg, CrabClaw, CrabFlipped;
 
+    // Cinder Peak & Ember Keep
+    public static Mesh Bomb, BombBag, CrackedWall, CrackedBoulder, FireBarHub, Fireball, Vent, FireSlime, Imp, ImpArcher, MagmaBeetle, MagmaBeetleFlipped,
+        FireBatBody, FireBatWing, FireTurret, CorvinBody, CorvinWing, CorvinHead, CorvinStaff, Emberstone, Mole, CharredTree, ObsidianRock, ObsidianArch,
+        ObsidianPillar, Crystal;
+
     public static void Build()
     {
         BuildPip();
@@ -71,6 +76,153 @@ public static class Models
         BuildDungeon();
         BuildPickups();
         BuildFrost();
+        BuildFire();
+    }
+
+    private static void BuildFire()
+    {
+        var b = new MeshBuilder();
+        b.SetColor(new Color(50, 50, 70)).Sphere(V(0, 0.28f, 0), 0.28f, 10, 6);
+        b.SetColor(new Color(110, 110, 140)).Sphere(V(-0.1f, 0.4f, 0.12f), 0.07f, 6, 4);
+        b.SetColor(Pal.RockDark).Cylinder(V(0, 0.52f, 0), 0.09f, 0.09f, 0.08f, 8);
+        b.SetColor(Pal.Leather).Push(Rz(-0.4f) * T(0.03f, 0.58f, 0)).Cylinder(V(0, 0, 0), 0.02f, 0.02f, 0.14f, 5).Pop();
+        Bomb = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.Leather).Sphere(V(0, 0.1f, 0), V(0.22f, 0.18f, 0.2f), 8, 5);
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.22f, 0), 0.1f, 0.1f, 0.05f, 8);
+        b.SetColor(new Color(50, 50, 70)).Sphere(V(0, 0.32f, 0), 0.1f, 6, 4);
+        BombBag = b.Build();
+
+        var crackDark = new Color(40, 24, 26);
+        b = new MeshBuilder();
+        b.SetColor(new Color(120, 80, 78)).Box(V(0, 0.62f, 0), V(2f, 1.24f, 0.9f));
+        b.SetColor(crackDark);
+        b.Box(V(-0.3f, 0.7f, 0.46f), V(0.06f, 0.7f, 0.02f));
+        b.Box(V(-0.12f, 0.95f, 0.46f), V(0.4f, 0.06f, 0.02f));
+        b.Box(V(0.25f, 0.5f, 0.46f), V(0.06f, 0.5f, 0.02f));
+        b.Box(V(0.45f, 0.3f, 0.46f), V(0.4f, 0.06f, 0.02f));
+        b.Box(V(-0.3f, 0.7f, -0.46f), V(0.06f, 0.7f, 0.02f));
+        b.Box(V(0.25f, 0.5f, -0.46f), V(0.06f, 0.5f, 0.02f));
+        CrackedWall = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(90, 80, 90)).Sphere(V(0, 0.45f, 0), V(0.55f, 0.48f, 0.52f), 7, 5);
+        b.SetColor(crackDark);
+        b.Box(V(0, 0.55f, 0.5f), V(0.05f, 0.55f, 0.04f));
+        b.Box(V(0.15f, 0.7f, 0.46f), V(0.35f, 0.05f, 0.04f));
+        b.Box(V(0.5f, 0.5f, 0), V(0.04f, 0.5f, 0.05f));
+        CrackedBoulder = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(70, 60, 70)).Box(V(0, 0.35f, 0), V(0.7f, 0.7f, 0.7f));
+        b.SetColor(Pal.Gold).Box(V(0, 0.55f, 0), V(0.74f, 0.08f, 0.74f));
+        b.SetColor(new Color(255, 140, 50)).Sphere(V(0, 0.75f, 0), 0.12f, 6, 4);
+        FireBarHub = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(255, 150, 40)).Sphere(V(0, 0, 0), 0.22f, 8, 5);
+        b.SetColor(new Color(255, 230, 120)).Sphere(V(0, 0.02f, 0.05f), 0.13f, 6, 4);
+        b.SetColor(new Color(255, 100, 30)).Push(Rx(-0.6f)).Cylinder(V(0, 0.1f, 0), 0.14f, 0, 0.3f, 6).Pop();
+        Fireball = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(50, 40, 44)).Cylinder(V(0, 0, 0), 0.42f, 0.38f, 0.06f, 8);
+        b.SetColor(new Color(20, 12, 14)).Cylinder(V(0, 0.01f, 0), 0.26f, 0.26f, 0.06f, 8);
+        b.SetColor(new Color(255, 120, 40)).Cylinder(V(0, 0.02f, 0), 0.12f, 0.12f, 0.06f, 6);
+        Vent = b.Build();
+
+        FireSlime = Recolor(Slime, new() { [Pal.Slime] = new Color(250, 120, 60), [new Color(170, 240, 150)] = new Color(255, 220, 120) });
+        var impSkin = new Color(70, 50, 60);
+        Imp = Recolor(Goblin, new() { [Pal.Goblin] = impSkin, [Pal.Leaf] = new Color(240, 90, 40), [new Color(130, 90, 60)] = new Color(120, 40, 40), [Color.Yellow] = new Color(255, 160, 40) });
+        ImpArcher = Recolor(Archer, new() { [new Color(150, 110, 200)] = impSkin, [new Color(60, 90, 60)] = new Color(160, 40, 40), [new Color(80, 110, 70)] = new Color(90, 40, 40), [Color.Yellow] = new Color(255, 160, 40) });
+        MagmaBeetle = Recolor(BeetleBody, new() { [Pal.Beetle] = new Color(70, 40, 40), [new Color(110, 140, 220)] = new Color(255, 120, 40), [Pal.Gold] = new Color(255, 160, 60) });
+        MagmaBeetleFlipped = Recolor(BeetleFlipped, new() { [Pal.Beetle] = new Color(70, 40, 40), [new Color(220, 200, 150)] = new Color(250, 150, 90) });
+        FireBatBody = Recolor(BatBody, new() { [new Color(110, 130, 190)] = new Color(120, 50, 50) });
+        FireBatWing = Recolor(BatWing, new() { [new Color(150, 200, 240)] = new Color(255, 130, 50) });
+        FireTurret = Recolor(Turret, new() { [Ice] = new Color(255, 120, 50), [IceDeep] = new Color(220, 70, 40) });
+
+        // Corvin Ashfeather
+        var cloak = new Color(70, 40, 90);
+        var cloakDark = new Color(50, 28, 66);
+        var feather = new Color(40, 36, 50);
+        b = new MeshBuilder();
+        b.SetColor(cloak).Cylinder(V(0, 0, 0), 0.48f, 0.2f, 1.0f, 9);
+        b.SetColor(cloakDark).Cylinder(V(0, 0, 0), 0.5f, 0.46f, 0.12f, 9);
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.55f, 0), 0.32f, 0.3f, 0.06f, 9);
+        b.SetColor(new Color(255, 120, 40)).Sphere(V(0, 0.8f, 0.2f), V(0.08f, 0.08f, 0.04f), 6, 4);
+        b.SetColor(feather).Pyramid(V(0, 0.95f, -0.1f), new Vector2(0.5f, 0.2f), V(0, 1.15f, -0.3f));
+        CorvinBody = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(feather);
+        b.TriDir(V(0, 0, 0), V(0.6f, -0.5f, -0.1f), V(0.15f, -0.65f, 0.05f), Vector3.Forward);
+        b.TriDir(V(0, 0, 0), V(0.6f, -0.5f, -0.1f), V(0.15f, -0.65f, 0.05f), Vector3.Backward);
+        b.TriDir(V(0, 0, 0), V(0.45f, -0.25f, -0.1f), V(0.6f, -0.5f, -0.1f), Vector3.Forward);
+        b.TriDir(V(0, 0, 0), V(0.45f, -0.25f, -0.1f), V(0.6f, -0.5f, -0.1f), Vector3.Backward);
+        CorvinWing = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(feather).Sphere(V(0, 0.18f, 0), V(0.24f, 0.22f, 0.24f), 9, 6);
+        b.SetColor(Pal.Gold).Pyramid(V(0, 0.14f, 0.18f), new Vector2(0.12f, 0.1f), V(0, 0.08f, 0.45f));
+        b.SetColor(new Color(255, 60, 60)).Box(V(-0.1f, 0.24f, 0.2f), V(0.06f, 0.05f, 0.03f));
+        b.SetColor(new Color(255, 60, 60)).Box(V(0.1f, 0.24f, 0.2f), V(0.06f, 0.05f, 0.03f));
+        b.SetColor(cloakDark).Cylinder(V(0, 0.34f, 0), 0.42f, 0.4f, 0.05f, 10);  // hat brim
+        b.SetColor(cloak).Push(Rx(-0.25f) * T(0, 0.36f, -0.02f)).Cylinder(V(0, 0, 0), 0.22f, 0.0f, 0.6f, 8).Pop();
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.38f, 0), 0.23f, 0.22f, 0.05f, 8);
+        CorvinHead = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.WoodDark).Cylinder(V(0, -0.4f, 0), 0.035f, 0.035f, 1.4f, 6);
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.95f, 0), 0.09f, 0.04f, 0.1f, 6);
+        b.SetColor(new Color(255, 110, 40)).Pyramid(V(0, 1.02f, 0), new Vector2(0.12f, 0.12f), V(0, 1.25f, 0));
+        CorvinStaff = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(255, 110, 50));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.38f, 0.38f), V(0, 0.44f, 0));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.38f, 0.38f), V(0, -0.44f, 0));
+        b.SetColor(new Color(255, 230, 120)).Sphere(V(0, 0, 0), 0.17f, 6, 4);
+        b.SetColor(new Color(220, 60, 40)).Push(Ry(MathHelper.PiOver4));
+        b.Pyramid(V(0, 0.05f, 0), new Vector2(0.48f, 0.1f), V(0, 0.25f, 0));
+        b.Pop();
+        Emberstone = b.Build();
+
+        // Dagny the mole miner
+        var moleFur = new Color(110, 90, 100);
+        Mole = Critter(moleFur, new Color(220, 180, 170), new Color(200, 150, 60), hb =>
+        {
+            hb.SetColor(moleFur).Sphere(V(0, 0.16f, 0), V(0.25f, 0.21f, 0.24f), 10, 6);
+            hb.SetColor(new Color(255, 160, 170)).Sphere(V(0, 0.12f, 0.24f), V(0.08f, 0.07f, 0.07f), 6, 4);
+            hb.SetColor(Pal.Black).Box(V(-0.08f, 0.22f, 0.21f), V(0.05f, 0.03f, 0.02f));
+            hb.SetColor(Pal.Black).Box(V(0.08f, 0.22f, 0.21f), V(0.05f, 0.03f, 0.02f));
+            hb.SetColor(Pal.Gold).Sphere(V(0, 0.34f, 0), V(0.26f, 0.12f, 0.26f), 10, 4); // hard hat
+            hb.SetColor(new Color(255, 250, 200)).Box(V(0, 0.36f, 0.25f), V(0.1f, 0.08f, 0.04f));
+        }, 0.9f, eb =>
+        {
+            eb.SetColor(Pal.WoodDark).Push(Rz(0.3f) * T(0.34f, 0.2f, 0.1f)).Cylinder(V(0, 0, 0), 0.025f, 0.025f, 0.8f, 5).Pop();
+            eb.SetColor(Pal.Steel).Box(V(0.55f, 0.95f, 0.1f), V(0.35f, 0.06f, 0.06f));
+        });
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(50, 36, 34)).Cylinder(V(0, 0, 0), 0.15f, 0.08f, 1.5f, 6);
+        b.Push(Rz(0.8f) * T(0.05f, 0.9f, 0)).Cylinder(V(0, 0, 0), 0.06f, 0.02f, 0.6f, 5).Pop();
+        b.Push(Rz(-0.9f) * T(-0.05f, 1.1f, 0.02f)).Cylinder(V(0, 0, 0), 0.05f, 0.02f, 0.5f, 5).Pop();
+        b.Push(Rx(0.8f) * T(0, 0.6f, 0.05f)).Cylinder(V(0, 0, 0), 0.05f, 0.02f, 0.4f, 5).Pop();
+        CharredTree = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(46, 40, 56)).Sphere(V(0, 0.35f, 0), V(0.5f, 0.45f, 0.46f), 6, 4);
+        b.SetColor(new Color(90, 70, 120)).Pyramid(V(0.15f, 0.5f, 0.1f), new Vector2(0.18f, 0.18f), V(0.2f, 0.95f, 0.12f));
+        ObsidianRock = b.Build();
+
+        ObsidianArch = Recolor(Arch, new() { [Pal.Stone] = new Color(60, 50, 64), [Pal.StoneDark] = new Color(40, 32, 44), [Pal.Moss] = new Color(255, 110, 40), [Pal.Gold] = new Color(255, 160, 60) });
+        ObsidianPillar = Recolor(Pillar, new() { [Pal.Stone] = new Color(60, 50, 64), [Pal.StoneDark] = new Color(255, 110, 40) });
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(255, 120, 50)).Cylinder(V(0, 0, 0), 0.16f, 0, 0.7f, 5);
+        b.SetColor(new Color(240, 80, 40)).Push(Rz(0.5f) * T(0.12f, 0, 0)).Cylinder(V(0, 0, 0), 0.1f, 0, 0.45f, 5).Pop();
+        Crystal = b.Build();
     }
 
     /// <summary>Copies a mesh, swapping some of its colours.</summary>

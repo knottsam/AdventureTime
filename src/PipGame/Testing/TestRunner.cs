@@ -203,7 +203,7 @@ public sealed class TestRunner
         bool Free(int x, int y)
         {
             var t = m[x, y];
-            if (World.Map.IsSolid(t) || t == World.Tile.Pit || t == World.Tile.Void) return false;
+            if (World.Map.IsSolid(t) || t == World.Tile.Pit || t == World.Tile.Lava || t == World.Tile.Void) return false;
             var c = new Vector2(x + 0.5f, y + 0.5f);
             foreach (var e in w.Entities)
                 if (e.Solid && !e.Dead && e != w.Player)

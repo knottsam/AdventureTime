@@ -55,7 +55,7 @@ public sealed class PlayScene : IScene
     public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
 
     // ------------------------------------------------------------ lifecycle
-    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false)
+    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false)
     {
         World?.Dispose();
         World = new GameWorld(_app);
@@ -71,6 +71,15 @@ public sealed class PlayScene : IScene
                 "Bramblewick Village, at the edge of Whisperwind Meadow.",
                 "For three nights the ground has rumbled, and the flowers have begun to wilt...",
                 "Pip the fox wakes to find the village in a worried hush.\n\nMaybe Elder Rowan knows what's going on? His house is just to the west.",
+            });
+        }
+        if (chapter3Intro)
+        {
+            Say("", new[]
+            {
+                "A week later, the ground lurches. Plates rattle off every shelf in Bramblewick.",
+                "Far to the west, smoke boils from Cinder Peak, and the old rockfall on the west trail has been shaken loose.",
+                "Wren swears she saw a huge crow in a pointed hat flying towards the volcano...",
             });
         }
         if (chapter2Intro)
@@ -90,6 +99,7 @@ public sealed class PlayScene : IScene
         World.Load(def, pos, facing);
         S.Map = map;
         if (map == "dungeon") S.Set("visited_ruin");
+        if (map == "emberkeep") S.Set("visited_emberkeep");
         _app.Audio.PlayMusic(World.Map.Music);
         Banner(World.Map.DisplayName, map == "dungeon" ? "" : "");
     }
@@ -207,7 +217,18 @@ public sealed class PlayScene : IScene
             case ItemKind.Snowheart:
                 S.Set("got:snowheart");
                 text = new[] { "You claimed the SNOWHEART!", "The bitter cold drains out of the air. Frostpeak's winter will finally loosen its grip." };
-                _chapterEnd = 2;
+                if (!S.Has("chapter2_done")) _chapterEnd = 2;
+                break;
+            case ItemKind.BombBag:
+                S.HasBombs = true;
+                S.Bombs = Math.Max(S.Bombs, 10);
+                S.Equipped = "bombs";
+                text = new[] { "You found Dagny's BOMBS!", "Press K (Y on a gamepad) to set one down, then stand back! Blasts break cracked walls and boulders and hurt almost anything, Pip included.\nPress Q (RB) to switch items." };
+                break;
+            case ItemKind.Emberstone:
+                S.Set("got:emberstone");
+                text = new[] { "You took back the EMBERSTONE!", "The volcano's fury cools to a gentle glow. With the Sunstone, the Snowheart and the Emberstone safe, the seasons will turn as they should." };
+                _chapterEnd = 3;
                 break;
             default:
                 text = new[] { "You got something!" };
@@ -232,6 +253,11 @@ public sealed class PlayScene : IScene
                 {
                     S.Set("chapter1_done");
                     S.Chapter = 2;
+                }
+                else if (chapter == 2)
+                {
+                    S.Set("chapter2_done");
+                    S.Chapter = 3;
                 }
                 else S.Cleared = true;
                 S.Map = "overworld";
@@ -492,6 +518,7 @@ public sealed class PlayScene : IScene
         int cx = 24;
         DrawCounter(sb, ui.GemIcon, S.Gems.ToString("000"), ref cx, cy);
         if (S.HasBow) DrawCounter(sb, ui.ArrowIcon, S.Arrows.ToString("00"), ref cx, cy);
+        if (S.HasBombs) DrawCounter(sb, ui.BombIcon, S.Bombs.ToString("00"), ref cx, cy);
         if (World.Map.IsDungeon)
         {
             DrawCounter(sb, ui.KeyIcon, "x" + S.Keys(World.Map.Name), ref cx, cy);
@@ -505,12 +532,15 @@ public sealed class PlayScene : IScene
         var active = S.ActiveItem;
         if (active != null)
         {
-            var icon = active == "bow" ? ui.BowIcon : ui.HookIcon;
-            DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, pad ? "Y" : "K", active != "bow" || S.Arrows > 0);
-            if (S.HasBow && S.HasHookshot)
+            Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : ui.BombIcon;
+            var icon = IconOf(active);
+            bool usable = active switch { "bow" => S.Arrows > 0, "bombs" => S.Bombs > 0, _ => true };
+            DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, pad ? "Y" : "K", usable);
+            var owned = S.OwnedItems;
+            if (owned.Count > 1)
             {
-                // the other item sits under the slot, with the swap key beside it
-                var other = active == "bow" ? ui.HookIcon : ui.BowIcon;
+                // the next item in the swap order sits under the slot, with the swap key beside it
+                var other = IconOf(owned[(owned.IndexOf(active) + 1) % owned.Count]);
                 var or = new Rectangle(sx + slot - 40, 18 + slot + 8, 40, 40);
                 ui.DrawPanel(sb, or, new Color(255, 246, 224, 170));
                 sb.Draw(other, new Rectangle(or.X + 8, or.Y + 6, 24, 24 * other.Height / other.Width), Color.White * 0.8f);
@@ -535,17 +565,18 @@ public sealed class PlayScene : IScene
         // boss health
         var golem = World.All<Golem>().FirstOrDefault(g => g.Awake && World.InCurrentRoom(g.Pos) && g.State != Golem.S.Dying);
         var crab = World.All<Crab>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Crab.S.Dying);
-        if (golem != null || crab != null)
+        var corvin = World.All<Corvin>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Corvin.S.Dying);
+        if (golem != null || crab != null || corvin != null)
         {
-            string bossName = golem != null ? "GRAVELMAW" : "SHIVERCLAW";
-            float frac = golem?.HpFraction ?? crab.HpFraction;
-            bool p2 = golem?.Phase2 ?? crab.Phase2;
+            string bossName = golem != null ? "GRAVELMAW" : crab != null ? "SHIVERCLAW" : "CORVIN ASHFEATHER";
+            float frac = golem?.HpFraction ?? crab?.HpFraction ?? corvin.HpFraction;
+            bool p2 = golem?.Phase2 ?? crab?.Phase2 ?? corvin.Phase2;
             int w = 520, h = 22;
             var r = new Rectangle(size.X / 2 - w / 2, size.Y - 54, w, h);
             ui.TextCentered(sb, bossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
             ui.Rect(sb, new Rectangle(r.X - 4, r.Y - 4, r.Width + 8, r.Height + 8), new Color(30, 20, 30));
             ui.Rect(sb, r, new Color(80, 40, 50));
-            var barCol = crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
+            var barCol = corvin != null ? (p2 ? new Color(255, 150, 60) : new Color(170, 80, 220)) : crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), barCol);
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), 5), Color.White * 0.35f);
         }
@@ -660,27 +691,29 @@ public sealed class PlayScene : IScene
         var ink = new Color(60, 40, 50);
         ui.Font.DrawCentered(sb, "PIP'S PACK", new Vector2(r.X + 280, r.Y + 46), new Color(240, 128, 46), 4);
 
-        int y = r.Y + 86;
+        int y = r.Y + 80;
         void Row(Texture2D icon, string name, string detail, bool have)
         {
             var c = have ? Color.White : Color.Black * 0.25f;
             sb.Draw(icon, new Rectangle(r.X + 44, y + 2, 38, 38 * icon.Height / icon.Width), c);
             ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 2), have ? ink : ink * 0.4f, 3, false);
-            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 30), new Color(130, 100, 110), 2, false);
-            y += 56;
+            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(130, 100, 110), 2, false);
+            y += 49;
         }
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
-        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple");
+        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep");
         Row(ui.SwordIcon, "Rowan's Sword", "Slash with J / SPACE (X)", S.HasSword);
         Row(ui.ShieldIcon, "Wooden Shield", "Hold I / CTRL (trigger)", S.HasShield);
         Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
         Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
+        Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
         Row(ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
         Row(ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
         Row(ui.SunIcon, "Sunstone", "The meadow's light", S.Has("got:sunstone"));
         Row(ui.SnowIcon, "Snowheart", "The mountain's frozen heart", S.Has("got:snowheart"));
-        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 40, r.Bottom - 50), ink, 3, false);
+        Row(ui.EmberIcon, "Emberstone", "The volcano's fire", S.Has("got:emberstone"));
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 50), ink, 3, false);
 
         // right column: quest + controls
         int rx = r.X + 590;
@@ -706,6 +739,16 @@ public sealed class PlayScene : IScene
     {
         if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
         if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
+        if (S.Has("got:emberstone")) return "All three stones are safe. The seasons turn as they should.";
+        if (S.Has("chapter2_done"))
+        {
+            if (!S.Has("visited_emberkeep") && World.Map.Name != "cinder") return "Take the west trail past the meadow's pond to Cinder Peak.";
+            if (!S.Has("visited_emberkeep")) return "Climb Cinder Peak to Ember Keep at the summit.";
+            if (!S.HasBombs) return "Explore Ember Keep. Dagny's bombs are hidden somewhere inside.";
+            if (!S.HasBigKey("emberkeep")) return "Blast cracked walls with bombs. Find the keep's Big Key.";
+            if (!S.Has("corvin_defeated")) return "Face Corvin Ashfeather. Bat his fireballs back with your sword. Break his fire shield with a bomb.";
+            return "Take back the Emberstone!";
+        }
         if (S.Has("got:snowheart")) return "Spring has returned to Frostpeak and Whisperwind Meadow alike.";
         if (S.Has("chapter1_done"))
         {

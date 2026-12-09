@@ -6,6 +6,8 @@ The ground under Bramblewick Village has been rumbling for three nights, and the
 
 In **chapter two**, a bitter frost creeps down from Frostpeak. The Sunstone melts the ice sealing the east trail, and Pip climbs to the Glacier Temple to face Shiverclaw and claim the Snowheart.
 
+In the **final chapter**, an earthquake opens the west trail to Cinder Peak, where the crow sorcerer **Corvin Ashfeather**, the one who woke the guardians in the first place, waits in Ember Keep for the last of the three stones.
+
 ![Title screen](docs/title.png)
 
 | Whisperwind Meadow | The Sunken Ruin | Gravelmaw |
@@ -15,6 +17,10 @@ In **chapter two**, a bitter frost creeps down from Frostpeak. The Sunstone melt
 | Frostpeak Pass | The Glacier Temple | Shiverclaw |
 |---|---|---|
 | ![Frostpeak](docs/frostpeak.png) | ![Temple](docs/temple.png) | ![Shiverclaw](docs/shiverclaw.png) |
+
+| Cinder Peak | Ember Keep | Corvin Ashfeather |
+|---|---|---|
+| ![Cinder Peak](docs/cinder.png) | ![Ember Keep](docs/emberkeep.png) | ![Corvin](docs/corvin.png) |
 
 Every 3D model, the cel-shading, the pixel font, the HUD icons, the music and the sound effects are generated in code at start-up. There are no asset files and no content pipeline step.
 
@@ -43,7 +49,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 |---|---|---|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Sword | J or Space | X |
-| Use item (bow / hookshot) | K | Y |
+| Use item (bow / hookshot / bombs) | K | Y |
 | Swap item | Q | RB |
 | Roll (invulnerable) | L or Left Shift | B |
 | Raise shield (hold) | I or Left Ctrl | LT / RT / LB |
@@ -78,9 +84,21 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 - **Shiverclaw**: a giant frost crab. Its crystal shell turns swords and arrows. When it rears up, hookshot the iron ring under its shell to flip it, then strike its belly. At half health it scuttles faster, sprays more shards and shakes icicles from the ceiling.
 - Press **Q / RB** to swap between the bow and the hookshot. Each dungeon keeps its own small keys and Big Key.
 
+### Chapter three: Cinder Peak (the final chapter)
+
+- **The west trail**: past the meadow's pond. A rockfall blocks it until the chapter-three earthquake shakes it loose.
+- **Cinder Peak**: a volcano slope of ash and lava rivers, with fire vents, fire slimes, imps, fire bats and a magma beetle. Dagny the mole miner camps near the trail. Optional extras: a lava island reached with the hookshot, and a boulder you can bomb open to find a hidden cave.
+- **Ember Keep**: the third 10-room dungeon. It has:
+  - lava that burns (fall in and it costs two hearts)
+  - rotating fire bars, flame vents and fire turrets
+  - the **Bombs**: blast cracked walls and boulders, destroy turrets and magma beetles. Bombs set each other off, and they hurt Pip too.
+  - puzzles that need every item: hookshot across a lava lake, shoot an eye with the bow to raise a bridge, bomb through cracked walls, push a block past a fire bar for the **Big Key**, plus a **Heart Container**
+- **Corvin Ashfeather**: the final boss. He floats out of reach and hurls great fireballs: swing your sword to hit them back, and when one strikes him he drops to the floor for you to attack. At half health he wraps himself in orbiting flames and calls fire bats. Plant a bomb under him while he's chanting to break the shield. Arrows interrupt his spells, and the hookshot can drag him down when he isn't shielded. He hits back sometimes, so be ready to return the fireball twice.
+- Mira now sells bombs too (5 for 20 gems). Bombs and arrows drop from pots and enemies when you're running low.
+
 ### Menus and saving
 
-- Title screen, pause menu (save, music volume, quit), inventory and controls screen, game over and continue, a chapter-one ending that leads into chapter two, and a final ending.
+- Title screen, pause menu (save, music volume, quit), inventory and controls screen, game over and continue, chapter endings that lead into the next chapter, and a final ending.
 - One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows.
 
 ### Tips
@@ -90,6 +108,7 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 - If a push block gets stuck, leave the room and come back: unsolved blocks reset.
 - On ice, let go early: Pip keeps sliding. Blocks pushed onto ice glide until they hit something.
 - The hookshot only grabs wooden posts with iron rings (and Shiverclaw's ring). Aim straight at them.
+- Set a bomb down and walk away: the blast reaches about two tiles. Press E on a cracked wall to check it's breakable.
 
 ## How it's built
 
@@ -115,9 +134,10 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `tour` and `tour2` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play` and `play2`.
+Scripts: `smoke` (title and start), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
-- `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and reaches the final ending.
+- `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.
+- `play3` runs the final chapter: it crosses Cinder Peak, gets the bombs, blasts the cracked walls, hooks across the lava lake, raises the lava bridge with the bow, beats Corvin by returning his fireballs and bombing his shield, and reaches the final ending.
 
 The process exits with code 1 if any check fails.
