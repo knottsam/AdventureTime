@@ -22,6 +22,7 @@ public static class TestScripts
         "checkpoint" => Checkpoint(),
         "dialogue" => Dialogue(),
         "gale" => GaleTour(),
+        "play4" => Playthrough4(),
         _ => Smoke(),
     };
 
@@ -195,6 +196,27 @@ public static class TestScripts
                 return false;
             }
             a.Input.ScriptButtons[(int)Btn.Item] = false;
+            if (target is Goblin gb && gb.Shielded)
+            {
+                if (a.Save.HasFan)
+                {
+                    if (dist < 5f && p.State == Player.St.Normal)
+                    {
+                        a.Save.Equipped = "fan";
+                        a.Input.ScriptMove = Vector2.Zero;
+                        p.Facing = Entity.AngleOf(to);
+                        a.Input.ScriptButtons[(int)Btn.Item] = f % 30 == 0;
+                        return false;
+                    }
+                }
+                else
+                {
+                    // flank the kite shield
+                    goal = target.Pos - target.FacingDir * 1.1f;
+                    inPosition = Vector2.Distance(p.Pos, goal) < 0.6f;
+                    if (!inPosition && dist < 1.6f && f % 120 > 90) inPosition = true;
+                }
+            }
             if (target is Beetle bz && bz.IsDizzy) { }
             else if (target is Beetle)
             {
@@ -217,7 +239,7 @@ public static class TestScripts
                 if (f % 90 > 75) d = new Vector2(-d.Y, d.X);
                 var mv = d.LengthSquared() > 0.0001f ? Vector2.Normalize(d) : Vector2.Zero;
                 // never chase a flyer into a chasm
-                if (w.TileAt(p.Pos + mv * 0.7f) is Tile.Pit or Tile.Lava || w.TileAt(p.Pos + mv * 0.4f) is Tile.Pit or Tile.Lava) mv = Vector2.Zero;
+                if (Map.IsHole(w.TileAt(p.Pos + mv * 0.7f)) || Map.IsHole(w.TileAt(p.Pos + mv * 0.4f))) mv = Vector2.Zero;
                 a.Input.ScriptMove = mv;
                 if (dist < 1.6f) { p.Facing = Entity.AngleOf(to); a.Input.ScriptButtons[(int)Btn.Sword] = f % 18 < 2; }
             }
@@ -1521,6 +1543,129 @@ public static class TestScripts
             Move(new Vector2(0, 1), 60),
             Until(a => W(a).Map.Name == "overworld", 200, "back down to the meadow"),
             Wait(40), Shot("g_back_down"),
+        };
+    }
+
+    private static List<Step> Playthrough4()
+    {
+        int gems = 0, maxHp = 0;
+        return new List<Step>
+        {
+            Wait(45),
+            Chapter4Start("galeisles", Gale.SpireExitPos, North),
+            KeepHeroAlive(true),
+            Do(a => a.Save.Set("visited_isles")),
+            Note("== Into the Windmill Spire"),
+            WalkTo(new Vector2(24.5f, 5.3f), 300, 0.2f),
+            Until(a => W(a).Map.Name == "windspire", 120, "entered the Windmill Spire"),
+            Wait(40),
+            Shot("s_entrance"),
+            Fight(),
+
+            Note("== Windy bridge: small key A"),
+            PathTo(G(1, 3, 1f, 6f), 600, 0.3f),
+            PathTo(G(0, 3, 13.5f, 5.3f), 600, 0.2f),
+            Wait(20), Shot("s_windy_bridge"),
+            WalkTo(G(0, 3, 3.6f, 5.3f), 600, 0.25f),
+            Check(a => W(a).CurrentRoom == new Point(0, 3), "crossed the windy bridge"),
+            OpenChest(G(0, 3, 3.6f, 5.5f), West),
+            Check(a => a.Save.Keys("windspire") == 1, "small key A"),
+            WalkTo(G(0, 3, 13.5f, 5.3f), 600, 0.25f),
+
+            Note("== The sky folk's hall: the Gale Fan"),
+            PathTo(G(0, 3, 14.5f, 6f), 300, 0.3f),
+            PathTo(G(1, 3, 14.5f, 6f), 900, 0.3f),
+            PathTo(G(2, 3, 2.5f, 6f), 600, 0.3f),
+            Wait(20),
+            Fight(3600),
+            Wait(30),
+            OpenChest(G(2, 3, 8f, 6.6f), North),
+            Check(a => a.Save.HasFan && a.Save.ActiveItem == "fan", "got the Gale Fan"),
+            Shot("s_fan"),
+
+            Note("== Hub: gust the gate pinwheel"),
+            PathTo(G(2, 3, 1f, 6f), 600, 0.3f),
+            PathTo(G(1, 3, 8f, 3f), 600, 0.3f),
+            PathTo(G(1, 2, 8f, 9.6f), 600, 0.15f),
+            Fight(),
+            PathTo(G(1, 2, 8f, 9.6f), 600, 0.1f),
+            Equip("fan"),
+            Gust(North), Wait(30),
+            Check(a => a.Save.Has("pinwheel:w_hub"), "hub pinwheel spinning"),
+            Shot("s_hub"),
+
+            Note("== Locked door A -> the timed bridge"),
+            PathTo(G(1, 2, 1.6f, 6f), 600, 0.1f),
+            Face(West), Press(Btn.Interact), Wait(30),
+            Check(a => a.Save.Has("door:w_lockA"), "locked door A opened"),
+            PathTo(G(1, 2, 0.3f, 5.5f), 300, 0.3f),
+            PathTo(G(0, 2, 13.5f, 5.2f), 300, 0.1f),
+            Gust(North), Wait(10),
+            Check(a => W(a).TileAt(G(0, 2, 8.5f, 5.5f)) == Tile.Bridge, "pinwheel lowers the bridge"),
+            Shot("s_timed_bridge"),
+            WalkTo(G(0, 2, 2.5f, 5.5f), 400, 0.2f),
+            OpenChest(G(0, 2, 1.5f, 4.6f), North),
+            Check(a => a.Save.Keys("windspire") == 1, "small key B"),
+            Until(a => W(a).TileAt(G(0, 2, 8.5f, 5.5f)) == Tile.Sky, 600, "the bridge winds back up"),
+            PathTo(G(0, 2, 2.5f, 7.0f), 300, 0.1f),
+            Gust(South), Wait(10),
+            Check(a => W(a).TileAt(G(0, 2, 8.5f, 5.5f)) == Tile.Bridge, "west pinwheel lowers it again"),
+            WalkTo(G(0, 2, 13.5f, 5.5f), 400, 0.2f),
+
+            Note("== East room: blow the block across"),
+            PathTo(G(0, 2, 14.5f, 5.5f), 300, 0.3f),
+            PathTo(G(1, 2, 14.5f, 6f), 900, 0.3f),
+            PathTo(G(2, 2, 2.5f, 6f), 600, 0.3f),
+            Fight(),
+            PathTo(G(2, 2, 4.4f, 5.5f), 600, 0.08f),
+            Gust(East), Wait(40),
+            Gust(East), Wait(40),
+            Check(a => a.Save.Has("switch:w_sw"), "block blown onto the switch"),
+            Shot("s_block_switch"),
+            Do(a => gems = a.Save.Gems),
+            PathTo(G(2, 2, 12.4f, 8.5f), 600, 0.12f),
+            OpenChest(G(2, 2, 12.4f, 8.5f), East),
+            Check(a => a.Save.Gems > gems, "gem hoard across the chasm"),
+
+            Note("== Antechamber"),
+            PathTo(G(2, 2, 1f, 6f), 900, 0.3f),
+            PathTo(G(1, 2, 8f, 1f), 900, 0.3f),
+            PathTo(G(1, 1, 8f, 9f), 600, 0.3f),
+            Fight(),
+            Shot("s_antechamber"),
+
+            Note("== Leaf store: heart container"),
+            PathTo(G(1, 1, 1f, 6f), 600, 0.3f),
+            PathTo(G(0, 1, 13.5f, 6f), 300, 0.3f),
+            Fight(),
+            PathTo(G(0, 1, 11.5f, 6.6f), 600, 0.08f),
+            Gust(South), Wait(10),
+            WalkTo(G(0, 1, 11.5f, 8.5f), 200, 0.15f),
+            Check(a => a.Save.Has("switch:w_leafsw"), "switch under the leaves"),
+            Do(a => maxHp = a.Save.MaxHp),
+            OpenChest(G(0, 1, 3.5f, 3.6f), North),
+            Check(a => a.Save.MaxHp == maxHp + 2, "heart container"),
+
+            Note("== Locked door B -> twin pinwheels"),
+            PathTo(G(0, 1, 14.5f, 6f), 600, 0.3f),
+            PathTo(G(1, 1, 14.4f, 6f), 600, 0.1f),
+            Face(East), Press(Btn.Interact), Wait(30),
+            Check(a => a.Save.Has("door:w_lockB"), "locked door B opened"),
+            PathTo(G(2, 1, 1.5f, 6f), 300, 0.3f),
+            Fight(),
+            PathTo(G(2, 1, 7.5f, 2.5f), 600, 0.08f),
+            Gust(West), Gust(East), Wait(20),
+            Check(a => a.Save.Has("reveal:w_bigkey"), "both sails turning together"),
+            OpenChest(G(2, 1, 8f, 9.6f), North),
+            Check(a => a.Save.HasBigKey("windspire"), "got the big key"),
+
+            Note("== Boss door"),
+            PathTo(G(2, 1, 1f, 6f), 600, 0.3f),
+            PathTo(G(1, 1, 8f, 1.6f), 900, 0.1f),
+            Face(North), Press(Btn.Interact), Wait(30),
+            Check(a => a.Save.Has("door:w_boss"), "boss door opened"),
+            PathTo(G(1, 0, 8f, 9f), 600, 0.3f),
+            Wait(30), Shot("s_loft"),
         };
     }
 

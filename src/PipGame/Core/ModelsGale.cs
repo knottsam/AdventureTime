@@ -6,7 +6,7 @@ public static partial class Models
 {
     // The Gale Isles & the Windmill Spire
     public static Mesh SkySlime, SkyGoblin, SkyArcher, HawkBody, HawkWing, KiteShield, GustSwirl, PinwheelPost, PinwheelSails,
-        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare;
+        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare, WindVent, Gear;
 
     public static readonly Color SkyBlue = new(150, 200, 250);
     public static readonly Color Canvas = new(250, 244, 226);
@@ -135,6 +135,26 @@ public static partial class Models
         var orange = new Color(232, 140, 50);
         var orangeLight = new Color(248, 180, 70);
         AutumnTree = Recolor(Tree, new() { [Pal.Leaf] = orange, [Pal.LeafLight] = orangeLight, [Pal.Red] = new Color(200, 80, 50) });
+
+        // Wind vent: a stone bellows housing with a round mouth facing +Z (its sails are drawn separately)
+        b = new MeshBuilder();
+        b.SetColor(new Color(150, 168, 190)).Box(V(0, 0.5f, 0), V(0.96f, 1.0f, 0.9f));
+        b.SetColor(new Color(240, 236, 226)).Box(V(0, 1.04f, 0), V(1.02f, 0.1f, 0.96f));
+        b.SetColor(Pal.WoodDark).Push(Matrix.CreateRotationX(MathHelper.PiOver2) * T(0, 0.55f, 0.44f)).Cylinder(V(0, 0, 0), 0.42f, 0.42f, 0.06f, 10).Pop();
+        b.SetColor(new Color(40, 50, 70)).Push(Matrix.CreateRotationX(MathHelper.PiOver2) * T(0, 0.55f, 0.47f)).Cylinder(V(0, 0, 0), 0.34f, 0.34f, 0.02f, 10).Pop();
+        WindVent = b.Build();
+
+        // Gear: a big wooden cog lying flat, for dungeon decoration
+        b = new MeshBuilder();
+        b.SetColor(Pal.Wood).Cylinder(V(0, 0, 0), 0.8f, 0.8f, 0.16f, 12);
+        b.SetColor(Pal.WoodDark).Cylinder(V(0, 0.16f, 0), 0.22f, 0.22f, 0.06f, 8);
+        for (int i = 0; i < 10; i++)
+        {
+            b.Push(Ry(i * MathHelper.TwoPi / 10));
+            b.SetColor(Pal.Wood).Box(V(0, 0.08f, 0.9f), V(0.2f, 0.16f, 0.24f));
+            b.Pop();
+        }
+        Gear = b.Build();
         AutumnTreeRed = Recolor(Tree, new() { [Pal.Leaf] = new Color(200, 70, 60), [Pal.LeafLight] = new Color(236, 110, 70), [Pal.Red] = Pal.Gold });
 
         // Bryn: a hare kite-flyer with a scarf and goggles

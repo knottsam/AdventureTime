@@ -20,6 +20,7 @@ public static class Maps
         "cinder" => Cinder.Build(),
         "emberkeep" => Cinder.Keep(),
         "galeisles" => Gale.Build(),
+        "windspire" => Gale.Spire(),
         _ => Overworld(),
     };
 
@@ -31,6 +32,7 @@ public static class Maps
         "cinder" => Cinder.EntryPos,
         "emberkeep" => Cinder.KeepEntryPos,
         "galeisles" => Gale.EntryPos,
+        "windspire" => Gale.SpireEntryPos,
         _ => NewGameStart,
     };
 
@@ -53,6 +55,7 @@ public static class Maps
         "dungeon" => "d_boss",
         "icetemple" => "i_boss",
         "emberkeep" => "e_boss",
+        "windspire" => "w_boss",
         _ => null,
     };
 

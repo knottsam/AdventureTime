@@ -52,6 +52,7 @@ public abstract class Enemy : Entity
 
     /// <summary>How hard a gust from the Gale Fan shoves this foe (0 = not at all).</summary>
     protected virtual float GustPush => MaxHp >= 8 ? 0f : 12f; // guardians are too big to budge
+    public bool GustPushable => GustPush > 0;
 
     /// <summary>The Gale Fan's gust: shoves and dazes light foes. Override for special reactions.</summary>
     protected virtual bool OnGust(Hit hit)

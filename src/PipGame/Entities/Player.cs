@@ -33,6 +33,7 @@ public sealed class Player : Entity
     public Hookshot Hook;           // the hookshot head while it's out
     private Vector2 _pullTarget;
     public float Chill;             // frostbitten: walks slowly while > 0
+    public Vector2 Drift;           // wind pushing Pip along this frame (set by wind vents, cleared after use)
 
     public const float WalkSpeed = 4.7f;
     public const float RollSpeed = 9.5f;
@@ -102,6 +103,11 @@ public sealed class Player : Entity
                 break;
         }
 
+        if (Drift != Vector2.Zero)
+        {
+            if (State is St.Normal or St.Swing or St.Roll or St.Fan or St.Bow or St.Hurt) W.Move(this, Drift * (Blocking ? 0.35f : 1f) * dt);
+            Drift = Vector2.Zero;
+        }
         if (State != St.Normal) { _charging = false; Charge = 0; }
         if (State is St.Normal or St.Swing && !Map.IsHole(W.TileAt(Pos))) _lastSafe = Pos;
         CheckPit();

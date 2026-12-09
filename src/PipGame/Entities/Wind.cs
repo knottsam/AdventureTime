@@ -342,3 +342,74 @@ public sealed class WindmillSails : Entity
     public override void Draw(Renderer3D r) =>
         r.Draw(Models.PinwheelSails, Matrix.CreateScale(Scale) * Matrix.CreateRotationZ(_angle) * Matrix.CreateTranslation(0, Height, 0.9f) * Root());
 }
+
+/// <summary>
+/// A stone bellows set in the floor or wall. On a cycle it blows hard down a lane in front of it,
+/// pushing Pip (and light foes) along. Its sails spin up just before each blast. Holding up the
+/// shield braces Pip against the wind.
+/// </summary>
+public sealed class WindVent : Entity
+{
+    public float Length = 6f;
+    public float Strength = 4.2f;
+    public float OnTime = 2.2f, OffTime = 1.6f;
+    public bool Always;
+    private float _t, _angle, _spin;
+    private const float Warn = 0.6f;
+
+    public WindVent(Vector2 pos, float facing, float phase = 0)
+    {
+        Pos = pos;
+        Facing = facing;
+        Solid = true;
+        Radius = 0.45f;
+        Half = new Vector2(0.5f, 0.5f);
+        _t = phase;
+    }
+
+    public bool Blowing => Always || _t % (OnTime + OffTime) < OnTime;
+    private bool Warning => !Always && _t % (OnTime + OffTime) > OnTime + OffTime - Warn;
+
+    private bool InLane(Vector2 p)
+    {
+        var d = FacingDir;
+        var rel = p - Pos;
+        float along = Vector2.Dot(rel, d);
+        float side = MathF.Abs(rel.X * d.Y - rel.Y * d.X);
+        return along > 0.3f && along < Length + 0.5f && side < 0.75f;
+    }
+
+    public override void Update(float dt)
+    {
+        _t += dt;
+        float target = Blowing ? 22f : Warning ? 9f : 1.2f;
+        _spin += (target - _spin) * MathF.Min(1, dt * 5);
+        _angle += _spin * dt;
+        if (!Blowing || !W.IsActive(this)) return;
+        var dir = FacingDir;
+        if (InLane(W.Player.Pos)) W.Player.Drift += dir * Strength;
+        foreach (var e in W.All<Enemy>())
+            if (InLane(e.Pos) && e.GustPushable) W.Move(e, dir * Strength * 0.8f * dt);
+        if (W.Rng.NextDouble() < 0.7)
+        {
+            var side = new Vector2(-dir.Y, dir.X) * ((float)W.Rng.NextDouble() - 0.5f) * 1.2f;
+            var start = Pos + dir * (0.6f + (float)W.Rng.NextDouble() * 1.5f) + side;
+            W.Particles.Add(new Particle
+            {
+                Pos = new Vector3(start.X, 0.2f + (float)W.Rng.NextDouble() * 0.8f, start.Y),
+                Vel = new Vector3(dir.X, 0, dir.Y) * 9f,
+                Color = new Color(240, 248, 255),
+                Size = 0.07f,
+                Life = Length / 9f,
+                MaxLife = Length / 9f,
+            });
+        }
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.Draw(Models.WindVent, Root());
+        r.Draw(Models.PinwheelSails, Matrix.CreateScale(0.8f) * Matrix.CreateRotationZ(_angle) * Matrix.CreateTranslation(0, 0.55f, 0.54f) * Root(),
+            flash: Warning ? 0.4f : 0);
+    }
+}

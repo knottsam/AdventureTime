@@ -146,7 +146,7 @@ public static partial class Gale
         m.Fill(21, 2, 27, 5, Tile.Solid);
         m[SpireDoor.X, SpireDoor.Y] = Tile.Path;
         m.AddProp(Models.WindmillTower, Matrix.CreateTranslation(24.5f, 0, 3.6f));
-        // M2: m.Warps.Add(new Warp { Area = new Rectangle(SpireDoor.X, SpireDoor.Y, 1, 1), TargetMap = "windspire", TargetPos = SpireEntryPos, TargetFacing = MathHelper.Pi });
+        m.Warps.Add(new Warp { Area = new Rectangle(SpireDoor.X, SpireDoor.Y, 1, 1), TargetMap = "windspire", TargetPos = SpireEntryPos, TargetFacing = MathHelper.Pi });
         E.Add(new WindmillSails(new Vector2(24.5f, 3.6f)) { Fast = w => w.Save.Has("got:galestone") });
         E.Add(new Goblin(C(20, 8)) { Sky = true });
         E.Add(new Goblin(C(29, 9)) { Sky = true });
