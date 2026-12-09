@@ -444,6 +444,7 @@ public sealed class PlayScene : IScene
         {
             _overlay = Overlay.Pause;
             _menuSel = 0;
+            _confirmReturn = false;
             _app.Audio.Play("pause");
         }
         else if (In.Pressed(Btn.Inventory))
@@ -496,12 +497,15 @@ public sealed class PlayScene : IScene
         }
     }
 
-    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Quit to title" };
+    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Return to entrance", "Quit to title" };
+    private bool _confirmReturn; // "Return to entrance" was pressed once: a second press goes
 
     private void UpdatePause()
     {
+        int before = _menuSel;
         if (In.Pressed(Btn.Up)) { _menuSel = (_menuSel + PauseItems.Length - 1) % PauseItems.Length; _app.Audio.Play("menu"); }
         if (In.Pressed(Btn.Down)) { _menuSel = (_menuSel + 1) % PauseItems.Length; _app.Audio.Play("menu"); }
+        if (_menuSel != before) _confirmReturn = false;
         if (In.Pressed(Btn.Back) || In.Pressed(Btn.Pause))
         {
             _overlay = Overlay.None;
@@ -555,10 +559,27 @@ public sealed class PlayScene : IScene
                 _app.Audio.Play("save");
                 break;
             case 5:
+                if (!_confirmReturn) { _confirmReturn = true; break; }
+                _confirmReturn = false;
+                _overlay = Overlay.None;
+                ReturnToEntrance();
+                break;
+            case 6:
                 _overlay = Overlay.None;
                 StartFade(() => _app.ShowTitle());
                 break;
         }
+    }
+
+    /// <summary>
+    /// The way out of any spot Pip can't leave: reloads the current area at its entrance (the
+    /// dungeon's front door, or where Pip arrives outdoors). Progress, items and health are kept;
+    /// the area's enemies come back, as they do whenever Pip re-enters.
+    /// </summary>
+    public void ReturnToEntrance()
+    {
+        var map = World.Map.Name;
+        StartFade(() => LoadMap(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))); // the area banner says where Pip is
     }
 
     public void SaveGame()
@@ -816,7 +837,7 @@ public sealed class PlayScene : IScene
     {
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.55f);
-        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 250, 500, 500);
+        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 280, 500, 560);
         ui.DrawPanel(sb, r);
         ui.Font.DrawCentered(sb, "PAUSED", new Vector2(size.X / 2f, r.Y + 50), new Color(240, 128, 46), 5);
         string Bars(float v) => v <= 0 ? "OFF" : new string('#', Math.Max(1, (int)MathF.Round(v / 0.2f)));
@@ -826,6 +847,7 @@ public sealed class PlayScene : IScene
             if (i == 2) label += ": " + Bars(_app.Audio.MusicVolume);
             if (i == 3) label += ": " + Bars(_app.Audio.SfxVolume);
             if (i == 4) label += ": " + (_app.Settings.Rumble ? "ON" : "OFF");
+            if (i == 5 && _confirmReturn) label = "Sure? Press again";
             var c = i == _menuSel ? new Color(240, 128, 46) : new Color(60, 40, 50);
             var pos = new Vector2(r.X + 80, r.Y + 110 + i * 56);
             if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);

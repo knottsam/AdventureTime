@@ -25,6 +25,7 @@ public static class TestScripts
         "play4" => Playthrough4(),
         "quests4" => Quests4(),
         "spawns" => Spawns(),
+        "traps" => Traps(),
         _ => Smoke(),
     };
 
@@ -645,6 +646,18 @@ public static class TestScripts
             Press(Btn.Confirm),
             Until(a => !a.Play.HasOverlay && a.Play.World.Player.State == Player.St.Normal && a.Save.Hp == 6, 200, "respawned"),
             Wait(30),
+            // return to entrance: one press only asks, the second goes
+            Teleport(30.5f, 20.5f, North), Wait(20),
+            Press(Btn.Pause), Wait(6),
+            Press(Btn.Up), Wait(4), Press(Btn.Up), Wait(4),
+            Press(Btn.Confirm), Wait(10),
+            Shot("m_return_confirm"),
+            Check(a => a.Play.HasOverlay && Vector2.Distance(P(a).Pos, new Vector2(30.5f, 20.5f)) < 0.5f, "one press only asks to confirm"),
+            Press(Btn.Confirm),
+            Until(a => !a.Play.HasOverlay && Vector2.Distance(P(a).Pos, Maps.DefaultSpawn("overworld")) < 1f, 200, "back at the entrance"),
+            Wait(30),
+            Check(a => a.Save.HasBow && a.Save.Hp == 6, "items and health kept"),
+            Shot("m_returned"),
             // quit to title and continue
             Press(Btn.Pause), Wait(6),
             Press(Btn.Up), Wait(4),
@@ -1932,6 +1945,37 @@ public static class TestScripts
             Move(new Vector2(0, 1), 12),
             Check(a => Vector2.Distance(P(a).Pos, start) > 0.4f, "Pip walks off something solid it was stuck on"),
         });
+        return s;
+    }
+
+    /// <summary>
+    /// No map has a pocket Pip can get into but not out of (see <see cref="TrapSearch"/>), with
+    /// every puzzle untouched and again with every puzzle solved (bridges raised, switches held).
+    /// </summary>
+    private static List<Step> Traps()
+    {
+        var solved = new[] { "eye:d_eyeBridge", "eye:e_eye", "leaves:fp_drift", "pinwheel:gi_islet", "pinwheel:w_hub", "reveal:d_bow", "reveal:e_bombs",
+            "reveal:i_hookshot", "reveal:w_fan", "switch:d_swA", "switch:d_swB", "switch:e_sw", "switch:i_swA", "switch:i_swB", "switch:w_sw", "stormwing_defeated", "got:galestone" };
+        var s = new List<Step> { Wait(30) };
+        foreach (bool done in new[] { false, true })
+        {
+            s.Add(Chapter4Start("overworld", Maps.NewGameStart, North, fan: true));
+            if (done) s.Add(Do(a => { foreach (var f in solved) a.Save.Set(f); }));
+            s.Add(Wait(20));
+            foreach (var map in new[] { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire" })
+            {
+                string label = $"{map}{(done ? " (puzzles solved)" : "")}";
+                s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
+                s.Add(Wait(70));
+                s.Add(Check(a =>
+                {
+                    var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map));
+                    Console.WriteLine($"[traps] {label}: {TrapSearch.LastStats}");
+                    foreach (var t in traps) Console.WriteLine($"[traps] {label}: {t}");
+                    return traps.Count == 0;
+                }, $"no traps in {label}"));
+            }
+        }
         return s;
     }
 
