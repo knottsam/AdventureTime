@@ -214,14 +214,6 @@ public static class Frostpeak
     });
 
     // ================================================================== the Glacier Temple
-    private static readonly (int cx, int cy)[] Rooms =
-    {
-        (0, 3), (1, 3), (2, 3),
-        (0, 2), (1, 2), (2, 2),
-        (0, 1), (1, 1), (2, 1),
-        (1, 0),
-    };
-
     public static MapDef Temple()
     {
         var m = new Map("icetemple", 48, 48, Tile.Void)
@@ -233,185 +225,132 @@ public static class Frostpeak
             Music = "icetemple",
             DisplayName = "The Glacier Temple",
         };
-        var def = new MapDef { Map = m };
-        Vector2 O(int cx, int cy) => new(cx * Map.RoomW, cy * Map.RoomH);
-        Vector2 L(int cx, int cy, float lx, float ly) => O(cx, cy) + new Vector2(lx, ly);
-        Vector2 LT(int cx, int cy, int lx, int ly) => O(cx, cy) + new Vector2(lx + 0.5f, ly + 0.5f);
-        void T(int cx, int cy, int lx, int ly, Tile t) => m[cx * Map.RoomW + lx, cy * Map.RoomH + ly] = t;
-        void Fill(int cx, int cy, int x0, int y0, int x1, int y1, Tile t)
-        {
-            for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1; x++)
-                T(cx, cy, x, y, t);
-        }
-        void Add(Entity e) => def.Entities.Add(e);
-        void OpenNS(int cx, int cyTop)
-        {
-            Fill(cx, cyTop, 7, 11, 8, 11, Tile.Floor);
-            Fill(cx, cyTop + 1, 7, 0, 8, 0, Tile.Floor);
-        }
-        void OpenEW(int cxLeft, int cy)
-        {
-            Fill(cxLeft, cy, 15, 5, 15, 6, Tile.Floor);
-            Fill(cxLeft + 1, cy, 0, 5, 0, 6, Tile.Floor);
-        }
-        bool RoomClear(GameWorld w, int cx, int cy)
-        {
-            var r = new Point(cx, cy);
-            foreach (var e in w.All<Enemy>())
-                if (e.CountsForClear && w.Map.RoomOf(e.Pos) == r) return false;
-            return true;
-        }
-
-        foreach (var (cx, cy) in Rooms)
-        {
-            Fill(cx, cy, 0, 0, 15, 11, Tile.Wall);
-            Fill(cx, cy, 0, 11, 15, 11, Tile.WallLow);
-            Fill(cx, cy, 1, 1, 14, 10, Tile.Floor);
-        }
+        var d = new RoomBuilder(m);
+        var def = d.Def;
 
         // ---------------- (1,3) entrance
-        OpenEW(0, 3); OpenEW(1, 3); OpenNS(1, 2);
-        Fill(1, 3, 7, 11, 8, 11, Tile.Floor);
+        d.OpenEW(0, 3); d.OpenEW(1, 3); d.OpenNS(1, 2);
+        d.Fill(1, 3, 7, 11, 8, 11, Tile.Floor);
         m.Warps.Add(new Warp { Area = new Rectangle(16 + 7, 36 + 11, 2, 1), TargetMap = "frostpeak", TargetPos = TempleExitPos, TargetFacing = 0 });
-        Fill(1, 3, 4, 3, 11, 7, Tile.Ice);
-        T(1, 3, 4, 8, Tile.Wall); T(1, 3, 11, 8, Tile.Wall);
-        Add(new Fire(LT(1, 3, 3, 2), true));
-        Add(new Fire(LT(1, 3, 12, 2), true));
-        Add(new Slime(LT(1, 3, 5, 5), true));
-        Add(new Slime(LT(1, 3, 10, 4), true));
-        Add(new Breakable(LT(1, 3, 1, 10), true));
-        Add(new Breakable(LT(1, 3, 14, 10), true));
-        Add(new SignPost(LT(1, 3, 6, 9), "Frost-carved words:\n\"On ice, what moves keeps moving. Let the walls do the stopping.\""));
+        d.Fill(1, 3, 4, 3, 11, 7, Tile.Ice);
+        d.T(1, 3, 4, 8, Tile.Wall); d.T(1, 3, 11, 8, Tile.Wall);
+        d.Add(new Fire(d.LT(1, 3, 3, 2), true));
+        d.Add(new Fire(d.LT(1, 3, 12, 2), true));
+        d.Add(new Slime(d.LT(1, 3, 5, 5), true));
+        d.Add(new Slime(d.LT(1, 3, 10, 4), true));
+        d.Add(new Breakable(d.LT(1, 3, 1, 10), true));
+        d.Add(new Breakable(d.LT(1, 3, 14, 10), true));
+        d.Add(new SignPost(d.LT(1, 3, 6, 9), "Frost-carved words:\n\"On ice, what moves keeps moving. Let the walls do the stopping.\""));
 
         // ---------------- (0,3) sliding block on ice -> small key
-        var keyA = new Chest("i_keyA", LT(0, 3, 6, 4), ItemKind.Key, false, true);
-        Add(keyA);
-        Fill(0, 3, 2, 2, 13, 9, Tile.Ice);
-        T(0, 3, 12, 7, Tile.Wall);
-        T(0, 3, 11, 2, Tile.Wall);
-        T(0, 3, 13, 2, Tile.Wall);
-        var blockA = new PushBlock(LT(0, 3, 3, 7));
-        Add(blockA);
-        var swA = new FloorSwitch("i_swA", LT(0, 3, 11, 3)) { BlockOnly = true, OnPress = w => keyA.Reveal() };
-        Add(swA);
-        Add(new Bat(LT(0, 3, 7, 5)));
-        Add(new Fire(LT(0, 3, 1, 1), false));
+        var keyA = new Chest("i_keyA", d.LT(0, 3, 6, 4), ItemKind.Key, false, true);
+        d.Add(keyA);
+        d.Fill(0, 3, 2, 2, 13, 9, Tile.Ice);
+        d.T(0, 3, 12, 7, Tile.Wall);
+        d.T(0, 3, 11, 2, Tile.Wall);
+        d.T(0, 3, 13, 2, Tile.Wall);
+        var blockA = new PushBlock(d.LT(0, 3, 3, 7));
+        d.Add(blockA);
+        var swA = new FloorSwitch("i_swA", d.LT(0, 3, 11, 3)) { BlockOnly = true, OnPress = w => keyA.Reveal() };
+        d.Add(swA);
+        d.Add(new Bat(d.LT(0, 3, 7, 5)));
+        d.Add(new Fire(d.LT(0, 3, 1, 1), false));
 
         // ---------------- (2,3) crystal turrets
-        Add(new Turret(LT(2, 3, 3, 2)));
-        Add(new Turret(LT(2, 3, 12, 2)));
-        Add(new Goblin(LT(2, 3, 9, 7), true));
-        T(2, 3, 5, 5, Tile.Wall); T(2, 3, 10, 5, Tile.Wall);
-        var gemChest = new Chest("i_gems", LT(2, 3, 7, 8), ItemKind.GemRed, false, true);
-        Add(gemChest);
-        Add(new Trigger(LT(2, 3, 1, 1), "reveal:i_gems", w => RoomClear(w, 2, 3) && w.CurrentRoom == new Point(2, 3), w => gemChest.Reveal()));
-        Add(new Breakable(LT(2, 3, 14, 10), true));
+        d.Add(new Turret(d.LT(2, 3, 3, 2)));
+        d.Add(new Turret(d.LT(2, 3, 12, 2)));
+        d.Add(new Goblin(d.LT(2, 3, 9, 7), true));
+        d.T(2, 3, 5, 5, Tile.Wall); d.T(2, 3, 10, 5, Tile.Wall);
+        var gemChest = new Chest("i_gems", d.LT(2, 3, 7, 8), ItemKind.GemRed, false, true);
+        d.Add(gemChest);
+        d.Add(new Trigger(d.LT(2, 3, 1, 1), "reveal:i_gems", w => d.RoomClear(w, 2, 3) && w.CurrentRoom == new Point(2, 3), w => gemChest.Reveal()));
+        d.Add(new Breakable(d.LT(2, 3, 14, 10), true));
 
         // ---------------- (1,2) chasm hall: hookshot across to the north ledge
-        OpenEW(0, 2); OpenEW(1, 2); OpenNS(1, 1);
-        Fill(1, 2, 1, 3, 14, 4, Tile.Pit);
-        Add(new HookPost(LT(1, 2, 5, 1)));
-        Add(new HookPost(LT(1, 2, 10, 7)));
-        Add(new Bat(LT(1, 2, 4, 6)));
-        Add(new Bat(LT(1, 2, 11, 8)));
-        Add(new Breakable(LT(1, 2, 1, 10), true));
-        Add(new Breakable(LT(1, 2, 14, 10), true));
-        Add(new Fire(LT(1, 2, 1, 1), false));
-        Add(new Fire(LT(1, 2, 14, 1), false));
-        Add(new Door(DoorKind.Locked, "i_lockA", L(1, 2, 0.5f, 6), true));
+        d.OpenEW(0, 2); d.OpenEW(1, 2); d.OpenNS(1, 1);
+        d.Fill(1, 2, 1, 3, 14, 4, Tile.Pit);
+        d.Add(new HookPost(d.LT(1, 2, 5, 1)));
+        d.Add(new HookPost(d.LT(1, 2, 10, 7)));
+        d.Add(new Bat(d.LT(1, 2, 4, 6)));
+        d.Add(new Bat(d.LT(1, 2, 11, 8)));
+        d.Add(new Breakable(d.LT(1, 2, 1, 10), true));
+        d.Add(new Breakable(d.LT(1, 2, 14, 10), true));
+        d.Add(new Fire(d.LT(1, 2, 1, 1), false));
+        d.Add(new Fire(d.LT(1, 2, 14, 1), false));
+        d.Add(new Door(DoorKind.Locked, "i_lockA", d.L(1, 2, 0.5f, 6), true));
 
         // ---------------- (0,2) hookshot room
-        var hookChest = new Chest("i_hookshot", LT(0, 2, 7, 5) + new Vector2(0.5f, 0), ItemKind.Hookshot, true, true);
-        Add(hookChest);
-        Add(new Goblin(LT(0, 2, 3, 3), true));
-        Add(new Goblin(LT(0, 2, 12, 8), true));
-        Add(new Archer(LT(0, 2, 3, 8), true));
-        Add(new Fire(LT(0, 2, 1, 1), true));
-        Add(new Fire(LT(0, 2, 14, 1), true));
-        Add(new Door(DoorKind.Shutter, "i_hookE", L(0, 2, 15.5f, 6), true) { OpenCondition = w => RoomClear(w, 0, 2) || w.Save.Has("reveal:i_hookshot"), StartsOpen = true });
-        Add(new Trigger(LT(0, 2, 2, 2), "reveal:i_hookshot", w => RoomClear(w, 0, 2) && w.CurrentRoom == new Point(0, 2), w => hookChest.Reveal()));
+        var hookChest = new Chest("i_hookshot", d.LT(0, 2, 7, 5) + new Vector2(0.5f, 0), ItemKind.Hookshot, true, true);
+        d.Add(hookChest);
+        d.Add(new Goblin(d.LT(0, 2, 3, 3), true));
+        d.Add(new Goblin(d.LT(0, 2, 12, 8), true));
+        d.Add(new Archer(d.LT(0, 2, 3, 8), true));
+        d.Add(new Fire(d.LT(0, 2, 1, 1), true));
+        d.Add(new Fire(d.LT(0, 2, 14, 1), true));
+        d.Add(new Door(DoorKind.Shutter, "i_hookE", d.L(0, 2, 15.5f, 6), true) { OpenCondition = w => d.RoomClear(w, 0, 2) || w.Save.Has("reveal:i_hookshot"), StartsOpen = true });
+        d.Add(new Trigger(d.LT(0, 2, 2, 2), "reveal:i_hookshot", w => d.RoomClear(w, 0, 2) && w.CurrentRoom == new Point(0, 2), w => hookChest.Reveal()));
 
         // ---------------- (2,2) ice rink -> small key
-        Fill(2, 2, 1, 1, 14, 10, Tile.Ice);
-        Fill(2, 2, 1, 5, 2, 6, Tile.Floor); // landing by the door
-        Fill(2, 2, 11, 1, 13, 3, Tile.Floor);
-        T(2, 2, 5, 3, Tile.Wall); T(2, 2, 5, 4, Tile.Wall); T(2, 2, 9, 6, Tile.Wall); T(2, 2, 9, 7, Tile.Wall);
-        T(2, 2, 6, 8, Tile.Pit); T(2, 2, 7, 8, Tile.Pit); T(2, 2, 12, 6, Tile.Pit); T(2, 2, 13, 6, Tile.Pit); T(2, 2, 10, 3, Tile.Pit); T(2, 2, 10, 2, Tile.Pit);
-        Add(new Chest("i_keyB", LT(2, 2, 12, 2), ItemKind.Key));
-        Add(new Slime(LT(2, 2, 7, 4), true));
-        Add(new Slime(LT(2, 2, 11, 9), true));
+        d.Fill(2, 2, 1, 1, 14, 10, Tile.Ice);
+        d.Fill(2, 2, 1, 5, 2, 6, Tile.Floor); // landing by the door
+        d.Fill(2, 2, 11, 1, 13, 3, Tile.Floor);
+        d.T(2, 2, 5, 3, Tile.Wall); d.T(2, 2, 5, 4, Tile.Wall); d.T(2, 2, 9, 6, Tile.Wall); d.T(2, 2, 9, 7, Tile.Wall);
+        d.T(2, 2, 6, 8, Tile.Pit); d.T(2, 2, 7, 8, Tile.Pit); d.T(2, 2, 12, 6, Tile.Pit); d.T(2, 2, 13, 6, Tile.Pit); d.T(2, 2, 10, 3, Tile.Pit); d.T(2, 2, 10, 2, Tile.Pit);
+        d.Add(new Chest("i_keyB", d.LT(2, 2, 12, 2), ItemKind.Key));
+        d.Add(new Slime(d.LT(2, 2, 7, 4), true));
+        d.Add(new Slime(d.LT(2, 2, 11, 9), true));
 
         // ---------------- (1,1) antechamber
-        OpenEW(0, 1); OpenEW(1, 1); OpenNS(1, 0);
-        foreach (var (px, py) in new[] { (4, 3), (11, 3), (4, 8), (11, 8) }) T(1, 1, px, py, Tile.Wall);
-        Add(new Turret(LT(1, 1, 2, 2)));
-        Add(new Turret(LT(1, 1, 13, 9)));
-        Add(new Goblin(LT(1, 1, 8, 5), true));
-        Add(new Bat(LT(1, 1, 6, 7)));
-        Add(new Fire(LT(1, 1, 6, 1), true));
-        Add(new Fire(LT(1, 1, 9, 1), true));
-        Add(new Breakable(LT(1, 1, 1, 10), true));
-        Add(new Breakable(LT(1, 1, 14, 10), true));
-        Add(new Door(DoorKind.Locked, "i_lockB", L(1, 1, 15.5f, 6), true));
-        Add(new Door(DoorKind.Boss, "i_boss", L(1, 1, 8, 0.5f), false));
+        d.OpenEW(0, 1); d.OpenEW(1, 1); d.OpenNS(1, 0);
+        foreach (var (px, py) in new[] { (4, 3), (11, 3), (4, 8), (11, 8) }) d.T(1, 1, px, py, Tile.Wall);
+        d.Add(new Turret(d.LT(1, 1, 2, 2)));
+        d.Add(new Turret(d.LT(1, 1, 13, 9)));
+        d.Add(new Goblin(d.LT(1, 1, 8, 5), true));
+        d.Add(new Bat(d.LT(1, 1, 6, 7)));
+        d.Add(new Fire(d.LT(1, 1, 6, 1), true));
+        d.Add(new Fire(d.LT(1, 1, 9, 1), true));
+        d.Add(new Breakable(d.LT(1, 1, 1, 10), true));
+        d.Add(new Breakable(d.LT(1, 1, 14, 10), true));
+        d.Add(new Door(DoorKind.Locked, "i_lockB", d.L(1, 1, 15.5f, 6), true));
+        d.Add(new Door(DoorKind.Boss, "i_boss", d.L(1, 1, 8, 0.5f), false));
 
         // ---------------- (0,1) the chasm island -> heart container
-        Fill(0, 1, 6, 1, 10, 10, Tile.Pit);
-        Fill(0, 1, 1, 1, 5, 2, Tile.Pit);
-        Fill(0, 1, 1, 9, 5, 10, Tile.Pit);
-        Add(new HookPost(LT(0, 1, 4, 5)));
-        Add(new HookPost(LT(0, 1, 12, 6)));
-        Add(new Chest("i_heart", LT(0, 1, 2, 4), ItemKind.HeartContainer));
-        Add(new Bat(LT(0, 1, 8, 3)));
-        Add(new Bat(LT(0, 1, 8, 8)));
+        d.Fill(0, 1, 6, 1, 10, 10, Tile.Pit);
+        d.Fill(0, 1, 1, 1, 5, 2, Tile.Pit);
+        d.Fill(0, 1, 1, 9, 5, 10, Tile.Pit);
+        d.Add(new HookPost(d.LT(0, 1, 4, 5)));
+        d.Add(new HookPost(d.LT(0, 1, 12, 6)));
+        d.Add(new Chest("i_heart", d.LT(0, 1, 2, 4), ItemKind.HeartContainer));
+        d.Add(new Bat(d.LT(0, 1, 8, 3)));
+        d.Add(new Bat(d.LT(0, 1, 8, 8)));
 
         // ---------------- (2,1) big key: slide the block onto the switch
-        var bigKey = new Chest("i_bigkey", LT(2, 1, 4, 7) + new Vector2(0.5f, 0), ItemKind.BigKey, true, true);
-        Add(bigKey);
-        Fill(2, 1, 2, 2, 13, 9, Tile.Ice);
-        T(2, 1, 11, 3, Tile.Wall);
-        T(2, 1, 10, 9, Tile.Wall);
-        var blockB = new PushBlock(LT(2, 1, 4, 3));
-        Add(blockB);
-        var swB = new FloorSwitch("i_swB", LT(2, 1, 10, 8)) { BlockOnly = true, OnPress = w => bigKey.Reveal() };
-        Add(swB);
-        Add(new Turret(LT(2, 1, 13, 1)));
-        Add(new Turret(LT(2, 1, 1, 10)));
+        var bigKey = new Chest("i_bigkey", d.LT(2, 1, 4, 7) + new Vector2(0.5f, 0), ItemKind.BigKey, true, true);
+        d.Add(bigKey);
+        d.Fill(2, 1, 2, 2, 13, 9, Tile.Ice);
+        d.T(2, 1, 11, 3, Tile.Wall);
+        d.T(2, 1, 10, 9, Tile.Wall);
+        var blockB = new PushBlock(d.LT(2, 1, 4, 3));
+        d.Add(blockB);
+        var swB = new FloorSwitch("i_swB", d.LT(2, 1, 10, 8)) { BlockOnly = true, OnPress = w => bigKey.Reveal() };
+        d.Add(swB);
+        d.Add(new Turret(d.LT(2, 1, 13, 1)));
+        d.Add(new Turret(d.LT(2, 1, 1, 10)));
 
         // ---------------- (1,0) Shiverclaw's den
-        Fill(1, 0, 3, 2, 12, 9, Tile.Carpet);
-        foreach (var (px, py) in new[] { (2, 2), (13, 2), (2, 8), (13, 8) }) T(1, 0, px, py, Tile.Wall);
-        var crab = new Crab(L(1, 0, 8, 4.5f));
-        Add(crab);
-        foreach (var (px, py) in new[] { (1, 1), (14, 1), (1, 10), (14, 10) }) Add(new Breakable(LT(1, 0, px, py), true, ItemKind.Heart));
-        Add(new Fire(LT(1, 0, 4, 1), true));
-        Add(new Fire(LT(1, 0, 11, 1), true));
-        Add(new Door(DoorKind.Shutter, "i_bossS", L(1, 0, 8, 11.5f), false)
-        {
-            Low = true,
-            StartsOpen = true,
-            OpenCondition = w => w.Save.Has("crab_defeated") || !crab.Awake,
-        });
-        crab.OnDefeated = w =>
-        {
-            w.Save.Set("crab_defeated");
-            w.Add(new Pickup(ItemKind.HeartContainer, L(1, 0, 3.5f, 9.5f), "crab_heart"));
-            w.Add(new Pickup(ItemKind.Snowheart, crab.Pos, "snowheart"));
-            w.App.Audio.PlayMusic("icetemple");
-            w.App.Audio.Play("secret");
-        };
-        crab.OnAwake = w => w.App.Play.Banner("SHIVERCLAW", "Keeper of the Snowheart", true);
-        Add(new Trigger(L(1, 0, 8, 6), null, w => w.CurrentRoom == new Point(1, 0) && !w.Save.Has("crab_defeated") && w.Player.Pos.Y < 9.2f, w => crab.Wake()));
+        d.Fill(1, 0, 3, 2, 12, 9, Tile.Carpet);
+        foreach (var (px, py) in new[] { (2, 2), (13, 2), (2, 8), (13, 8) }) d.T(1, 0, px, py, Tile.Wall);
+        var crab = new Crab(d.L(1, 0, 8, 4.5f));
+        d.Add(crab);
+        foreach (var (px, py) in new[] { (1, 1), (14, 1), (1, 10), (14, 10) }) d.Add(new Breakable(d.LT(1, 0, px, py), true, ItemKind.Heart));
+        d.Add(new Fire(d.LT(1, 0, 4, 1), true));
+        d.Add(new Fire(d.LT(1, 0, 11, 1), true));
+        var restoreLair = d.BossLair(crab, "crab_defeated", "i_bossS", "Keeper of the Snowheart", "icetemple",
+            ItemKind.Snowheart, "snowheart", d.L(1, 0, 3.5f, 9.5f), "crab_heart");
 
         def.OnLoad = w =>
         {
-            if (w.Save.Has("crab_defeated"))
-            {
-                crab.Dead = true;
-                if (!w.Save.Has("got:snowheart")) w.Add(new Pickup(ItemKind.Snowheart, crab.Pos, "snowheart"));
-                if (!w.Save.Has("got:crab_heart")) w.Add(new Pickup(ItemKind.HeartContainer, L(1, 0, 3.5f, 9.5f), "crab_heart"));
-            }
+            restoreLair(w);
             if (w.Save.Has("switch:i_swA")) { blockA.Pos = swA.Pos; blockA.Locked = true; }
             if (w.Save.Has("switch:i_swB")) { blockB.Pos = swB.Pos; blockB.Locked = true; }
             var startA = blockA.Pos;

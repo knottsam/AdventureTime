@@ -10,7 +10,7 @@ namespace PipGame.Entities;
 /// apart and drops it to the floor, dazed: that's the moment to strike. At half health it calls hawks
 /// and beats up gales that shove Pip towards the open sky (brace with the shield).
 /// </summary>
-public sealed class Stormwing : Enemy
+public sealed class Stormwing : Enemy, IBoss
 {
     public enum S { Dormant, Descend, Hover, Volley, Gale, Stunned, Recover, Dying }
     public S State = S.Dormant;
@@ -24,8 +24,8 @@ public sealed class Stormwing : Enemy
     private float _fresh;  // seconds a newly re-formed cyclone shrugs off gusts
     private float _thin;   // phase two: seconds left to land the second gust before the cyclone thickens again
     public bool Defeated;
-    public Action<GameWorld> OnDefeated;
-    public Action<GameWorld> OnAwake;
+    public Action<GameWorld> OnDefeated { get; set; }
+    public Action<GameWorld> OnAwake { get; set; }
 
     private static readonly Vector2[] Anchors = { new(8, 3.6f), new(4.6f, 4f), new(11.4f, 4f), new(5f, 7f), new(11f, 7f) };
 
@@ -39,6 +39,9 @@ public sealed class Stormwing : Enemy
     }
 
     public bool Awake => State != S.Dormant;
+    public bool Dying => State == S.Dying;
+    public string BossName => "STORMWING";
+    public Color BarColour => _phase2 ? new Color(255, 220, 90) : new Color(120, 170, 230);
     public bool Phase2 => _phase2;
     public bool Cycloned => _cyclone;
     public float HpFraction => MathHelper.Clamp(Hp / (float)MaxHp, 0, 1);

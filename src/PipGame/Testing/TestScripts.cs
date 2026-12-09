@@ -24,6 +24,7 @@ public static class TestScripts
         "gale" => GaleTour(),
         "play4" => Playthrough4(),
         "quests4" => Quests4(),
+        "spawns" => Spawns(),
         _ => Smoke(),
     };
 
@@ -161,6 +162,8 @@ public static class TestScripts
     private sealed class FightStep : Step
     {
         public int Timeout;
+        private Vector2 _lastPos;
+        private int _still, _routeFrames;
 
         public override bool Run(TestRunner t, int f)
         {
@@ -178,7 +181,7 @@ public static class TestScripts
             }
             if (f >= Timeout)
             {
-                t.Fail($"Could not clear room {w.CurrentRoom}: {string.Join(", ", foes.Select(e => e.GetType().Name))} left");
+                t.Fail($"Could not clear room {w.CurrentRoom}: {string.Join(", ", foes.Select(e => $"{e.GetType().Name} at {e.Pos} hp {e.Hp} tile {w.TileAt(e.Pos)} blocked {w.BoxBlocked(e.Pos, e.Radius, e, ignoreEntities: true)}"))} left (pip {P(t.App).Pos}, hp {t.App.Save.Hp})"); t.RequestShot("fight_fail");
                 foreach (var e in foes) e.Dead = true;
                 a.Input.ScriptMove = Vector2.Zero;
                 return true;
@@ -239,8 +242,21 @@ public static class TestScripts
                 // wiggle sideways now and then so we don't get stuck on corners
                 if (f % 90 > 75) d = new Vector2(-d.Y, d.X);
                 var mv = d.LengthSquared() > 0.0001f ? Vector2.Normalize(d) : Vector2.Zero;
-                // never chase a flyer into a chasm
-                if (Map.IsHole(w.TileAt(p.Pos + mv * 0.7f)) || Map.IsHole(w.TileAt(p.Pos + mv * 0.4f))) mv = Vector2.Zero;
+                bool holeAhead = Map.IsHole(w.TileAt(p.Pos + mv * 0.7f)) || Map.IsHole(w.TileAt(p.Pos + mv * 0.4f));
+                // stuck (a chasm or a push block between Pip and the foe)? walk a real path for a while
+                if (Vector2.Distance(p.Pos, _lastPos) > 0.05f) { _lastPos = p.Pos; _still = 0; }
+                else if (++_still > 30) { _routeFrames = 90; _still = 0; }
+                if (holeAhead || _routeFrames > 0)
+                {
+                    if (_routeFrames > 0) _routeFrames--;
+                    var path = TestRunner.FindPath(w, p.Pos, goal);
+                    Vector2? next = null;
+                    if (path != null)
+                        foreach (var q in path)
+                            if (Vector2.Distance(q, p.Pos) > 0.3f) { next = q; break; }
+                    if (next.HasValue) mv = Vector2.Normalize(next.Value - p.Pos);
+                    if (next.HasValue ? Map.IsHole(w.TileAt(p.Pos + mv * 0.4f)) : holeAhead) mv = Vector2.Zero;
+                }
                 a.Input.ScriptMove = mv;
                 if (dist < 1.6f) { p.Facing = Entity.AngleOf(to); a.Input.ScriptButtons[(int)Btn.Sword] = f % 18 < 2; }
             }
@@ -539,6 +555,8 @@ public static class TestScripts
             PathTo(G(1, 1, 1.5f, 6f), 600, 0.3f),
             PathTo(G(0, 1, 13f, 6f), 600, 0.3f),
             Fight(),
+            // the fight can shove the block; a player would leave and re-enter to reset it
+            Do(a => { foreach (var b in W(a).All<PushBlock>().Where(b => !b.Locked && W(a).Map.RoomOf(b.Pos) == new Point(0, 1))) b.Pos = G(0, 1, 7.5f, 6.5f); }),
             PathTo(G(0, 1, 9f, 5.5f), 600, 0.1f),
             PathTo(G(0, 1, 8.45f, 6.5f), 600, 0.08f),
             PushTo(new Vector2(-1, 0), G(0, 1, 3.5f, 6.5f)),
@@ -1176,8 +1194,11 @@ public static class TestScripts
         Equip("bombs"), Face(facing), Press(Btn.Item), Wait(4), Move(retreat, 40), Wait(90),
     });
 
+    private static Point? _treeTile;
+
     private static List<Step> Tour3()
     {
+        _treeTile = null;
         return new List<Step>
         {
             Wait(45),
@@ -1187,6 +1208,40 @@ public static class TestScripts
             Teleport(36f, 29.5f, North), Wait(40), Shot("t3_camp"),
             Teleport(30.5f, 23f, North), Wait(40), Shot("t3_bridge"),
             Teleport(14f, 26.5f, West), Wait(40), Shot("t3_lava_island"),
+            // hooking in from the north shore lands Pip in the island's top-left tile: it must not be a trap
+            Teleport(9.5f, 22.4f, South), Wait(10),
+            Hook(South),
+            Check(a => P(a).Pos.Y > 24.9f && P(a).Pos.Y < 27f, "hooked onto the lava island"),
+            PathTo(new Vector2(12.5f, 25.5f), 300, 0.1f),
+            Hook(East),
+            Check(a => P(a).Pos.X > 15.5f, "hooked back off the lava island"),
+            // a goblin chasing Pip with a charred tree straight in its way must walk round it
+            Do(a =>
+            {
+                var m = W(a).Map;
+                bool Clear(int x, int y) => !m.SolidAt(x, y) && !Map.IsHole(m[x, y]);
+                for (int y = 12; y < m.H - 4 && _treeTile == null; y++)
+                for (int x = 3; x < m.W - 3 && _treeTile == null; x++)
+                {
+                    if (m[x, y] != Tile.Tree) continue;
+                    bool ok = true;
+                    for (int dy = -2; dy <= 2; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if ((dx != 0 || dy != 0) && !Clear(x + dx, y + dy)) ok = false;
+                    if (ok) _treeTile = new Point(x, y);
+                }
+                var t = _treeTile.Value;
+                foreach (var e in W(a).All<Enemy>()) e.Dead = true;
+                P(a).Pos = new Vector2(t.X + 0.5f, t.Y - 1.6f);
+                P(a).Facing = South;
+                a.Save.Hp = a.Save.MaxHp;
+                W(a).Add(new Goblin(new Vector2(t.X + 0.5f, t.Y + 1.5f)) { Fire = true, Facing = MathHelper.Pi });
+            }),
+            Until(a => W(a).All<Goblin>().Any(g => g.Pos.Y < _treeTile.Value.Y + 0.5f || Vector2.Distance(g.Pos, P(a).Pos) < 1.9f), 360, "goblin walked round the tree"),
+            Shot("t3_goblin_round_tree"),
+            // bomb pots before the Bomb Bag give ordinary drops, never bombs Pip can't use
+            Do(a => { for (int i = 0; i < 30; i++) Pickup.DropRandom(W(a), P(a).Pos + new Vector2(0, 1.5f), ItemKind.Bombs, 1f); }),
+            Check(a => !a.Save.HasBombs && !W(a).All<Pickup>().Any(k => k.Kind == ItemKind.Bombs), "no bomb drops before the Bomb Bag"),
             Teleport(21.5f, 5.5f, North), Wait(40), Shot("t3_keep_gate"),
             Do(a => a.Play.WarpTo("emberkeep", Cinder.KeepEntryPos, North)), Wait(90), Shot("t3_keep_entrance"),
             Room(0, 3, 13, 6), Wait(50), Shot("t3_room_0_3_firebars"),
@@ -1350,6 +1405,9 @@ public static class TestScripts
             Check(a => a.Save.Has("door:e_lockA"), "locked door A opened"),
             PathTo(G(1, 2, 0.3f, 5.5f), 300, 0.3f),
             PathTo(G(0, 2, 13.5f, 5.5f), 300, 0.08f),
+            // the scripted route can't dodge: a fire bat knocking Pip off a stepping stone mid-route
+            // sends Pip back to the door, so the bats are cleared first (this room tests the hook route)
+            Do(a => { foreach (var b in W(a).All<Bat>().Where(b => W(a).InCurrentRoom(b.Pos))) b.Dead = true; }),
             Equip("hookshot"),
             HookTo(West, a => P(a).Pos.X < G(0, 2, 9.5f, 0).X, "hooked onto the stepping stone"),
             PathTo(G(0, 2, 6.5f, 6.5f), 300, 0.08f),
@@ -1358,7 +1416,7 @@ public static class TestScripts
             Check(a => a.Save.Keys("emberkeep") == 1, "small key B"),
             PathTo(G(0, 2, 2.5f, 5.5f), 300, 0.08f),
             HookTo(East, a => P(a).Pos.X > G(0, 2, 5.5f, 0).X, "hooked back to the stepping stone"),
-            PathTo(G(0, 2, 8.5f, 6.5f), 300, 0.08f),
+            PathTo(G(0, 2, 8.5f, 7.5f), 300, 0.08f),
             HookTo(East, a => P(a).Pos.X > G(0, 2, 12.5f, 0).X, "back across the lava"),
 
             Note("== Antechamber"),
@@ -1793,6 +1851,90 @@ public static class TestScripts
         AdvanceUntil(a => !a.Play.HasDialogue && got(a), 600, what),
     });
 
+    /// <summary>True if a box of this half-size around a point overlaps a solid tile (tiles only: no entities, no room bounds).</summary>
+    private static bool TileBlocked(GameWorld w, Vector2 c, float half)
+    {
+        for (int y = (int)MathF.Floor(c.Y - half); y <= (int)MathF.Floor(c.Y + half); y++)
+        for (int x = (int)MathF.Floor(c.X - half); x <= (int)MathF.Floor(c.X + half); x++)
+            if (w.Map.SolidAt(x, y)) return true;
+        return false;
+    }
+
+    /// <summary>Every enemy in every map must start somewhere it can move: not inside a tree, rock, wall or hole.</summary>
+    private static List<Step> Spawns()
+    {
+        var s = new List<Step> { Wait(30), Chapter3Start("overworld", Maps.NewGameStart, North), Wait(20) };
+        foreach (var map in new[] { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire" })
+        {
+            s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
+            s.Add(Wait(70));
+            s.Add(Check(a =>
+            {
+                var w = W(a);
+                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Bat && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing
+                    && (TileBlocked(w, e.Pos, e.Radius) || Map.IsHole(w.TileAt(e.Pos)))).ToList();
+                foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
+                return bad.Count == 0;
+            }, $"no enemy starts stuck in {map}"));
+            if (!Maps.IsDungeonMap(map)) continue;
+            // nothing solid may stand in an open doorway or on the tile just inside it, where
+            // Pip arrives after a room transition
+            s.Add(Check(a =>
+            {
+                var w = W(a);
+                var tiles = new List<Point>();
+                foreach (var (cx, cy) in RoomBuilder.StandardRooms)
+                {
+                    int ox = cx * Map.RoomW, oy = cy * Map.RoomH;
+                    foreach (var (dx, dy, ix, iy) in new[] { (7, 0, 7, 1), (8, 0, 8, 1), (7, 11, 7, 10), (8, 11, 8, 10), (0, 5, 1, 5), (0, 6, 1, 6), (15, 5, 14, 5), (15, 6, 14, 6) })
+                    {
+                        if (w.Map.SolidAt(ox + dx, oy + dy)) continue; // no doorway on this side
+                        tiles.Add(new Point(ox + dx, oy + dy));
+                        tiles.Add(new Point(ox + ix, oy + iy));
+                    }
+                }
+                bool ok = true;
+                foreach (var e in w.Entities)
+                {
+                    if (!e.Solid || e.Dead || e is Enemy || e is Door || e is CrackedWall || e is Player) continue; // doors and cracked walls belong there
+                    var h = e.CollHalf;
+                    foreach (var t in tiles)
+                        if (MathF.Abs(e.Pos.X - (t.X + 0.5f)) < h.X + 0.5f && MathF.Abs(e.Pos.Y - (t.Y + 0.5f)) < h.Y + 0.5f)
+                        {
+                            Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} blocks the doorway at {t}");
+                            ok = false;
+                            break;
+                        }
+                }
+                return ok;
+            }, $"no solid object blocks a doorway in {map}"));
+        }
+        // and if Pip ever does end up on top of something solid, Pip can walk off it
+        Vector2 start = Vector2.Zero;
+        s.AddRange(new[]
+        {
+            Do(a => a.Play.WarpTo("dungeon", Maps.DungeonEntryPos, North)), Wait(70),
+            Until(a => P(a).State == Player.St.Normal, 300, "Pip standing in the ruin"),
+            Do(a =>
+            {
+                var w = W(a);
+                foreach (var e in w.All<Enemy>()) e.Dead = true;
+                bool Open(Vector2 q) => w.TileAt(q) is Tile.Floor or Tile.Carpet;
+                // any solid thing in this room with open floor to its south
+                var thing = w.Entities.FirstOrDefault(e => e.Solid && !e.Dead && e is not Door && e is not Enemy && e is not Player
+                    && w.InCurrentRoom(e.Pos) && Open(e.Pos + new Vector2(0, 1)) && Open(e.Pos + new Vector2(0, 1.6f)));
+                if (thing == null) return;
+                P(a).Pos = thing.Pos + new Vector2(0.05f, 0.05f);
+                start = P(a).Pos;
+            }),
+            Check(a => start != Vector2.Zero, "found something solid to stand Pip on"),
+            Wait(5),
+            Move(new Vector2(0, 1), 12),
+            Check(a => Vector2.Distance(P(a).Pos, start) > 0.4f, "Pip walks off something solid it was stuck on"),
+        });
+        return s;
+    }
+
     private static List<Step> Quests4()
     {
         int maxHp = 0;
@@ -1901,9 +2043,9 @@ public static class TestScripts
             Do(a => a.Play.WarpTo("cinder", Cinder.EntryPos, West)), Wait(80),
             Teleport(16.5f, 26.5f, West), Equip("hookshot"),
             HookTo(West, a => P(a).Pos.X < 12f, "hooked onto the lava island"),
-            Face(North), Press(Btn.Interact), Wait(10), SkipDialogue(),
+            OpenChest(new Vector2(11.5f, 26.4f), North),
             Check(a => a.Save.Has("got:pickaxe"), "found Dagny's pickaxe"),
-            PathTo(new Vector2(11.5f, 25.5f), 200, 0.1f),
+            PathTo(new Vector2(12.5f, 25.5f), 200, 0.1f),
             HookTo(East, a => P(a).Pos.X > 15f, "back from the lava island"),
             Talk(new Vector2(35.3f, 28.7f), East), AdvanceUntil(a => a.Save.Has("q:pick:done") && !a.Play.HasDialogue, 900, "pickaxe returned"),
             Check(a => a.Save.HeartPieces == 6, "heart piece from Dagny"),

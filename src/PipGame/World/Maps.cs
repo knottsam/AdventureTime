@@ -353,30 +353,6 @@ public static class Maps
     }
 
     // ================================================================== the Sunken Ruin
-    private sealed class DB
-    {
-        public Map M;
-        public MapDef Def;
-        public Vector2 O(int cx, int cy) => new(cx * Map.RoomW, cy * Map.RoomH);
-        public Vector2 L(int cx, int cy, float lx, float ly) => O(cx, cy) + new Vector2(lx, ly);
-        public Vector2 LT(int cx, int cy, int lx, int ly) => O(cx, cy) + new Vector2(lx + 0.5f, ly + 0.5f);
-        public void T(int cx, int cy, int lx, int ly, Tile t) => M[cx * Map.RoomW + lx, cy * Map.RoomH + ly] = t;
-        public void Fill(int cx, int cy, int x0, int y0, int x1, int y1, Tile t)
-        {
-            for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1; x++)
-                T(cx, cy, x, y, t);
-        }
-        public void Add(Entity e) => Def.Entities.Add(e);
-    }
-
-    private static readonly (int cx, int cy)[] Rooms =
-    {
-        (0, 3), (1, 3), (2, 3),
-        (0, 2), (1, 2), (2, 2),
-        (0, 1), (1, 1), (2, 1),
-        (1, 0),
-    };
 
     private static MapDef Dungeon()
     {
@@ -388,39 +364,13 @@ public static class Maps
             Music = "dungeon",
             DisplayName = "The Sunken Ruin",
         };
-        var d = new DB { M = m, Def = new MapDef { Map = m } };
+        var d = new RoomBuilder(m);
 
-        foreach (var (cx, cy) in Rooms)
-        {
-            d.Fill(cx, cy, 0, 0, 15, 11, Tile.Wall);
-            d.Fill(cx, cy, 0, 11, 15, 11, Tile.WallLow);
-            d.Fill(cx, cy, 1, 1, 14, 10, Tile.Floor);
-        }
-
-        // openings between rooms
-        void OpenNS(int cx, int cyTop) // between (cx, cyTop) and (cx, cyTop + 1)
-        {
-            d.Fill(cx, cyTop, 7, 11, 8, 11, Tile.Floor);
-            d.Fill(cx, cyTop + 1, 7, 0, 8, 0, Tile.Floor);
-        }
-        void OpenEW(int cxLeft, int cy) // between (cxLeft, cy) and (cxLeft + 1, cy)
-        {
-            d.Fill(cxLeft, cy, 15, 5, 15, 6, Tile.Floor);
-            d.Fill(cxLeft + 1, cy, 0, 5, 0, 6, Tile.Floor);
-        }
         Door NorthDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 8, 0.5f), false);
         Door EastDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 15.5f, 6), true);
 
-        bool RoomClear(GameWorld w, int cx, int cy)
-        {
-            var r = new Point(cx, cy);
-            foreach (var e in w.All<Enemy>())
-                if (e.CountsForClear && w.Map.RoomOf(e.Pos) == r) return false;
-            return true;
-        }
-
         // ---------------- (1,3) entrance hall
-        OpenEW(0, 3); OpenEW(1, 3); OpenNS(1, 2);
+        d.OpenEW(0, 3); d.OpenEW(1, 3); d.OpenNS(1, 2);
         d.Fill(1, 3, 7, 11, 8, 11, Tile.Floor); // way out
         m.Warps.Add(new Warp { Area = new Rectangle(16 + 7, 36 + 11, 2, 1), TargetMap = "overworld", TargetPos = RuinExitPos, TargetFacing = 0 });
         d.Fill(1, 3, 7, 1, 8, 10, Tile.Carpet);
@@ -453,11 +403,11 @@ public static class Maps
         d.Add(new Breakable(d.LT(0, 3, 1, 10), true));
         d.Add(new Breakable(d.LT(0, 3, 2, 10), true));
         d.T(0, 3, 4, 3, Tile.Wall); d.T(0, 3, 11, 3, Tile.Wall); d.T(0, 3, 4, 8, Tile.Wall); d.T(0, 3, 11, 8, Tile.Wall);
-        OpenNS(0, 2);
+        d.OpenNS(0, 2);
         d.Add(NorthDoor(0, 3, DoorKind.Locked, "d_lockA"));
 
         // ---------------- (0,2) bow room: shutters close until the room is clear
-        OpenEW(0, 2);
+        d.OpenEW(0, 2);
         var bowChest = new Chest("d_bow", d.LT(0, 2, 7, 5) + new Vector2(0.5f, 0), ItemKind.Bow, true, true);
         d.Add(bowChest);
         d.Add(new Goblin(d.LT(0, 2, 3, 3)));
@@ -467,12 +417,12 @@ public static class Maps
         d.Add(new Fire(d.LT(0, 2, 14, 1), true));
         d.Add(new Fire(d.LT(0, 2, 1, 10), false));
         d.Add(new Fire(d.LT(0, 2, 14, 10), false));
-        d.Add(new Door(DoorKind.Shutter, "d_bowE", d.L(0, 2, 15.5f, 6), true) { OpenCondition = w => RoomClear(w, 0, 2) || w.Save.Has("reveal:d_bow"), StartsOpen = true });
-        d.Add(new Door(DoorKind.Shutter, "d_bowS", d.L(0, 2, 8, 11.5f), false) { Low = true, OpenCondition = w => RoomClear(w, 0, 2) || w.Save.Has("reveal:d_bow"), StartsOpen = true });
-        d.Add(new Trigger(d.LT(0, 2, 2, 2), "reveal:d_bow", w => RoomClear(w, 0, 2) && w.CurrentRoom == new Point(0, 2), w => bowChest.Reveal()));
+        d.Add(new Door(DoorKind.Shutter, "d_bowE", d.L(0, 2, 15.5f, 6), true) { OpenCondition = w => d.RoomClear(w, 0, 2) || w.Save.Has("reveal:d_bow"), StartsOpen = true });
+        d.Add(new Door(DoorKind.Shutter, "d_bowS", d.L(0, 2, 8, 11.5f), false) { Low = true, OpenCondition = w => d.RoomClear(w, 0, 2) || w.Save.Has("reveal:d_bow"), StartsOpen = true });
+        d.Add(new Trigger(d.LT(0, 2, 2, 2), "reveal:d_bow", w => d.RoomClear(w, 0, 2) && w.CurrentRoom == new Point(0, 2), w => bowChest.Reveal()));
 
         // ---------------- (1,2) bridge room: shoot the eye to raise a bridge over the chasm
-        OpenEW(1, 2); OpenNS(1, 1);
+        d.OpenEW(1, 2); d.OpenNS(1, 1);
         d.Fill(1, 2, 1, 3, 14, 4, Tile.Pit);
         var eyeBridge = new EyeSwitch("d_eyeBridge", d.L(1, 2, 4.5f, 1.4f), 0)
         {
@@ -495,10 +445,10 @@ public static class Maps
         d.Add(new Archer(d.LT(2, 2, 12, 2)));
         d.Add(new Slime(d.LT(2, 2, 10, 8)));
         d.Add(new Breakable(d.LT(2, 2, 14, 10), true));
-        d.Add(new Trigger(d.LT(2, 2, 1, 1), "reveal:d_keyB", w => RoomClear(w, 2, 2) && w.CurrentRoom == new Point(2, 2), w => keyChestB.Reveal()));
+        d.Add(new Trigger(d.LT(2, 2, 1, 1), "reveal:d_keyB", w => d.RoomClear(w, 2, 2) && w.CurrentRoom == new Point(2, 2), w => keyChestB.Reveal()));
 
         // ---------------- (1,1) antechamber
-        OpenEW(0, 1); OpenEW(1, 1); OpenNS(1, 0);
+        d.OpenEW(0, 1); d.OpenEW(1, 1); d.OpenNS(1, 0);
         foreach (var (px, py) in new[] { (4, 3), (11, 3), (4, 8), (11, 8) }) d.T(1, 1, px, py, Tile.Wall);
         d.Add(new Goblin(d.LT(1, 1, 7, 4)));
         d.Add(new Archer(d.LT(1, 1, 3, 2)));
@@ -550,33 +500,14 @@ public static class Maps
         foreach (var (px, py) in new[] { (1, 1), (14, 1), (1, 10), (14, 10) }) d.Add(new Breakable(d.LT(1, 0, px, py), true, ItemKind.Arrows));
         d.Add(new Fire(d.LT(1, 0, 4, 1), true));
         d.Add(new Fire(d.LT(1, 0, 11, 1), true));
-        d.Add(new Door(DoorKind.Shutter, "d_bossS", d.L(1, 0, 8, 11.5f), false)
-        {
-            Low = true,
-            StartsOpen = true,
-            OpenCondition = w => w.Save.Has("boss_defeated") || !golem.Awake,
-        });
         d.Add(new ArrowSpring(d.L(1, 0, 8, 9.5f)));
-        golem.OnDefeated = w =>
-        {
-            w.Save.Set("boss_defeated");
-            w.Add(new Pickup(ItemKind.HeartContainer, w.Map.RoomCentre(new Point(1, 0)) + new Vector2(-2, 1), "boss_heart"));
-            w.Add(new Pickup(ItemKind.Sunstone, golem.Pos, "sunstone"));
-            w.App.Audio.PlayMusic("dungeon");
-            w.App.Audio.Play("secret");
-        };
-        golem.OnAwake = w => w.App.Play.Banner("GRAVELMAW", "Guardian of the Sunken Ruin", true);
-        d.Add(new Trigger(d.L(1, 0, 8, 6), null, w => w.CurrentRoom == new Point(1, 0) && !w.Save.Has("boss_defeated") && w.Player.Pos.Y < 9.2f, w => golem.Wake()));
+        var restoreLair = d.BossLair(golem, "boss_defeated", "d_bossS", "Guardian of the Sunken Ruin", "dungeon",
+            ItemKind.Sunstone, "sunstone", d.L(1, 0, 6, 7), "boss_heart");
 
         d.Def.OnLoad = w =>
         {
             if (w.Save.Has("eye:d_eyeBridge")) RaiseBridge(w, true);
-            if (w.Save.Has("boss_defeated"))
-            {
-                golem.Dead = true;
-                if (!w.Save.Has("got:sunstone")) w.Add(new Pickup(ItemKind.Sunstone, golem.Pos, "sunstone"));
-                if (!w.Save.Has("got:boss_heart")) w.Add(new Pickup(ItemKind.HeartContainer, w.Map.RoomCentre(new Point(1, 0)) + new Vector2(-2, 1), "boss_heart"));
-            }
+            restoreLair(w);
             if (w.Save.Has("switch:d_swA")) { blockA.Pos = swA.Pos; blockA.Locked = true; }
             if (w.Save.Has("switch:d_swB")) { blockB.Pos = d.LT(0, 1, 3, 3); blockB.Locked = true; }
             // reset unsolved push blocks when re-entering their room

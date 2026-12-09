@@ -158,6 +158,13 @@ public sealed class TitleScene : IScene
         }
         string hint = _app.Input.UsingGamepad ? "A: select    D-pad: move" : "ENTER / SPACE: select    ARROWS: move";
         ui.Font.DrawCentered(sb, hint, new Vector2(size.X / 2f, size.Y - 40), Color.White * 0.85f, 2);
+        var input = _app.Input;
+        if (input.PadName.Length > 0)
+        {
+            string pad = "Controller: " + input.PadName + (input.PadRaw ? " (basic)" : "");
+            if (input.PadRaw && input.RawButtonHeld >= 0) pad += $"   button {input.RawButtonHeld}";
+            ui.Font.DrawCentered(sb, pad, new Vector2(size.X / 2f, size.Y - 16), Color.White * 0.7f, 2);
+        }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), Color.Black * _fade);
         sb.End();
     }
@@ -263,7 +270,7 @@ public sealed class EndingScene : IScene
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
             var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "The final chapter awaits:\nthe Gale Isles and the Windmill Spire." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
-            ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
+            ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(100, 68, 84) * ca, 2);
             if (_t > 15 && (int)(_t * 2) % 2 == 0)
                 ui.Font.DrawCentered(sb, _chapter < 4 ? "Press ENTER to continue" : "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }

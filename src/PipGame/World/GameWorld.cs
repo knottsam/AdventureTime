@@ -256,7 +256,13 @@ public sealed class GameWorld : IDisposable
             if (self is Player && e is Pickup) continue;
             var h = e.CollHalf;
             if (MathF.Abs(e.Pos.X - centre.X) < h.X + half - 0.001f && MathF.Abs(e.Pos.Y - centre.Y) < h.Y + half - 0.001f)
+            {
+                // Pip already overlapping something (arriving through a door, say) may always
+                // walk out of it rather than being frozen in place
+                if (self is Player && MathF.Abs(e.Pos.X - self.Pos.X) < h.X + half - 0.001f && MathF.Abs(e.Pos.Y - self.Pos.Y) < h.Y + half - 0.001f)
+                    continue;
                 return true;
+            }
         }
         return false;
     }

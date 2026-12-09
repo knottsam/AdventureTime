@@ -1,0 +1,8 @@
+# Normalise line endings: LF in the repository, CRLF in the working tree.
+* text=auto eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.ogg binary
+*.wav binary

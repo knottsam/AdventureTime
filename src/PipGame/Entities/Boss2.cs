@@ -9,7 +9,7 @@ namespace PipGame.Entities;
 /// When it rears up, the iron ring under its shell is exposed: hookshot the ring to yank it onto
 /// its back, then strike its soft belly. At half health it scuttles faster and shakes icicles loose.
 /// </summary>
-public sealed class Crab : Enemy
+public sealed class Crab : Enemy, IBoss
 {
     public enum S { Dormant, Emerge, Scuttle, Snap, Spray, Rear, Flipped, Recover, Dying }
     public S State = S.Dormant;
@@ -23,8 +23,8 @@ public sealed class Crab : Enemy
     private int _cycle;
     private float _icicleTimer = 3f;
     public bool Defeated;
-    public Action<GameWorld> OnDefeated;
-    public Action<GameWorld> OnAwake;
+    public Action<GameWorld> OnDefeated { get; set; }
+    public Action<GameWorld> OnAwake { get; set; }
 
     public Crab(Vector2 pos)
     {
@@ -36,6 +36,9 @@ public sealed class Crab : Enemy
     }
 
     public bool Awake => State != S.Dormant;
+    public bool Dying => State == S.Dying;
+    public string BossName => "SHIVERCLAW";
+    public Color BarColour => _phase2 ? new Color(120, 200, 255) : new Color(80, 150, 240);
     public bool Phase2 => _phase2;
     public float HpFraction => MathHelper.Clamp(Hp / (float)MaxHp, 0, 1);
     public override bool Hittable => State is not (S.Dormant or S.Emerge or S.Dying);

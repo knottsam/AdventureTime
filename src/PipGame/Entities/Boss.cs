@@ -9,7 +9,7 @@ namespace PipGame.Entities;
 /// the eye in its chest opens: an arrow to the eye topples it, and then its core can be struck
 /// with the sword. At half health it gets faster, hurls rocks and calls in slimes.
 /// </summary>
-public sealed class Golem : Enemy
+public sealed class Golem : Enemy, IBoss
 {
     public enum S { Dormant, Rising, Walk, SlamWindup, Slam, EyeOpen, Throw, Stunned, Recover, Dying }
     public S State = S.Dormant;
@@ -21,8 +21,8 @@ public sealed class Golem : Enemy
     private bool _phase2;
     private int _throws;
     public bool Defeated;
-    public Action<GameWorld> OnDefeated;
-    public Action<GameWorld> OnAwake;
+    public Action<GameWorld> OnDefeated { get; set; }
+    public Action<GameWorld> OnAwake { get; set; }
 
     public Golem(Vector2 pos)
     {
@@ -38,6 +38,9 @@ public sealed class Golem : Enemy
     public bool Phase2 => _phase2;
     public float HpFraction => MathHelper.Clamp(Hp / (float)MaxHp, 0, 1);
     public bool Awake => State != S.Dormant;
+    public bool Dying => State == S.Dying;
+    public string BossName => "GRAVELMAW";
+    public Color BarColour => _phase2 ? new Color(255, 120, 60) : new Color(240, 70, 90);
 
     protected override bool OnHooked(Hit hit)
     {

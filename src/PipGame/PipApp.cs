@@ -35,6 +35,7 @@ public sealed class PipApp : Game
     private KeyboardState _prevKeys;
     public bool TestMode => _test != null;
     private float _rumble;
+    private int _rumbleSlot;
 
     /// <summary>Shakes the gamepad briefly (if one is connected and the player hasn't turned it off).</summary>
     public void Rumble(float strength, float seconds)
@@ -42,9 +43,10 @@ public sealed class PipApp : Game
         if (TestMode || !Settings.Rumble) return;
         try
         {
-            if (GamePad.GetState(PlayerIndex.One).IsConnected)
+            if (Input.PadIndex >= 0)
             {
-                GamePad.SetVibration(PlayerIndex.One, strength, strength);
+                _rumbleSlot = Input.PadIndex;
+                GamePad.SetVibration(_rumbleSlot, strength, strength);
                 _rumble = seconds;
             }
         }
@@ -172,7 +174,7 @@ public sealed class PipApp : Game
         if (_rumble > 0)
         {
             _rumble -= dt;
-            if (_rumble <= 0) try { GamePad.SetVibration(PlayerIndex.One, 0, 0); } catch { }
+            if (_rumble <= 0) try { GamePad.SetVibration(_rumbleSlot, 0, 0); } catch { }
         }
 
         _test?.BeforeUpdate();

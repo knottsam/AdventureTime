@@ -683,22 +683,16 @@ public sealed class PlayScene : IScene
         }
 
         // boss health
-        var golem = World.All<Golem>().FirstOrDefault(g => g.Awake && World.InCurrentRoom(g.Pos) && g.State != Golem.S.Dying);
-        var crab = World.All<Crab>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Crab.S.Dying);
-        var corvin = World.All<Corvin>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Corvin.S.Dying);
-        var storm = World.All<Stormwing>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Stormwing.S.Dying);
-        if (golem != null || crab != null || corvin != null || storm != null)
+        var boss = World.All<Enemy>().FirstOrDefault(e => e is IBoss b && b.Awake && !b.Dying && World.InCurrentRoom(e.Pos)) as IBoss;
+        if (boss != null)
         {
-            string bossName = golem != null ? "GRAVELMAW" : crab != null ? "SHIVERCLAW" : corvin != null ? "CORVIN ASHFEATHER" : "STORMWING";
-            float frac = golem?.HpFraction ?? crab?.HpFraction ?? corvin?.HpFraction ?? storm.HpFraction;
-            bool p2 = golem?.Phase2 ?? crab?.Phase2 ?? corvin?.Phase2 ?? storm.Phase2;
+            float frac = boss.HpFraction;
             int w = 520, h = 22;
             var r = new Rectangle(size.X / 2 - w / 2, size.Y - 54, w, h);
-            ui.TextCentered(sb, bossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
+            ui.TextCentered(sb, boss.BossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
             ui.Rect(sb, new Rectangle(r.X - 4, r.Y - 4, r.Width + 8, r.Height + 8), new Color(30, 20, 30));
             ui.Rect(sb, r, new Color(80, 40, 50));
-            var barCol = storm != null ? (p2 ? new Color(255, 220, 90) : new Color(120, 170, 230)) : corvin != null ? (p2 ? new Color(255, 150, 60) : new Color(170, 80, 220)) : crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
-            ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), barCol);
+            ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), boss.BarColour);
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), 5), Color.White * 0.35f);
         }
     }
@@ -837,7 +831,7 @@ public sealed class PlayScene : IScene
             if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
             ui.Font.Draw(sb, label, pos, c, 3, false);
         }
-        ui.Font.DrawCentered(sb, "TAB / BACK: items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(120, 100, 110), 2);
+        ui.Font.DrawCentered(sb, "TAB / BACK: items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(100, 68, 84), 2);
     }
 
     private void DrawInventory(SpriteBatch sb, Point size)
@@ -860,7 +854,7 @@ public sealed class PlayScene : IScene
             var c = have ? Color.White : Color.Black * 0.25f;
             sb.Draw(icon, new Rectangle(r.X + 44, y + 2, 38, 38 * icon.Height / icon.Width), c);
             ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 2), have ? ink : ink * 0.4f, 3, false);
-            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(130, 100, 110), 2, false);
+            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(100, 68, 84), 2, false);
             y += 42;
         }
         string here = World.Map.IsDungeon ? World.Map.Name : null;
@@ -878,7 +872,7 @@ public sealed class PlayScene : IScene
         Row(ui.SnowIcon, "Snowheart", "The mountain's frozen heart", S.Has("got:snowheart"));
         Row(ui.EmberIcon, "Emberstone", "The volcano's fire", S.Has("got:emberstone"));
         Row(ui.GaleIcon, "Galestone", "The isles' living wind", S.Has("got:galestone"));
-        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 50), ink, 3, false);
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
 
         // right column: quest + controls
         int rx = r.X + 590;
@@ -898,7 +892,7 @@ public sealed class PlayScene : IScene
             "ITEMS     TAB         / BACK\n" +
             "FULLSCREEN  F11";
         ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
-        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(130, 100, 110), 2);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
     }
 
     private void DrawQuests(SpriteBatch sb, Point size)
@@ -917,7 +911,7 @@ public sealed class PlayScene : IScene
         foreach (var q in log)
         {
             ui.Font.Draw(sb, (q.Done ? "* " : "- ") + q.Title, new Vector2(r.X + 50, y), q.Done ? new Color(70, 150, 80) : ink, 3, false);
-            ui.Font.Draw(sb, ui.Font.Wrap(q.Status, 2, 600), new Vector2(r.X + 80, y + 30), new Color(130, 100, 110), 2, false);
+            ui.Font.Draw(sb, ui.Font.Wrap(q.Status, 2, 600), new Vector2(r.X + 80, y + 30), new Color(100, 68, 84), 2, false);
             y += 84;
         }
 
@@ -935,8 +929,8 @@ public sealed class PlayScene : IScene
         }
         ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
         ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
-        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(130, 100, 110), 2, false);
-        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(130, 100, 110), 2);
+        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(100, 68, 84), 2, false);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
     }
 
     private string QuestHint()

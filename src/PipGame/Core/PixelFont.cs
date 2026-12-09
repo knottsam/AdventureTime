@@ -142,8 +142,19 @@ public sealed class PixelFont
 
     public static int LineHeight(int scale) => (GlyphH + 3) * scale;
 
+    /// <summary>True for colours too dark to sit on the dark outline (alpha is premultiplied).</summary>
+    static bool IsDark(Color c)
+    {
+        if (c.A == 0) return false;
+        float luma = (0.3f * c.R + 0.59f * c.G + 0.11f * c.B) * 255f / c.A;
+        return luma < 120f;
+    }
+
     public void Draw(SpriteBatch sb, string text, Vector2 pos, Color color, int scale = 3, bool outline = true, Color? outlineColor = null, int maxChars = int.MaxValue)
     {
+        // a dark outline around dark text just smears it into a blob, so dark text
+        // drawn with the default outline is drawn crisp instead
+        if (outline && outlineColor == null && IsDark(color)) outline = false;
         var oc = outlineColor ?? new Color(28, 22, 30);
         oc = new Color(oc.R, oc.G, oc.B, color.A);
         float x = pos.X, y = pos.Y;

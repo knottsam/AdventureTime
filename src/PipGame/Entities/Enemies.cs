@@ -171,6 +171,45 @@ public abstract class Enemy : Entity
         Facing = MathHelper.WrapAngle(Facing + MathHelper.WrapAngle(target - Facing) * MathF.Min(1, dt * rate));
     }
 
+    private Vector2 _detour;
+    private float _detourTime;
+    private bool _detourLeft;
+
+    /// <summary>
+    /// Moves towards a direction, but walks around whatever blocks the way: when the straight
+    /// line makes almost no progress (a tree, a rock, a wall corner) the enemy sidesteps
+    /// for a moment instead of pushing into the obstacle for ever.
+    /// </summary>
+    protected void SteerMove(Vector2 dir, float speed, float dt)
+    {
+        if (dir.LengthSquared() < 0.0001f || speed <= 0) return;
+        dir.Normalize();
+        float want = speed * dt;
+        if (_detourTime > 0)
+        {
+            _detourTime -= dt;
+            var from = Pos;
+            W.Move(this, _detour * want, true);
+            if (Vector2.Distance(from, Pos) < want * 0.3f) _detourTime = 0; // the detour is blocked too
+            return;
+        }
+        var start = Pos;
+        W.Move(this, dir * want, true);
+        if (Vector2.Distance(start, Pos) >= want * 0.3f) return;
+        // blocked: step sideways, alternating which side is tried first (no shared random rolls,
+        // so a detour never shifts the rest of the game's random sequence)
+        var side = new Vector2(-dir.Y, dir.X);
+        _detourLeft = !_detourLeft;
+        if (_detourLeft) side = -side;
+        foreach (var s in new[] { side, -side })
+        {
+            if (W.BoxBlocked(Pos + s * 0.3f, Radius, this)) continue;
+            _detour = s;
+            _detourTime = 0.6f;
+            return;
+        }
+    }
+
     protected Vector2 RandomDir() => Vector2.Normalize(new Vector2((float)W.Rng.NextDouble() * 2 - 1, (float)W.Rng.NextDouble() * 2 - 1) + new Vector2(0.001f, 0));
 
     protected void Shadow(Renderer3D r, float size) => r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), size);
@@ -331,7 +370,7 @@ public sealed class Goblin : Enemy
                 break;
             case S.Chase:
                 TurnTowards(ToPlayer, dt);
-                W.Move(this, Vector2.Normalize(ToPlayer) * ChaseSpeed * dt, true);
+                SteerMove(ToPlayer, ChaseSpeed, dt);
                 _walk += dt * 12;
                 if (d < 1.9f)
                 {
@@ -447,7 +486,7 @@ public sealed class Archer : Enemy
         else move = new Vector2(-ToPlayer.Y, ToPlayer.X) / d * MathF.Sin(W.Time * 0.7f + Home.X) * 0.6f;
         if (move != Vector2.Zero)
         {
-            W.Move(this, move * 1.8f * dt, true);
+            SteerMove(move, move.Length() * 1.8f, dt);
             _walk += dt * 10;
         }
         _shootTimer -= dt;

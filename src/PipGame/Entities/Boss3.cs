@@ -10,7 +10,7 @@ namespace PipGame.Entities;
 /// he wraps himself in orbiting flames that only a bomb blast can break, and calls fire bats.
 /// The hookshot can also yank him down when he isn't shielded.
 /// </summary>
-public sealed class Corvin : Enemy, IBlastable
+public sealed class Corvin : Enemy, IBlastable, IBoss
 {
     public enum S { Dormant, Descend, Float, Cast, Stunned, Recover, Chant, Dying }
     public S State = S.Dormant;
@@ -24,8 +24,8 @@ public sealed class Corvin : Enemy, IBlastable
     private float _orbit;
     private float _stunLen;
     public bool Defeated;
-    public Action<GameWorld> OnDefeated;
-    public Action<GameWorld> OnAwake;
+    public Action<GameWorld> OnDefeated { get; set; }
+    public Action<GameWorld> OnAwake { get; set; }
 
     private static readonly Vector2[] Anchors = { new(8, 3.2f), new(3.5f, 3.5f), new(12.5f, 3.5f), new(4f, 7f), new(12f, 7f) };
 
@@ -39,6 +39,9 @@ public sealed class Corvin : Enemy, IBlastable
     }
 
     public bool Awake => State != S.Dormant;
+    public bool Dying => State == S.Dying;
+    public string BossName => "CORVIN ASHFEATHER";
+    public Color BarColour => _phase2 ? new Color(255, 150, 60) : new Color(170, 80, 220);
     public bool Phase2 => _phase2;
     public bool Shielded => _shield;
     public float HpFraction => MathHelper.Clamp(Hp / (float)MaxHp, 0, 1);

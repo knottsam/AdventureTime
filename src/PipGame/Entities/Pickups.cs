@@ -58,6 +58,8 @@ public sealed class Pickup : Entity
     public static void DropRandom(GameWorld w, Vector2 pos, ItemKind? forced = null, float chance = 0.4f)
     {
         ItemKind kind;
+        // a pot that always holds bombs or arrows gives an ordinary drop until Pip can use them
+        if (forced == ItemKind.Bombs && !w.Save.HasBombs || forced == ItemKind.Arrows && !w.Save.HasBow) forced = null;
         if (forced.HasValue) kind = forced.Value;
         else
         {

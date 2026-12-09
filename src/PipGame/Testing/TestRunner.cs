@@ -197,22 +197,39 @@ public sealed class TestRunner
         };
     }
 
-    private static List<Vector2> FindPath(World.GameWorld w, Vector2 from, Vector2 to)
+    /// <summary>True if the hero can stand on this tile: not solid, not a hole, no solid prop on it (enemies don't count).</summary>
+    internal static bool TileFree(World.GameWorld w, int x, int y)
     {
         var m = w.Map;
-        bool Free(int x, int y)
+        var t = m[x, y];
+        if (World.Map.IsSolid(t) || World.Map.IsHole(t) || t == World.Tile.Void) return false;
+        var c = new Vector2(x + 0.5f, y + 0.5f);
+        foreach (var e in w.Entities)
+            if (e.Solid && !e.Dead && e != w.Player)
+            {
+                var h = e.CollHalf;
+                if (MathF.Abs(e.Pos.X - c.X) < h.X + 0.3f && MathF.Abs(e.Pos.Y - c.Y) < h.Y + 0.3f && e is not Entities.Enemy) return false;
+            }
+        return true;
+    }
+
+    /// <summary>True if a straight walk from one point to another crosses only free tiles.</summary>
+    internal static bool LineClear(World.GameWorld w, Vector2 from, Vector2 to)
+    {
+        float len = Vector2.Distance(from, to);
+        int n = Math.Max(1, (int)(len / 0.25f));
+        for (int i = 1; i <= n; i++)
         {
-            var t = m[x, y];
-            if (World.Map.IsSolid(t) || World.Map.IsHole(t) || t == World.Tile.Void) return false;
-            var c = new Vector2(x + 0.5f, y + 0.5f);
-            foreach (var e in w.Entities)
-                if (e.Solid && !e.Dead && e != w.Player)
-                {
-                    var h = e.CollHalf;
-                    if (MathF.Abs(e.Pos.X - c.X) < h.X + 0.3f && MathF.Abs(e.Pos.Y - c.Y) < h.Y + 0.3f && e is not Entities.Enemy) return false;
-                }
-            return true;
+            var q = Vector2.Lerp(from, to, i / (float)n);
+            if (!TileFree(w, (int)q.X, (int)q.Y)) return false;
         }
+        return true;
+    }
+
+    internal static List<Vector2> FindPath(World.GameWorld w, Vector2 from, Vector2 to)
+    {
+        var m = w.Map;
+        bool Free(int x, int y) => TileFree(w, x, y);
         var start = new Point((int)from.X, (int)from.Y);
         var goal = new Point((int)to.X, (int)to.Y);
         var prev = new Dictionary<Point, Point>();
