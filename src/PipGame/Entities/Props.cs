@@ -4,7 +4,7 @@ using PipGame.World;
 
 namespace PipGame.Entities;
 
-public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone }
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal }
 
 // ---------------------------------------------------------------- NPCs & signs
 public sealed class Npc : Entity
@@ -35,6 +35,7 @@ public sealed class Npc : Entity
         _talkTurn = 4f;
         Facing = AngleOf(W.Player.Pos - Pos);
         W.App.Audio.Play("talk");
+        if (World.Quests.Talk(W, this)) return;
         if (OnTalk != null && OnTalk(W, this)) return;
         W.App.Play.Say(Name, Lines(W));
     }
@@ -252,6 +253,7 @@ public sealed class Door : Entity
         bool cond = OpenCondition?.Invoke(W) ?? true;
         if (cond)
         {
+            if (!Open) W.App.Audio.Play("clear"); // the room has been cleared
             SetOpen(true);
             return;
         }

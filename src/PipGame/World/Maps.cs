@@ -102,6 +102,7 @@ public static class Maps
         {
             m[px, py] = Tile.Boulder;
         }
+        E.Add(new Pickup(ItemKind.Lure, C(30, 9), "lure"));
         E.Add(new SignPost(C(25, 9) + new Vector2(0.6f, 0), "THE SUNKEN RUIN\nThe guardian Gravelmaw keeps the Sunstone safe below. Those who enter... watch its eye."));
         E.Add(new Goblin(C(20, 6)));
         E.Add(new Goblin(C(28, 6)));
@@ -117,8 +118,14 @@ public static class Maps
             float dx = (x + 0.5f - 8.5f) / 4.6f, dy = (y + 0.5f - 18f) / 3.8f;
             if (dx * dx + dy * dy < 1f) m[x, y] = Tile.Water;
         }
-        foreach (var (lx, ly) in new[] { (6, 17), (9, 19), (10, 16), (7, 20) })
+        foreach (var (lx, ly) in new[] { (6, 17), (11, 19), (10, 16), (7, 20) })
             m.AddProp(Models.Lilypad, Matrix.CreateRotationY(lx) * Matrix.CreateTranslation(lx + 0.5f, -0.26f, ly + 0.5f), outline: false);
+
+        // a little island in the pond, reached with the hookshot (heart piece)
+        m.Fill(8, 17, 9, 19, Tile.Grass);
+        E.Add(new HookPost(C(8, 18)));
+        E.Add(new HookPost(C(8, 23)));
+        E.Add(new Pickup(ItemKind.HeartPiece, C(9, 17), "hp_pond"));
 
         // east wood with a hidden clearing
         for (int y = 12; y <= 27; y++)
@@ -130,6 +137,15 @@ public static class Maps
             if (!clearing && !trail && Hash(x, y, 3) < 0.78f) m[x, y] = Hash(x, y, 4) < 0.6f ? Tile.Pine : Tile.Tree;
         }
         E.Add(new Chest("ow_clearing", C(41, 19), ItemKind.GemHoard));
+        // a nook behind a cracked boulder north of the clearing (heart piece)
+        for (int y = 12; y <= 16; y++)
+        for (int x = 42; x <= 45; x++)
+            m[x, y] = Tile.Pine;
+        m.Fill(43, 13, 44, 14, Tile.Grass);
+        m.Fill(42, 15, 42, 17, Tile.Grass);
+        m[43, 15] = Tile.Grass;
+        E.Add(new CrackedWall("ow_nook", C(42, 16), false, true));
+        E.Add(new Pickup(ItemKind.HeartPiece, C(44, 13), "hp_nook"));
         m.AddProp(Models.Stump, Matrix.CreateTranslation(42.5f, 0, 21.5f));
         m[42, 21] = Tile.Solid;
         // the east trail to Frostpeak, sealed by ice until the Sunstone is found

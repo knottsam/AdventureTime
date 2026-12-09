@@ -18,6 +18,7 @@ public static class TestScripts
         "play2" => Playthrough2(),
         "tour3" => Tour3(),
         "play3" => Playthrough3(),
+        "quests" => SideQuests(),
         _ => Smoke(),
     };
 
@@ -28,6 +29,7 @@ public static class TestScripts
     {
         P(a).Pos = new Vector2(x, z);
         P(a).Facing = facing;
+        P(a).StopMomentum();
     });
 
     private static Step Room(int cx, int cy, float lx = 8, float ly = 9) => Teleport(cx * 16 + lx, cy * 12 + ly);
@@ -340,11 +342,13 @@ public static class TestScripts
     }
 
     private static Step Push(Vector2 dir, int times) => new PushStep { Dir = dir, Times = times };
+    private static Step PushTo(Vector2 dir, Vector2 blockTarget) => new PushStep { Dir = dir, Times = 99, Target = blockTarget };
 
     private sealed class PushStep : Step
     {
         public Vector2 Dir;
         public int Times;
+        public Vector2? Target;
         private int _start;
         private PushBlock _b;
 
@@ -357,14 +361,21 @@ public static class TestScripts
                 _start = _b.Pushes;
             }
             t.App.Input.ScriptMove = Dir;
+            if (Target.HasValue && Vector2.Distance(_b.Pos, Target.Value) < 0.05f)
+            {
+                t.App.Input.ScriptMove = Vector2.Zero;
+                return true;
+            }
             if (_b.Pushes - _start >= Times && f > 30)
             {
                 t.App.Input.ScriptMove = Vector2.Zero;
                 return f > 60 + (_b.Pushes - _start) * 0; // let the last slide finish
             }
-            if (f > 60 * 3 * Times + 120)
+            if (f > 60 * 3 * Math.Min(Times, 8) + 120)
             {
-                t.Fail($"Push block stuck after {_b.Pushes - _start}/{Times} pushes at {_b.Pos}");
+                var pl = P(t.App);
+                t.Fail($"Push block stuck after {_b.Pushes - _start}/{Times} pushes at {_b.Pos} (pip {pl.Pos} {pl.State} facing {pl.Facing:0.00} charge {pl.Charge:0.00} tile {W(t.App).TileAt(pl.Pos)})");
+                t.RequestShot("push_fail");
                 t.App.Input.ScriptMove = Vector2.Zero;
                 return true;
             }
@@ -506,7 +517,7 @@ public static class TestScripts
             Fight(),
             PathTo(G(0, 1, 9f, 5.5f), 600, 0.1f),
             PathTo(G(0, 1, 8.45f, 6.5f), 600, 0.08f),
-            Push(new Vector2(-1, 0), 4),
+            PushTo(new Vector2(-1, 0), G(0, 1, 3.5f, 6.5f)),
             PathTo(G(0, 1, 4.5f, 7.5f), 600, 0.1f),
             PathTo(G(0, 1, 3.5f, 7.45f), 600, 0.08f),
             Push(new Vector2(0, -1), 3),
@@ -594,7 +605,7 @@ public static class TestScripts
             Wait(30),
             // quit to title and continue
             Press(Btn.Pause), Wait(6),
-            Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4),
+            Press(Btn.Up), Wait(4),
             Press(Btn.Confirm),
             Until(a => a.Scene is Scenes.TitleScene, 200, "title"),
             Wait(50),
@@ -620,6 +631,10 @@ public static class TestScripts
             new HoldStep(Btn.Shield, 20), Do(a => a.Input.ScriptButtons[(int)Btn.Shield] = true), Wait(1), Shot("a_shield"), Do(a => a.Input.ScriptButtons[(int)Btn.Shield] = false),
             Press(Btn.Roll), Wait(8), Shot("a_roll"), Wait(20),
             Face(East), Press(Btn.Item), Wait(10), Shot("a_bow"), Wait(14), Shot("a_arrow_flight"), Wait(30),
+            new HoldStep(Btn.Sword, 70), Do(a => a.Input.ScriptButtons[(int)Btn.Sword] = true), Wait(1), Shot("a_charged"),
+            Do(a => a.Input.ScriptButtons[(int)Btn.Sword] = false), Wait(8),
+            Check(a => P(a).State == Player.St.Spin, "spin attack after charging"),
+            Shot("a_spin"), Wait(30),
             Do(a => a.Play.WarpTo("dungeon", Maps.DungeonEntryPos, North)),
             Wait(80),
             Move(new Vector2(0, -1), 120),
@@ -1243,5 +1258,93 @@ public static class TestScripts
             Check(a => SaveData.Read()?.Cleared == true, "game cleared"),
         };
         return s;
+    }
+
+    // ------------------------------------------------------------------ side quests
+    private static Step Talk(Vector2 standAt, float facing) => new Lambda2(new Step[] { Teleport(standAt.X, standAt.Y, facing), Wait(5), Press(Btn.Interact), Wait(10) });
+
+    private static List<Step> SideQuests()
+    {
+        return new List<Step>
+        {
+            Wait(45),
+            Chapter3Start("overworld", Maps.NewGameStart, North),
+            Do(a => { a.Save.HasBombs = true; a.Save.Bombs = 20; a.Save.Set("visited_emberkeep"); a.Save.Set("corvin_defeated"); a.Save.Set("got:emberstone"); }),
+            KeepHeroAlive(true),
+            Do(a => a.Save.Set("heartbase")),
+            Note("== Tobbin's lure"),
+            Talk(new Vector2(29.7f, 39.5f), East), SkipDialogue(),
+            Check(a => a.Save.Has("q:lure:start"), "lure quest started"),
+            Teleport(30.5f, 10.6f, North), Move(new Vector2(0, -1), 30),
+            AdvanceUntil(a => a.Save.Has("got:lure") && !a.Play.HasDialogue, 300, "picked up the lure"),
+            Talk(new Vector2(29.7f, 39.5f), East), AdvanceUntil(a => a.Save.Has("q:lure:done") && !a.Play.HasDialogue, 900, "lure returned"),
+            Check(a => a.Save.HeartPieces == 1, "heart piece from Tobbin"),
+            Note("== Wren's frost lily (start)"),
+            Talk(new Vector2(21.5f, 32.7f), North), SkipDialogue(),
+            Check(a => a.Save.Has("q:lily:start"), "lily quest started"),
+            Note("== Pond island"),
+            Teleport(8.5f, 22.6f, North), Equip("hookshot"),
+            HookTo(North, a => P(a).Pos.Y < 20.5f, "hooked onto the pond island"),
+            PathTo(new Vector2(9.5f, 17.6f), 200, 0.2f), AdvanceUntil(a => a.Save.Has("got:hp_pond") && !a.Play.HasDialogue, 400, "pond heart piece"),
+            PathTo(new Vector2(8.5f, 19.5f), 200, 0.1f),
+            HookTo(South, a => P(a).Pos.Y > 21.5f, "hooked back to shore"),
+            Note("== East woods nook"),
+            Teleport(42.5f, 18.4f, North), Wait(5),
+            BombAt(North, new Vector2(0, 1)),
+            Check(a => a.Save.Has("crack:ow_nook"), "nook boulder blown up"),
+            PathTo(new Vector2(44.5f, 13.9f), 400, 0.2f), AdvanceUntil(a => a.Save.Has("got:hp_nook") && !a.Play.HasDialogue, 400, "nook heart piece"),
+            Shot("s_nook"),
+
+            Note("== Frostpeak"),
+            Do(a => a.Play.WarpTo("frostpeak", Frostpeak.EntryPos, East)), Wait(80),
+            Teleport(36.5f, 30.5f, East),
+            PathTo(new Vector2(40.5f, 35.9f), 1500, 0.2f), AdvanceUntil(a => a.Save.Has("got:lily") && !a.Play.HasDialogue, 400, "frost lily"),
+            PathTo(new Vector2(31.5f, 20.6f), 1500, 0.3f), Move(new Vector2(0, -1), 20), AdvanceUntil(a => a.Save.Has("got:hp_lake") && !a.Play.HasDialogue, 600, "lake heart piece"),
+            Check(a => a.Save.HeartPieces == 4 && a.Save.MaxHp == 16, "four pieces made a heart"),
+            Teleport(8.5f, 15.5f, North), Equip("hookshot"),
+            HookTo(North, a => P(a).Pos.Y < 12f, "hooked onto the ledge"),
+            OpenChest(new Vector2(5.5f, 11.3f), North),
+            Check(a => a.Save.Has("got:purse"), "found Pell's purse"),
+            PathTo(new Vector2(4.5f, 10.6f), 200, 0.1f),
+            HookTo(South, a => P(a).Pos.Y > 15f, "back from the ledge"),
+            Talk(new Vector2(12.9f, 31.95f), North), AdvanceUntil(a => a.Save.Has("q:purse:done") && !a.Play.HasDialogue, 900, "purse returned"),
+            Check(a => a.Save.HeartPieces == 5, "heart piece from Pell"),
+
+            Note("== Cinder Peak"),
+            Do(a => a.Play.WarpTo("cinder", Cinder.EntryPos, West)), Wait(80),
+            Teleport(16.5f, 26.5f, West), Equip("hookshot"),
+            HookTo(West, a => P(a).Pos.X < 12f, "hooked onto the lava island"),
+            Face(North), Press(Btn.Interact), Wait(10), SkipDialogue(),
+            Check(a => a.Save.Has("got:pickaxe"), "found Dagny's pickaxe"),
+            PathTo(new Vector2(11.5f, 25.5f), 200, 0.1f),
+            HookTo(East, a => P(a).Pos.X > 15f, "back from the lava island"),
+            Talk(new Vector2(35.3f, 28.7f), East), AdvanceUntil(a => a.Save.Has("q:pick:done") && !a.Play.HasDialogue, 900, "pickaxe returned"),
+            Check(a => a.Save.HeartPieces == 6, "heart piece from Dagny"),
+            Teleport(9.5f, 7.5f, North),
+            Do(a => { foreach (var e in W(a).All<Enemy>().Where(e => Vector2.Distance(e.Pos, P(a).Pos) < 14).ToList()) e.Dead = true; }), // the imps up here would get in the hookshot's way
+            HookTo(North, a => P(a).Pos.Y < 6.5f, "hooked onto the summit lava island"),
+            PathTo(new Vector2(10.5f, 4.9f), 200, 0.2f), AdvanceUntil(a => a.Save.Has("got:hp_lava") && !a.Play.HasDialogue, 400, "lava heart piece"),
+            PathTo(new Vector2(10.5f, 5.5f), 200, 0.1f),
+            HookTo(East, a => P(a).Pos.X > 15.5f, "back from the summit island"),
+            Teleport(6.5f, 29.3f, South), Wait(5),
+            BombAt(South, new Vector2(0, -1)),
+            Check(a => a.Save.Has("crack:cp_cave"), "cave boulder blown up"),
+            OpenChest(new Vector2(6.5f, 32.4f), South),
+            Check(a => a.Save.Has("got:fireopal"), "found the fire opal"),
+
+            Note("== Back to the village"),
+            Do(a => a.Play.WarpTo("overworld", Maps.NewGameStart, North)), Wait(80),
+            Talk(new Vector2(21.5f, 32.7f), North), AdvanceUntil(a => a.Save.Has("q:lily:done") && !a.Play.HasDialogue, 900, "lily given to Wren"),
+            Talk(new Vector2(37.5f, 37.0f), North), AdvanceUntil(a => a.Save.Has("q:opal:done") && !a.Play.HasDialogue, 900, "opal given to Mira"),
+            Check(a => a.Save.HeartPieces == 8 && a.Save.MaxHp == 18, "all eight pieces: two extra hearts"),
+            Check(a => a.Save.MaxArrows == 50 && a.Save.MaxBombs == 30, "big quiver and bomb bag"),
+            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10),
+            Shot("s_quest_log"),
+            Press(Btn.Right), Wait(10),
+            Shot("s_inventory"),
+            Press(Btn.Inventory), Wait(10),
+            Do(a => a.Play.WarpTo("dungeon", Maps.DungeonEntryPos, North)), Wait(90),
+            Shot("s_minimap"),
+        };
     }
 }

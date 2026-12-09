@@ -51,6 +51,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 | Sword | J or Space | X |
 | Use item (bow / hookshot / bombs) | K | Y |
 | Swap item | Q | RB |
+| Spin attack | Hold J / Space after a swing, then release | Hold X, release |
 | Roll (invulnerable) | L or Left Shift | B |
 | Raise shield (hold) | I or Left Ctrl | LT / RT / LB |
 | Talk / read / open | E or Enter | A |
@@ -96,10 +97,29 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 - **Corvin Ashfeather**: the final boss. He floats out of reach and hurls great fireballs: swing your sword to hit them back, and when one strikes him he drops to the floor for you to attack. At half health he wraps himself in orbiting flames and calls fire bats. Plant a bomb under him while he's chanting to break the shield. Arrows interrupt his spells, and the hookshot can drag him down when he isn't shielded. He hits back sometimes, so be ready to return the fireball twice.
 - Mira now sells bombs too (5 for 20 gems). Bombs and arrows drop from pots and enemies when you're running low.
 
+### Side quests and Heart Pieces
+
+Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces.
+
+| Quest | From | Available | Reward |
+|---|---|---|---|
+| Tobbin's Lucky Lure | Tobbin (village pond) | once you have the sword | Heart Piece |
+| A Flower in the Snow | Wren | chapter two | Heart Piece |
+| Pell's Lost Purse | Old Pell (Frostpeak) | needs the hookshot | Heart Piece |
+| Dagny's Pickaxe | Dagny (Cinder Peak) | needs the hookshot | Heart Piece |
+| Mira's Fire Opal | Mira (shop) | chapter three, needs bombs | Big Quiver (50 arrows) and Big Bomb Bag (30 bombs) |
+
+There are **8 Heart Pieces** in all: four from quests and four hidden in the world (one needs bombs, two need the hookshot, one is out on Frostpeak's frozen lake). Every four pieces make a new heart.
+
+![Quest log](docs/quests.png)
+
 ### Menus and saving
 
 - Title screen, pause menu (save, music volume, quit), inventory and controls screen, game over and continue, chapter endings that lead into the next chapter, and a final ending.
-- One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows.
+- One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows. The title screen shows a summary of it (chapter, hearts, gems, play time).
+- Pause menu settings: music volume, sound volume and controller rumble, saved to `settings.json` next to the save.
+- In dungeons, a minimap in the bottom-right corner fills in as you explore. The boss room is marked once you have its Big Key.
+- Game feel: a brief hit-stop when blows land, controller rumble when you're hurt or near a blast, and a chime when a sealed room opens.
 
 ### Tips
 
@@ -134,7 +154,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
+Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

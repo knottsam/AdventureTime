@@ -35,6 +35,7 @@ public sealed class Bomb : Entity
     {
         w.App.Audio.Play("boom");
         w.Shake(0.45f);
+        w.App.Rumble(0.5f, 0.25f);
         var p3 = new Vector3(at.X, 0.4f, at.Y);
         w.Burst(p3, Pal.Flame, 22, 5f, 0.18f, true);
         w.Burst(p3, new Color(255, 240, 180), 10, 3.5f, 0.14f, true);

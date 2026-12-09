@@ -23,6 +23,7 @@ public sealed class TitleScene : IScene
     private int _fadeDir = -1;
     private Action _after;
     private bool _confirmNew;
+    private string _summary;
 
     public TitleScene(PipApp app)
     {
@@ -30,7 +31,17 @@ public sealed class TitleScene : IScene
         _world = new GameWorld(app);
         _world.Load(Maps.Build("overworld"), new Vector2(24, 33), 0);
         _world.HidePlayer = true;
-        if (SaveData.Exists()) _items.Add("Continue");
+        if (SaveData.Exists())
+        {
+            _items.Add("Continue");
+            var sv = SaveData.Read();
+            if (sv != null)
+            {
+                var t = TimeSpan.FromSeconds(sv.PlayTime);
+                string where = sv.Cleared ? "Cleared!" : $"Chapter {sv.Chapter}";
+                _summary = $"{where}   Hearts {sv.MaxHp / 2}   Gems {sv.Gems}   {(int)t.TotalHours}:{t.Minutes:00}";
+            }
+        }
         _items.Add("New game");
         _items.Add("Quit");
         _app.Audio.PlayMusic("title");
@@ -133,6 +144,8 @@ public sealed class TitleScene : IScene
             var pos = new Vector2(size.X / 2f, r.Y + 50 + i * 54);
             ui.Font.DrawCentered(sb, (i == _sel && !_confirmNew ? "> " : "") + _items[i], pos, col, 4);
         }
+        if (_summary != null && _items[_sel] == "Continue" && !_confirmNew)
+            ui.Font.DrawCentered(sb, _summary, new Vector2(size.X / 2f, r.Bottom + 26), Color.White, 2);
         if (_confirmNew)
         {
             var cr = new Rectangle(size.X / 2 - 330, 300, 660, 190);

@@ -62,6 +62,11 @@ public static class Cinder
             m[px, py] = Tile.Solid;
             m.AddProp(Models.ObsidianPillar, Matrix.CreateTranslation(px + 0.5f, 0, py + 0.5f));
         }
+        // an island in the west lava pool (heart piece)
+        m.Fill(9, 4, 10, 5, Tile.Ash);
+        E.Add(new HookPost(C(9, 4)));
+        E.Add(new HookPost(C(17, 5)));
+        E.Add(new Pickup(ItemKind.HeartPiece, C(10, 4), "hp_lava"));
         E.Add(new Goblin(C(18, 6)) { Fire = true });
         E.Add(new Goblin(C(24, 6)) { Fire = true });
         E.Add(new SignPost(C(19, 3) + new Vector2(0, 1), "EMBER KEEP\nTurn back, fox. - C.A."));
@@ -77,7 +82,7 @@ public static class Cinder
         // a lava pool in the south-west with an island (hookshot)
         m.Fill(6, 23, 15, 28, Tile.Lava);
         m.Fill(9, 25, 11, 26, Tile.Ash);
-        E.Add(new Chest("cp_island", C(11, 26), ItemKind.GemRed));
+        E.Add(new Chest("cp_island", C(10, 25), ItemKind.Pickaxe));
         E.Add(new HookPost(C(9, 26)));
         E.Add(new HookPost(C(17, 25)));
 
@@ -86,7 +91,7 @@ public static class Cinder
         for (int y = 30; y <= 35; y++) { m[3, y] = Tile.Boulder; m[9, y] = Tile.Boulder; }
         m[6, 30] = Tile.Ash;
         E.Add(new CrackedWall("cp_cave", C(6, 30), false, true));
-        E.Add(new Chest("cp_cave", C(6, 33), ItemKind.GemHoard));
+        E.Add(new Chest("cp_cave", C(6, 33), ItemKind.FireOpal));
 
         // paths: entry -> camp -> bridge -> zigzag up to the keep
         m.Fill(28, 25, 43, 26, Tile.Path);
@@ -166,13 +171,14 @@ public static class Cinder
                 "Oi! A fox! Careful, the ground up here bites.",
                 "A crow in a big hat flew up to Ember Keep a few days back, and the whole peak started rumbling.",
                 "I keep a stash of BOMBS in there for blasting tunnels. If you find them, cracked walls won't stop you. Watch your own tail when they go off, mind.",
-                "And that lava pool to the west? There's an old hook post on an island in it. No idea what it's for.",
+                "And if you're ever near the lava pool to the west... my best PICKAXE skidded onto the island in the middle. Can't swim in lava, can I?",
             };
         return new[]
         {
             "My bombs! Put them to good use. Plant one by a cracked wall and stand well back.",
             "That crow, Corvin, loves throwing fire. My old granny always said: if someone throws a fireball at you, hit it back!",
             "And if he hides behind fire of his own... well, you've got bombs now, haven't you?",
+            "Oh, and if you blast that cracked boulder down south-west? There's an old seam in there. Opals, last I looked.",
         };
     });
 

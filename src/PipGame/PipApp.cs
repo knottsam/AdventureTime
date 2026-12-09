@@ -34,6 +34,27 @@ public sealed class PipApp : Game
     private TestRunner _test;
     private KeyboardState _prevKeys;
     public bool TestMode => _test != null;
+    private float _rumble;
+
+    /// <summary>Shakes the gamepad briefly (if one is connected and the player hasn't turned it off).</summary>
+    public void Rumble(float strength, float seconds)
+    {
+        if (TestMode || !Settings.Rumble) return;
+        try
+        {
+            if (GamePad.GetState(PlayerIndex.One).IsConnected)
+            {
+                GamePad.SetVibration(PlayerIndex.One, strength, strength);
+                _rumble = seconds;
+            }
+        }
+        catch
+        {
+            // no vibration support
+        }
+    }
+
+    public Settings Settings = Settings.Load();
     public int Frame;
 
     public PipApp(AppOptions opt)
@@ -72,6 +93,8 @@ public sealed class PipApp : Game
         Renderer = new Renderer3D(GraphicsDevice);
         Ui = new Ui(GraphicsDevice);
         Audio = new Audio(!_opt.Mute);
+        Audio.MusicVolume = Settings.MusicVolume;
+        Audio.SfxVolume = Settings.SfxVolume;
         _sb = new SpriteBatch(GraphicsDevice);
         _rt = new RenderTarget2D(GraphicsDevice, ViewW, ViewH, false, SurfaceFormat.Color, DepthFormat.Depth24, _opt.TestScript != null ? 0 : 4, RenderTargetUsage.PreserveContents);
         Play = new PlayScene(this);
@@ -131,6 +154,12 @@ public sealed class PipApp : Game
             _gdm.ToggleFullScreen();
         }
         _prevKeys = k;
+
+        if (_rumble > 0)
+        {
+            _rumble -= dt;
+            if (_rumble <= 0) try { GamePad.SetVibration(PlayerIndex.One, 0, 0); } catch { }
+        }
 
         _test?.BeforeUpdate();
         Input.Update(IsActive || _test != null);

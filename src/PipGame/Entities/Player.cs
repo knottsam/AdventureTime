@@ -7,7 +7,7 @@ namespace PipGame.Entities;
 /// <summary>Pip the fox: walks, swings a sword, rolls, blocks with a shield and fires a bow.</summary>
 public sealed class Player : Entity
 {
-    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled }
+    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled, Spin }
 
     public St State = St.Normal;
     private float _stateTime;
@@ -27,6 +27,9 @@ public sealed class Player : Entity
     private Vector2 _lastSafe;
     private Vector2 _vel;           // used for sliding on ice
     private bool _burning;          // fell into lava rather than a pit
+    private bool _charging;         // holding the sword button after a swing
+    public float Charge;            // seconds held; a spin attack is ready at ChargeTime
+    public const float ChargeTime = 0.75f;
     public Hookshot Hook;           // the hookshot head while it's out
     private Vector2 _pullTarget;
 
@@ -58,6 +61,7 @@ public sealed class Player : Entity
         {
             case St.Normal: UpdateNormal(dt); break;
             case St.Swing: UpdateSwing(dt); break;
+            case St.Spin: UpdateSpin(dt); break;
             case St.Roll: UpdateRoll(dt); break;
             case St.Bow: UpdateBow(dt); break;
             case St.Hook:
@@ -88,6 +92,7 @@ public sealed class Player : Entity
                 break;
         }
 
+        if (State != St.Normal) { _charging = false; Charge = 0; }
         if (State is St.Normal or St.Swing && W.TileAt(Pos) is not (Tile.Pit or Tile.Lava)) _lastSafe = Pos;
         CheckPit();
     }
@@ -121,7 +126,31 @@ public sealed class Player : Entity
         var move = In.Move;
         bool shield = In.Down(Btn.Shield) && S.HasShield;
         Blocking = shield;
-        float speed = WalkSpeed * (shield ? 0.45f : 1f);
+        float speed = WalkSpeed * (shield ? 0.45f : _charging ? 0.6f : 1f);
+
+        // charging a spin attack: keep holding the sword button, release to spin
+        if (_charging)
+        {
+            if (In.Down(Btn.Sword) && !shield)
+            {
+                bool wasReady = Charge >= ChargeTime;
+                Charge += dt;
+                if (!wasReady && Charge >= ChargeTime) W.App.Audio.Play("charge2");
+            }
+            else
+            {
+                bool ready = Charge >= ChargeTime;
+                _charging = false;
+                Charge = 0;
+                if (ready)
+                {
+                    SetState(St.Spin);
+                    _swingHits.Clear();
+                    W.App.Audio.Play("spin");
+                    return;
+                }
+            }
+        }
 
         bool onIce = W.TileAt(Pos) == Tile.Ice;
         var desired = move * speed;
@@ -130,7 +159,7 @@ public sealed class Player : Entity
 
         if (_vel.LengthSquared() > 0.0004f || move.LengthSquared() > 0.01f)
         {
-            if (!shield && move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+            if (!shield && !_charging && move.LengthSquared() > 0.01f) Facing = AngleOf(move);
             var (bx, by) = W.Move(this, _vel * dt, true);
             if (bx) _vel.X = 0;
             if (by) _vel.Y = 0;
@@ -330,10 +359,39 @@ public sealed class Player : Entity
                 if (e.TakeHit(new Hit { Damage = 1, Kind = HitKind.Sword, From = Pos, Source = this }))
                 {
                     W.Burst(new Vector3(e.Pos.X, 0.6f, e.Pos.Y), Color.White, 6, 3, 0.08f, true);
+                    if (e is Enemy) W.HitStop = 0.06f;
                 }
             }
         }
-        if (_stateTime > SwingTime) SetState(St.Normal);
+        if (_stateTime > SwingTime)
+        {
+            SetState(St.Normal);
+            if (In.Down(Btn.Sword))
+            {
+                _charging = true;
+                Charge = 0;
+            }
+        }
+    }
+
+    private void UpdateSpin(float dt)
+    {
+        // a full circle of steel that hits everything around Pip for double damage
+        if (_stateTime < 0.3f)
+        {
+            foreach (var e in W.Entities.ToArray())
+            {
+                if (e == this || e.Dead || !e.Hittable || _swingHits.Contains(e) || !W.IsActive(e)) continue;
+                if (Vector2.Distance(e.Pos, Pos) > 1.75f + e.Radius) continue;
+                _swingHits.Add(e);
+                if (e.TakeHit(new Hit { Damage = 2, Kind = HitKind.Sword, From = Pos, Source = this }))
+                {
+                    W.Burst(new Vector3(e.Pos.X, 0.6f, e.Pos.Y), Color.White, 8, 3, 0.09f, true);
+                    if (e is Enemy) W.HitStop = 0.07f;
+                }
+            }
+        }
+        if (_stateTime > 0.36f) SetState(St.Normal);
     }
 
     private void UpdateRoll(float dt)
@@ -398,6 +456,7 @@ public sealed class Player : Entity
         Invuln = 1.2f;
         W.App.Audio.Play("hurt");
         W.Shake(0.25f);
+        W.App.Rumble(0.6f, 0.2f);
         if (S.Hp <= 0)
         {
             SetState(St.Dead);
@@ -425,6 +484,9 @@ public sealed class Player : Entity
             W.RoomEntryFacing = Facing;
         }
     }
+
+    /// <summary>Kills any sliding momentum (used when Pip is placed somewhere directly).</summary>
+    public void StopMomentum() => _vel = Vector2.Zero;
 
     public void BeginHold(Mesh m)
     {
@@ -496,7 +558,17 @@ public sealed class Player : Entity
         var shoulderL = new Vector3(0.26f, 0.56f + bob, 0.02f);
         float armSwing = MathF.Sin(_walkPhase) * 0.6f * _speedNow;
 
-        if (State == St.Swing)
+        if (State == St.Spin)
+        {
+            float t = MathHelper.Clamp(_stateTime / 0.3f, 0, 1);
+            float phi = -1.9f + t * MathHelper.TwoPi;
+            var dir = Matrix.CreateRotationX(MathHelper.PiOver2) * Matrix.CreateRotationY(phi);
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateRotationY(phi) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
+            var hand = Vector3.Transform(new Vector3(0, 0, 0.26f), Matrix.CreateRotationY(phi)) + shoulderR;
+            r.Draw(Models.Sword, dir * Matrix.CreateTranslation(hand) * root, flash: 0.3f);
+            DrawSwoosh(r, root, phi, shoulderR, MathHelper.TwoPi * 0.8f, 1.6f);
+        }
+        else if (State == St.Swing)
         {
             float t = MathHelper.Clamp(_stateTime / (SwingTime * 0.75f), 0, 1);
             t = 1 - (1 - t) * (1 - t);
@@ -518,9 +590,24 @@ public sealed class Player : Entity
         }
         else
         {
-            r.Draw(Models.PipArm, Matrix.CreateRotationX(armSwing) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
-            if (S.HasSword)
-                r.Draw(Models.Sword, Matrix.CreateRotationZ(0.7f) * Matrix.CreateRotationX(0.2f) * Matrix.CreateTranslation(0.08f, 0.3f + bob, -0.27f) * root, flash: flash);
+            if (_charging)
+            {
+                // sword held out front, glinting when the spin is ready
+                r.Draw(Models.PipArm, Matrix.CreateRotationX(-1.2f) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
+                bool ready = Charge >= ChargeTime;
+                r.Draw(Models.Sword, Matrix.CreateRotationX(1.35f) * Matrix.CreateTranslation(shoulderR + new Vector3(0, -0.12f, 0.25f)) * root, flash: ready && (int)(W.Time * 12) % 2 == 0 ? 0.7f : flash);
+                if (ready && W.Rng.NextDouble() < 0.3)
+                {
+                    var tip = Vector3.Transform(shoulderR + new Vector3(0, -0.05f, 0.95f), root);
+                    W.Burst(tip, Color.White, 1, 1, 0.05f, true);
+                }
+            }
+            else
+            {
+                r.Draw(Models.PipArm, Matrix.CreateRotationX(armSwing) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
+                if (S.HasSword)
+                    r.Draw(Models.Sword, Matrix.CreateRotationZ(0.7f) * Matrix.CreateRotationX(0.2f) * Matrix.CreateTranslation(0.08f, 0.3f + bob, -0.27f) * root, flash: flash);
+            }
         }
 
         if (State is St.Hook or St.Pulled)
@@ -551,11 +638,11 @@ public sealed class Player : Entity
         }
     }
 
-    private void DrawSwoosh(Renderer3D r, Matrix root, float phi, Vector3 shoulder)
+    private void DrawSwoosh(Renderer3D r, Matrix root, float phi, Vector3 shoulder, float span = 1.6f, float reach = 1.15f)
     {
-        const int segs = 8;
+        const int segs = 12;
         var verts = new Microsoft.Xna.Framework.Graphics.VertexPositionColor[segs * 6];
-        float start = MathF.Max(-1.9f, phi - 1.6f);
+        float start = span > 2 ? phi - span : MathF.Max(-1.9f, phi - span);
         int n = 0;
         for (int i = 0; i < segs; i++)
         {
@@ -565,8 +652,8 @@ public sealed class Player : Entity
             Vector3 P(float a, float rad) => Vector3.Transform(Vector3.Transform(new Vector3(0, 0, rad), Matrix.CreateRotationY(a)) + shoulder + new Vector3(0, -0.05f, 0), root);
             var c0 = new Color(255, 255, 255) * (alpha0 * 0.6f);
             var c1 = new Color(255, 255, 255) * (alpha1 * 0.6f);
-            var in0 = P(a0, 0.45f); var out0 = P(a0, 1.15f);
-            var in1 = P(a1, 0.45f); var out1 = P(a1, 1.15f);
+            var in0 = P(a0, 0.45f); var out0 = P(a0, reach);
+            var in1 = P(a1, 0.45f); var out1 = P(a1, reach);
             verts[n++] = new(in0, c0 * 0.2f); verts[n++] = new(out0, c0); verts[n++] = new(out1, c1);
             verts[n++] = new(in0, c0 * 0.2f); verts[n++] = new(out1, c1); verts[n++] = new(in1, c1 * 0.2f);
         }

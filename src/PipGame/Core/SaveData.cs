@@ -17,6 +17,7 @@ public sealed class SaveData
     public bool HasBombs { get; set; }
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
+    public int HeartPieces { get; set; }
     public string Equipped { get; set; } = "bow";
     public Dictionary<string, int> KeyRing { get; set; } = new();
     public int Chapter { get; set; } = 1;

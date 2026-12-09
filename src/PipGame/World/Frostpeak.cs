@@ -73,10 +73,10 @@ public static class Frostpeak
         E.Add(new SignPost(C(20, 4), "THE GLACIER TEMPLE\nWithin sleeps Shiverclaw, keeper of the Snowheart. Its shell turns any blade."));
 
         // a hidden ledge over a crevasse (west), reached with the hookshot
-        m.Fill(3, 12, 11, 14, Tile.Pit);
+        m.Fill(2, 12, 11, 14, Tile.Pit);
         for (int y = 9; y <= 11; y++) m[12, y] = Tile.Pine;
         for (int y = 12; y <= 14; y++) m[12, y] = Tile.Pine;
-        E.Add(new Chest("fp_ledge", C(5, 10), ItemKind.GemHoard));
+        E.Add(new Chest("fp_ledge", C(5, 10), ItemKind.Purse));
         E.Add(new HookPost(C(8, 10)));
         E.Add(new HookPost(C(4, 16)));
 
@@ -89,6 +89,7 @@ public static class Frostpeak
         }
         foreach (var (bx, by) in new[] { (21, 19), (28, 21), (24, 17), (18, 21) })
             m[bx, by] = Tile.Boulder;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(31, 19), "hp_lake"));
 
         // the path: camp -> around the lake -> up the east side -> summit
         m.Fill(2, 29, 14, 29, Tile.Path);
@@ -141,6 +142,10 @@ public static class Frostpeak
             else if (h < 0.135f) m[x, y] = Tile.Boulder;
         }
 
+        // a quiet corner in the south-east where a frost lily grows
+        m.Fill(37, 33, 41, 37, Tile.Snow);
+        E.Add(new Pickup(ItemKind.FrostLily, C(40, 36), "lily"));
+
         // props for trees/boulders
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
@@ -173,6 +178,7 @@ public static class Frostpeak
                 "Ever since Shiverclaw woke, the temple has been breathing out this frost. It'll smother your meadow before long.",
                 "They say a HOOKSHOT lies inside the temple. Fire its chain at wooden posts and it'll reel you right across a chasm.",
                 "And the frozen lake? Once you get sliding on ice, you keep sliding. Tread gently.",
+                "Oh, and years ago I dropped my PURSE on a ledge over the crevasse to the west. Couldn't reach it. If you ever can, I'd be grateful.",
             };
         if (!s.HasBigKey("icetemple"))
             return new[]

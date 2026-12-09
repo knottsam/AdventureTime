@@ -67,6 +67,9 @@ public static class Models
         FireBatBody, FireBatWing, FireTurret, CorvinBody, CorvinWing, CorvinHead, CorvinStaff, Emberstone, Mole, CharredTree, ObsidianRock, ObsidianArch,
         ObsidianPillar, Crystal;
 
+    // Side quests
+    public static Mesh HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal;
+
     public static void Build()
     {
         BuildPip();
@@ -77,6 +80,62 @@ public static class Models
         BuildPickups();
         BuildFrost();
         BuildFire();
+        BuildQuestItems();
+    }
+
+    private static void BuildQuestItems()
+    {
+        var b = new MeshBuilder();
+        // a heart with one quarter outlined in gold
+        b.SetColor(new Color(255, 110, 140));
+        b.Sphere(V(-0.11f, 0.07f, 0), V(0.12f, 0.12f, 0.09f), 8, 5);
+        b.Sphere(V(0.11f, 0.07f, 0), V(0.12f, 0.12f, 0.09f), 8, 5);
+        b.Pyramid(V(0, 0.04f, 0), new Vector2(0.42f, 0.16f), V(0, -0.24f, 0));
+        b.SetColor(Pal.Gold).Box(V(0, 0, 0.1f), V(0.03f, 0.4f, 0.02f));
+        b.SetColor(Pal.Gold).Box(V(0, 0.02f, 0.1f), V(0.44f, 0.03f, 0.02f));
+        HeartPiece = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(240, 70, 70)).Sphere(V(0, 0, 0), V(0.08f, 0.08f, 0.18f), 8, 5);
+        b.SetColor(Color.White).Sphere(V(0, 0, 0.06f), V(0.085f, 0.085f, 0.08f), 8, 5);
+        b.SetColor(new Color(240, 200, 60)).Pyramid(V(0, 0, -0.16f), new Vector2(0.14f, 0.02f), V(0, 0, -0.3f));
+        b.SetColor(Pal.Steel).Box(V(0, -0.1f, 0.05f), V(0.02f, 0.12f, 0.02f));
+        b.SetColor(Pal.Black).Sphere(V(0.06f, 0.03f, 0.12f), 0.02f, 4, 3);
+        Lure = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(90, 160, 140)).Box(V(0, -0.1f, 0), V(0.03f, 0.25f, 0.03f));
+        b.SetColor(new Color(220, 245, 255));
+        for (int i = 0; i < 5; i++)
+        {
+            b.Push(Ry(i * MathHelper.TwoPi / 5) * Rz(0.0f));
+            b.Pyramid(V(0, 0.05f, 0), new Vector2(0.06f, 0.06f), V(0, 0.18f, 0.16f));
+            b.Pop();
+        }
+        b.SetColor(new Color(140, 210, 255)).Sphere(V(0, 0.08f, 0), 0.05f, 6, 4);
+        FrostLily = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(130, 70, 160)).Sphere(V(0, 0, 0), V(0.18f, 0.15f, 0.16f), 8, 5);
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.12f, 0), 0.08f, 0.1f, 0.06f, 8);
+        b.SetColor(Pal.Gold).Sphere(V(0, -0.02f, 0.15f), 0.04f, 5, 3);
+        Purse = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(Pal.Wood).Box(V(0, 0, 0), V(0.04f, 0.5f, 0.04f));
+        b.SetColor(Pal.Steel).Push(Rz(0.15f)).Box(V(0, 0.24f, 0), V(0.42f, 0.06f, 0.06f)).Pop();
+        b.SetColor(Pal.Steel).Pyramid(V(0.2f, 0.24f, 0), new Vector2(0.06f, 0.06f), V(0.3f, 0.16f, 0));
+        Pickaxe = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(255, 140, 60));
+        b.Push(Ry(0.4f));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.22f, 0.22f), V(0, 0.2f, 0));
+        b.Pyramid(V(0, 0, 0), new Vector2(0.22f, 0.22f), V(0, -0.2f, 0));
+        b.Pop();
+        b.SetColor(new Color(120, 230, 210)).Box(V(0.04f, 0.04f, 0.08f), V(0.05f, 0.06f, 0.03f));
+        b.SetColor(new Color(255, 230, 140)).Box(V(-0.05f, -0.02f, 0.09f), V(0.04f, 0.05f, 0.02f));
+        FireOpal = b.Build();
     }
 
     private static void BuildFire()

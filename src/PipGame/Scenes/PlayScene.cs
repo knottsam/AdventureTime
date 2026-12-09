@@ -31,6 +31,7 @@ public sealed class PlayScene : IScene
     private enum Overlay { None, Pause, Inventory, GameOver }
     private Overlay _overlay;
     private int _menuSel;
+    private int _invPage;
     private float _fade;          // 0 = clear, 1 = black
     private int _fadeDir;         // 1 fading out, -1 fading in
     private Action _onFadedOut;
@@ -225,6 +226,39 @@ public sealed class PlayScene : IScene
                 S.Equipped = "bombs";
                 text = new[] { "You found Dagny's BOMBS!", "Press K (Y on a gamepad) to set one down, then stand back! Blasts break cracked walls and boulders and hurt almost anything, Pip included.\nPress Q (RB) to switch items." };
                 break;
+            case ItemKind.HeartPiece:
+            {
+                S.HeartPieces++;
+                int n = S.HeartPieces % 4;
+                if (n == 0)
+                {
+                    S.MaxHp = Math.Min(24, S.MaxHp + 2);
+                    S.Hp = S.MaxHp;
+                    text = new[] { "You found a PIECE OF HEART!", "That makes four pieces: they join into a whole new HEART CONTAINER!" };
+                }
+                else text = new[] { $"You found a PIECE OF HEART! ({n}/4)", "Collect four to grow a new heart." };
+                break;
+            }
+            case ItemKind.Lure:
+                S.Set("got:lure");
+                text = new[] { "You found a LUCKY LURE!", "Red and white, with a little painted eye. This must be Tobbin's!" };
+                break;
+            case ItemKind.FrostLily:
+                S.Set("got:lily");
+                text = new[] { "You picked a FROST LILY!", "Its petals sparkle like frost and it never wilts. Wren will love it." };
+                break;
+            case ItemKind.Purse:
+                S.Set("got:purse");
+                text = new[] { "You found an old PURSE!", "It's stitched with a little owl. Maybe Old Pell would like it back." };
+                break;
+            case ItemKind.Pickaxe:
+                S.Set("got:pickaxe");
+                text = new[] { "You found a PICKAXE!", "Scratched into the handle: 'DAGNY'. She'll want this." };
+                break;
+            case ItemKind.FireOpal:
+                S.Set("got:fireopal");
+                text = new[] { "You found a FIRE OPAL!", "It glows with a warm, swirling light. Mira at the village shop would adore this." };
+                break;
             case ItemKind.Emberstone:
                 S.Set("got:emberstone");
                 text = new[] { "You took back the EMBERSTONE!", "The volcano's fury cools to a gentle glow. With the Sunstone, the Snowheart and the Emberstone safe, the seasons will turn as they should." };
@@ -313,6 +347,11 @@ public sealed class PlayScene : IScene
                 UpdatePause();
                 return;
             case Overlay.Inventory:
+                if (In.Pressed(Btn.Left) || In.Pressed(Btn.Right) || In.Pressed(Btn.Swap))
+                {
+                    _invPage = 1 - _invPage;
+                    _app.Audio.Play("menu");
+                }
                 if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || In.Pressed(Btn.Confirm))
                 {
                     _overlay = Overlay.None;
@@ -398,7 +437,7 @@ public sealed class PlayScene : IScene
         }
     }
 
-    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Quit to title" };
+    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Quit to title" };
 
     private void UpdatePause()
     {
@@ -412,14 +451,33 @@ public sealed class PlayScene : IScene
             return;
         }
         bool left = In.Pressed(Btn.Left), right = In.Pressed(Btn.Right);
-        if (_menuSel == 2 && (left || right || In.Pressed(Btn.Confirm)))
+        if (_menuSel is 2 or 3 && (left || right || In.Pressed(Btn.Confirm)))
         {
-            float[] levels = { 0f, 0.25f, 0.55f, 0.8f };
-            int i = Array.FindIndex(levels, l => MathF.Abs(l - _app.Audio.MusicVolume) < 0.01f);
+            float[] levels = { 0f, 0.25f, 0.55f, 0.8f, 1f };
+            float cur = _menuSel == 2 ? _app.Audio.MusicVolume : _app.Audio.SfxVolume;
+            int i = Array.FindIndex(levels, l => MathF.Abs(l - cur) < 0.01f);
             if (i < 0) i = 2;
             i = left ? Math.Max(0, i - 1) : (i + 1) % levels.Length;
-            _app.Audio.SetMusicVolume(levels[i]);
+            if (_menuSel == 2)
+            {
+                _app.Audio.SetMusicVolume(levels[i]);
+                _app.Settings.MusicVolume = levels[i];
+            }
+            else
+            {
+                _app.Audio.SfxVolume = levels[i];
+                _app.Settings.SfxVolume = levels[i];
+            }
+            _app.Settings.Write();
             _app.Audio.Play("menu");
+            return;
+        }
+        if (_menuSel == 4 && (left || right || In.Pressed(Btn.Confirm)))
+        {
+            _app.Settings.Rumble = !_app.Settings.Rumble;
+            _app.Settings.Write();
+            _app.Audio.Play("menu");
+            if (_app.Settings.Rumble) _app.Rumble(0.5f, 0.15f);
             return;
         }
         if (!In.Pressed(Btn.Confirm)) return;
@@ -437,7 +495,7 @@ public sealed class PlayScene : IScene
                 Toast("Game saved!");
                 _app.Audio.Play("save");
                 break;
-            case 3:
+            case 5:
                 _overlay = Overlay.None;
                 StartFade(() => _app.ShowTitle());
                 break;
@@ -551,6 +609,8 @@ public sealed class PlayScene : IScene
         }
         if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.SwordIcon, pad ? "X" : "J", true);
 
+        if (World.Map.IsDungeon) DrawMinimap(sb, size);
+
         // interaction prompt
         var target = World.Player.State == Player.St.Normal ? World.Player.FindInteractable() : null;
         if (target != null && _dlg == null && _overlay == Overlay.None)
@@ -579,6 +639,35 @@ public sealed class PlayScene : IScene
             var barCol = corvin != null ? (p2 ? new Color(255, 150, 60) : new Color(170, 80, 220)) : crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), barCol);
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), 5), Color.White * 0.35f);
+        }
+    }
+
+    /// <summary>A small map of the dungeon's rooms: visited rooms fill in as Pip explores.</summary>
+    private void DrawMinimap(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        var m = World.Map;
+        int cols = m.W / Map.RoomW, rows = m.H / Map.RoomH;
+        const int cw = 26, ch = 19, gap = 3;
+        int w = cols * (cw + gap) + 14, h = rows * (ch + gap) + 14;
+        var r = new Rectangle(size.X - w - 20, size.Y - h - 20, w, h);
+        ui.DrawPanel(sb, r, new Color(30, 22, 40, 190), new Color(255, 236, 200, 200));
+        bool bigKey = S.HasBigKey(m.Name);
+        for (int ry = 0; ry < rows; ry++)
+        for (int rx = 0; rx < cols; rx++)
+        {
+            // only cells that are real rooms (their centre tile is floor-ish)
+            var c = m.RoomCentre(new Point(rx, ry));
+            if (m[(int)c.X, (int)c.Y] == Tile.Void) continue;
+            var cell = new Rectangle(r.X + 7 + rx * (cw + gap), r.Y + 7 + ry * (ch + gap), cw, ch);
+            bool seen = S.Has($"room:{m.Name}:{rx},{ry}");
+            bool here = World.CurrentRoom == new Point(rx, ry);
+            bool boss = ry == 0 && rx == cols / 2;
+            var col = here ? ((int)(World.Time * 3) % 2 == 0 ? new Color(250, 150, 60) : new Color(255, 200, 120))
+                : seen ? new Color(200, 180, 160) : new Color(80, 70, 90);
+            if (!seen && !here && !(boss && bigKey)) col *= 0.6f;
+            ui.Rect(sb, cell, col);
+            if (boss && (seen || bigKey)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70));
         }
     }
 
@@ -667,13 +756,16 @@ public sealed class PlayScene : IScene
     {
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.55f);
-        var r = new Rectangle(size.X / 2 - 230, size.Y / 2 - 190, 460, 380);
+        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 250, 500, 500);
         ui.DrawPanel(sb, r);
         ui.Font.DrawCentered(sb, "PAUSED", new Vector2(size.X / 2f, r.Y + 50), new Color(240, 128, 46), 5);
+        string Bars(float v) => v <= 0 ? "OFF" : new string('#', Math.Max(1, (int)MathF.Round(v / 0.2f)));
         for (int i = 0; i < PauseItems.Length; i++)
         {
             string label = PauseItems[i];
-            if (i == 2) label += ": " + (_app.Audio.MusicVolume <= 0 ? "OFF" : new string('#', (int)MathF.Round(_app.Audio.MusicVolume / 0.27f)));
+            if (i == 2) label += ": " + Bars(_app.Audio.MusicVolume);
+            if (i == 3) label += ": " + Bars(_app.Audio.SfxVolume);
+            if (i == 4) label += ": " + (_app.Settings.Rumble ? "ON" : "OFF");
             var c = i == _menuSel ? new Color(240, 128, 46) : new Color(60, 40, 50);
             var pos = new Vector2(r.X + 80, r.Y + 110 + i * 56);
             if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
@@ -684,6 +776,11 @@ public sealed class PlayScene : IScene
 
     private void DrawInventory(SpriteBatch sb, Point size)
     {
+        if (_invPage == 1)
+        {
+            DrawQuests(sb, size);
+            return;
+        }
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
         var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
@@ -733,6 +830,45 @@ public sealed class PlayScene : IScene
             "ITEMS     TAB         / BACK\n" +
             "FULLSCREEN  F11";
         ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(130, 100, 110), 2);
+    }
+
+    private void DrawQuests(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var accent = new Color(240, 128, 46);
+        ui.Font.DrawCentered(sb, "SIDE QUESTS", new Vector2(r.X + 330, r.Y + 46), accent, 4);
+        var log = Quests.Log(S);
+        int y = r.Y + 92;
+        if (log.Count == 0)
+            ui.Font.Draw(sb, ui.Font.Wrap("No requests yet. Villagers sometimes need a hand: talk to everyone you meet!", 2, 560), new Vector2(r.X + 50, y), ink, 2, false);
+        foreach (var q in log)
+        {
+            ui.Font.Draw(sb, (q.Done ? "* " : "- ") + q.Title, new Vector2(r.X + 50, y), q.Done ? new Color(70, 150, 80) : ink, 3, false);
+            ui.Font.Draw(sb, ui.Font.Wrap(q.Status, 2, 600), new Vector2(r.X + 80, y + 30), new Color(130, 100, 110), 2, false);
+            y += 84;
+        }
+
+        int rx = r.X + 720;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "PIECES OF HEART", new Vector2(rx, r.Y + 40), accent, 3, false);
+        int inCurrent = S.HeartPieces % 4;
+        // a big heart split into quarters
+        var hr = new Rectangle(rx + 70, r.Y + 90, 180, 160);
+        for (int q = 0; q < 4; q++)
+        {
+            var src = new Rectangle(q % 2 == 0 ? 0 : ui.HeartFull.Width / 2, q < 2 ? 0 : ui.HeartFull.Height / 2, ui.HeartFull.Width / 2 + (q % 2), ui.HeartFull.Height / 2 + (q < 2 ? 0 : 1));
+            var dst = new Rectangle(hr.X + (q % 2) * hr.Width / 2, hr.Y + (q / 2) * hr.Height / 2, hr.Width / 2, hr.Height / 2);
+            sb.Draw(q < inCurrent ? ui.HeartFull : ui.HeartEmpty, dst, src, Color.White);
+        }
+        ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
+        ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
+        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places across all three regions, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(130, 100, 110), 2, false);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(130, 100, 110), 2);
     }
 
     private string QuestHint()

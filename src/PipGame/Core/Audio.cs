@@ -257,6 +257,9 @@ public sealed class Audio
         Add("flame", Mix(NoiseBurst(0.45, 0.45, 0.15, 1), Tone(160, 90, 0.4, 2, vol: 0.15)));
         Add("reflect", Mix(Tone(500, 1400, 0.15, 0, 0.3, vol: 0.3), Tone(1800, 2200, 0.12, 3, vol: 0.2)));
         Add("charge", Tone(200, 900, 0.7, 2, vol: 0.18, vibrato: 0.06));
+        Add("charge2", Notes(new[] { "E6", "B6" }, 0.05, 1, 0.35, 0.5, 2));
+        Add("spin", Mix(NoiseBurst(0.35, 0.55, 0.35, 1.2), Tone(600, 1400, 0.3, 3, vol: 0.18)));
+        Add("clear", Notes(new[] { "C6", "E6", "G6", "C7" }, 0.06, 0, 0.3, 0.25, 3));
         Add("save", Notes(new[] { "G5", "B5", "D6", "G6" }, 0.07, 1, 0.45, 0.5, 3));
     }
 

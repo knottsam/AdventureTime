@@ -53,6 +53,7 @@ public sealed class GameWorld : IDisposable
     public event Action<Point> RoomEntered;
 
     public SaveData Save => App.Save;
+    public float HitStop;
     public bool HidePlayer;     // title screen: no hero
     public bool FreezePlayer;   // ending: hero stands still
     public Vector3? CameraOverride;
@@ -134,6 +135,14 @@ public sealed class GameWorld : IDisposable
         Time += dt;
         FlushAdded();
 
+        if (HitStop > 0)
+        {
+            // a split-second freeze when a blow lands makes hits feel weighty
+            HitStop -= dt;
+            UpdateParticles(dt);
+            return;
+        }
+
         if (RoomTransition > 0)
         {
             RoomTransition -= dt;
@@ -207,6 +216,7 @@ public sealed class GameWorld : IDisposable
             var d = new Vector2(r.X - old.X, r.Y - old.Y);
             RoomEntryPos = Player.Pos + d * 1.6f;
         }
+        Save.Set($"room:{Map.Name}:{r.X},{r.Y}");
         RoomEntered?.Invoke(r);
     }
 
