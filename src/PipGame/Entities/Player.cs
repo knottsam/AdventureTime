@@ -205,8 +205,11 @@ public sealed class Player : Entity
         var target = FindInteractable();
         if (target != null && (In.Pressed(Btn.Interact) || In.Pressed(Btn.Sword)))
         {
+            if (W.App.Play.TalkBlocked(target)) return; // a mashed press just after this conversation ended
             Facing = AngleOf(target.Pos - Pos);
+            W.App.Play.Talking = target;
             target.Interact();
+            W.App.Play.Talking = null;
             return;
         }
 

@@ -20,6 +20,7 @@ public static class TestScripts
         "play3" => Playthrough3(),
         "quests" => SideQuests(),
         "checkpoint" => Checkpoint(),
+        "dialogue" => Dialogue(),
         _ => Smoke(),
     };
 
@@ -616,6 +617,68 @@ public static class TestScripts
             Wait(40),
             Check(a => a.Save.HasBow && a.Save.Gems == 37, "loaded the saved game"),
             Shot("m_continued"),
+        });
+        return s;
+    }
+
+    /// <summary>Turning pages next to an NPC mustn't restart the conversation; Back on a question picks the last answer.</summary>
+    private static List<Step> Dialogue()
+    {
+        int answer = -1;
+        // a real key sets several virtual buttons at once: E is Interact + Confirm, Space is Sword + Confirm
+        static Step[] Key(params Btn[] bs) => new[]
+        {
+            Do(a => { foreach (var b in bs) a.Input.ScriptButtons[(int)b] = true; }),
+            Wait(2),
+            Do(a => { foreach (var b in bs) a.Input.ScriptButtons[(int)b] = false; }),
+        };
+        var E = new[] { Btn.Interact, Btn.Confirm };
+        var Space = new[] { Btn.Sword, Btn.Confirm };
+        var s = new List<Step>();
+        s.AddRange(StartNewGame());
+        s.AddRange(new[]
+        {
+            // stand facing Mira, so a press that leaked through would talk to her instead
+            Teleport(37.5f, 36.9f, North),
+            Wait(10),
+            Check(a => P(a).FindInteractable() != null, "facing the shopkeeper"),
+            Do(a => { a.Play.Talking = P(a).FindInteractable(); a.Play.Say("Test", new[] { "Page one.", "Page two.", "Page three." }); a.Play.Talking = null; }),
+            Wait(30),
+            Shot("d_next_hint"),
+        });
+        s.AddRange(Key(E));
+        s.AddRange(new[]
+        {
+            Wait(30),
+            Check(a => a.Play.DialogueText == "Page two.", "E turns to page two"),
+        });
+        s.AddRange(Key(Space));
+        s.AddRange(new[]
+        {
+            Wait(30),
+            Check(a => a.Play.DialogueText == "Page three.", "Space turns to page three"),
+            Shot("d_close_hint"),
+        });
+        s.AddRange(Key(E));
+        s.Add(Check(a => !a.Play.HasDialogue, "E on the last page closes it"));
+        s.Add(Wait(2));
+        s.AddRange(Key(E));
+        s.AddRange(new[]
+        {
+            Wait(4),
+            Check(a => !a.Play.HasDialogue, "a mashed press straight after doesn't reopen it"),
+            Wait(30),
+        });
+        s.AddRange(Key(E));
+        s.AddRange(new[]
+        {
+            Wait(10),
+            Check(a => a.Play.HasDialogue, "a deliberate press talks to her again"),
+            SkipDialogue(),
+            Do(a => a.Play.Ask("Test", "Yes or no?", new[] { "Yes", "No" }, i => answer = i)),
+            Wait(40),
+            Press(Btn.Back), Wait(4),
+            Check(a => answer == 1, "Back picks the last answer"),
         });
         return s;
     }

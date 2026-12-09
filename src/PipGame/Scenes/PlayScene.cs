@@ -24,6 +24,7 @@ public sealed class PlayScene : IScene
         public Action<int> OnChoice;
         public int Selected;
         public bool IsItem;
+        public Entity Source; // the NPC, sign or chest Pip talked to, if any
     }
     private Dialogue _dlg;
 
@@ -52,6 +53,18 @@ public sealed class PlayScene : IScene
     private Input In => _app.Input;
 
     public bool HasDialogue => _dlg != null;
+    public string DialogueText => _dlg?.Current;
+
+    /// <summary>
+    /// A moment after a conversation closes when talking to the same NPC again is ignored, so mashing
+    /// past the last page doesn't restart it. Anyone else can be talked to straight away.
+    /// </summary>
+    public float TalkCooldown;
+    private Entity _lastTalkedTo;
+    public bool TalkBlocked(Entity target) => TalkCooldown > 0 && target == _lastTalkedTo;
+
+    /// <summary>Set while Pip is talking to something, so the dialogue it opens knows who it belongs to.</summary>
+    public Entity Talking;
     public bool HasOverlay => _overlay != Overlay.None;
     public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
 
@@ -133,13 +146,13 @@ public sealed class PlayScene : IScene
             onDone?.Invoke();
             return;
         }
-        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(pages), OnDone = onDone };
+        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(pages), OnDone = onDone, Source = Talking };
         NextPage();
     }
 
     public void Ask(string speaker, string question, string[] choices, Action<int> onChoice)
     {
-        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(new[] { question }), Choices = choices, OnChoice = onChoice };
+        _dlg = new Dialogue { Speaker = speaker, Pages = new Queue<string>(new[] { question }), Choices = choices, OnChoice = onChoice, Source = Talking };
         NextPage();
     }
 
@@ -341,9 +354,13 @@ public sealed class PlayScene : IScene
             if (_fadeDir == 1) return; // world frozen while fading out
         }
 
+        if (TalkCooldown > 0) TalkCooldown -= dt;
         if (_dlg != null)
         {
             UpdateDialogue(dt);
+            // The dialogue has used this frame's presses: don't let Pip see them too, or the press
+            // that turns a page also talks to the NPC again and restarts the conversation.
+            In.Consume();
             World.Player.Update(0); // keep the hold pose
             return;
         }
@@ -433,14 +450,19 @@ public sealed class PlayScene : IScene
                 _app.Audio.Play("menu");
                 return;
             }
+            bool back = In.Pressed(Btn.Back);
             _dlg = null;
             In.Consume();
+            TalkCooldown = 0.3f;
+            _lastTalkedTo = d.Source;
+            Talking = d.Source; // a follow-on dialogue belongs to the same NPC
             if (d.Choices != null)
             {
                 _app.Audio.Play("select");
-                d.OnChoice?.Invoke(In.Pressed(Btn.Back) ? d.Choices.Length - 1 : d.Selected);
+                d.OnChoice?.Invoke(back ? d.Choices.Length - 1 : d.Selected);
             }
             else d.OnDone?.Invoke();
+            Talking = null;
         }
     }
 
@@ -620,7 +642,7 @@ public sealed class PlayScene : IScene
 
         // interaction prompt
         var target = World.Player.State == Player.St.Normal ? World.Player.FindInteractable() : null;
-        if (target != null && _dlg == null && _overlay == Overlay.None)
+        if (target != null && _dlg == null && _overlay == Overlay.None && !TalkBlocked(target))
         {
             string label = (pad ? "A: " : "E: ") + target.InteractLabel;
             var m = ui.Font.Measure(label, 3);
@@ -753,9 +775,13 @@ public sealed class PlayScene : IScene
                 ui.Font.Draw(sb, d.Choices[i], pos, i == d.Selected ? new Color(240, 128, 46) : new Color(60, 40, 50), 3, false);
             }
         }
-        else if (done && (int)(World.Time * 3) % 2 == 0)
+        else if (done)
         {
-            ui.Text(sb, "~", new Vector2(r.Right - 50, r.Bottom - 46), new Color(240, 128, 46));
+            // say which button moves things on, and whether there's more to come
+            string hint = (In.UsingGamepad ? "A: " : "E: ") + (d.Pages.Count > 0 ? "Next" : "Close");
+            float bob = MathF.Sin(World.Time * 5) * 2;
+            var m = ui.Font.Measure(hint, 2);
+            ui.Font.Draw(sb, hint, new Vector2(r.Right - 34 - m.X, r.Bottom - 34 + bob), new Color(240, 128, 46), 2, false);
         }
     }
 
