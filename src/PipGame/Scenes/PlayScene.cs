@@ -70,7 +70,7 @@ public sealed class PlayScene : IScene
     public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
 
     // ------------------------------------------------------------ lifecycle
-    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false)
+    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false, bool chapter4Intro = false)
     {
         World?.Dispose();
         World = new GameWorld(_app);
@@ -86,6 +86,15 @@ public sealed class PlayScene : IScene
                 "Bramblewick Village, at the edge of Whisperwind Meadow.",
                 "For three nights the ground has rumbled, and the flowers have begun to wilt...",
                 "Pip the fox wakes to find the village in a worried hush.\n\nMaybe Elder Rowan knows what's going on? His house is just to the west.",
+            });
+        }
+        if (chapter4Intro)
+        {
+            Say("", new[]
+            {
+                "Weeks go by. Summer should be fading, but the leaves won't turn and the harvest won't ripen.",
+                "Above Bramblewick, a ring of storm clouds hangs in the sky and never moves.",
+                "And one morning, the old well in the village square begins to whistle...",
             });
         }
         if (chapter3Intro)
@@ -122,6 +131,7 @@ public sealed class PlayScene : IScene
         }
         if (map == "dungeon") S.Set("visited_ruin");
         if (map == "emberkeep") S.Set("visited_emberkeep");
+        if (map == "galeisles") S.Set("visited_isles");
         _app.Audio.PlayMusic(World.Map.Music);
         Banner(World.Map.DisplayName, map == "dungeon" ? "" : "");
     }
@@ -282,8 +292,18 @@ public sealed class PlayScene : IScene
                 break;
             case ItemKind.Emberstone:
                 S.Set("got:emberstone");
-                text = new[] { "You took back the EMBERSTONE!", "The volcano's fury cools to a gentle glow. With the Sunstone, the Snowheart and the Emberstone safe, the seasons will turn as they should." };
-                _chapterEnd = 3;
+                text = new[] { "You took back the EMBERSTONE!", "The volcano's fury cools to a gentle glow. With the Sunstone, the Snowheart and the Emberstone safe, surely the seasons will turn as they should..." };
+                if (!S.Has("chapter3_done")) _chapterEnd = 3;
+                break;
+            case ItemKind.GaleFan:
+                S.HasFan = true;
+                S.Equipped = "fan";
+                text = new[] { "You got the GALE FAN!", "Press K (Y on a gamepad) to send a gust of wind. It shoves foes (right off a ledge, if you're lucky), spins pinwheels, scatters leaves and pushes blocks from afar.\nPress Q (RB) to switch items." };
+                break;
+            case ItemKind.Galestone:
+                S.Set("got:galestone");
+                text = new[] { "You claimed the GALESTONE!", "A warm, rustling wind pours out across the isles. Far below, the leaves of Whisperwind Meadow begin to turn gold." };
+                _chapterEnd = 4;
                 break;
             default:
                 text = new[] { "You got something!" };
@@ -313,6 +333,11 @@ public sealed class PlayScene : IScene
                 {
                     S.Set("chapter2_done");
                     S.Chapter = 3;
+                }
+                else if (chapter == 3)
+                {
+                    S.Set("chapter3_done");
+                    S.Chapter = 4;
                 }
                 else S.Cleared = true;
                 S.Map = "overworld";
@@ -536,7 +561,7 @@ public sealed class PlayScene : IScene
     {
         S.Map = World.Map.Name;
         var pos = World.Map.IsDungeon ? Maps.RespawnPos(World.Map.Name, S) : World.Player.Pos;
-        if (!World.Map.IsDungeon && (World.Player.State != Player.St.Normal || Map.IsSolid(World.TileAt(pos)) || World.TileAt(pos) == Tile.Pit)) pos = Maps.DefaultSpawn(World.Map.Name);
+        if (!World.Map.IsDungeon && (World.Player.State != Player.St.Normal || Map.IsSolid(World.TileAt(pos)) || Map.IsHole(World.TileAt(pos)))) pos = Maps.DefaultSpawn(World.Map.Name);
         S.X = pos.X;
         S.Z = pos.Y;
         S.Write();
@@ -621,7 +646,7 @@ public sealed class PlayScene : IScene
         var active = S.ActiveItem;
         if (active != null)
         {
-            Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : ui.BombIcon;
+            Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : it == "fan" ? ui.FanIcon : ui.BombIcon;
             var icon = IconOf(active);
             bool usable = active switch { "bow" => S.Arrows > 0, "bombs" => S.Bombs > 0, _ => true };
             DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, pad ? "Y" : "K", usable);
@@ -831,21 +856,23 @@ public sealed class PlayScene : IScene
             sb.Draw(icon, new Rectangle(r.X + 44, y + 2, 38, 38 * icon.Height / icon.Width), c);
             ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 2), have ? ink : ink * 0.4f, 3, false);
             if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(130, 100, 110), 2, false);
-            y += 49;
+            y += 42;
         }
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
-        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep");
+        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire");
         Row(ui.SwordIcon, "Rowan's Sword", "Slash with J / SPACE (X)", S.HasSword);
         Row(ui.ShieldIcon, "Wooden Shield", "Hold I / CTRL (trigger)", S.HasShield);
         Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
         Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
         Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
+        Row(ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves" + (S.ActiveItem == "fan" ? "  (equipped)" : ""), S.HasFan);
         Row(ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
         Row(ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
         Row(ui.SunIcon, "Sunstone", "The meadow's light", S.Has("got:sunstone"));
         Row(ui.SnowIcon, "Snowheart", "The mountain's frozen heart", S.Has("got:snowheart"));
         Row(ui.EmberIcon, "Emberstone", "The volcano's fire", S.Has("got:emberstone"));
+        Row(ui.GaleIcon, "Galestone", "The isles' living wind", S.Has("got:galestone"));
         ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 50), ink, 3, false);
 
         // right column: quest + controls
@@ -911,6 +938,16 @@ public sealed class PlayScene : IScene
     {
         if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
         if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
+        if (S.Has("got:galestone")) return "All four stones are safe. The winds blow kindly again.";
+        if (S.Has("chapter3_done"))
+        {
+            if (!S.Has("visited_isles")) return "A whirlwind has touched down by the village well. Step into it to ride up to the Gale Isles.";
+            if (World.Map.Name != "windspire" && !S.HasFan) return "Cross the Gale Isles to the Windmill Spire in the far north.";
+            if (!S.HasFan) return "Explore the Windmill Spire. A Gale Fan is hidden somewhere inside.";
+            if (!S.HasBigKey("windspire")) return "Gust pinwheels and blow foes off the edges. Find the spire's Big Key.";
+            if (!S.Has("stormwing_defeated")) return "Face Stormwing. Blow its cyclone away with the Gale Fan, then strike.";
+            return "Take back the Galestone!";
+        }
         if (S.Has("got:emberstone")) return "All three stones are safe. The seasons turn as they should.";
         if (S.Has("chapter2_done"))
         {

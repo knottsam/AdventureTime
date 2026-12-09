@@ -7,7 +7,7 @@ namespace PipGame.Entities;
 /// <summary>Pip the fox: walks, swings a sword, rolls, blocks with a shield and fires a bow.</summary>
 public sealed class Player : Entity
 {
-    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled, Spin }
+    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled, Spin, Fan }
 
     public St State = St.Normal;
     private float _stateTime;
@@ -75,6 +75,9 @@ public sealed class Player : Entity
                 if (Hook == null || Hook.Dead) HookFinished();
                 break;
             case St.Pulled: UpdatePulled(dt); break;
+            case St.Fan:
+                if (_stateTime > 0.28f) SetState(St.Normal);
+                break;
             case St.Hurt:
                 W.Move(this, _knock * dt);
                 _knock *= MathF.Pow(0.02f, dt);
@@ -100,7 +103,7 @@ public sealed class Player : Entity
         }
 
         if (State != St.Normal) { _charging = false; Charge = 0; }
-        if (State is St.Normal or St.Swing && W.TileAt(Pos) is not (Tile.Pit or Tile.Lava)) _lastSafe = Pos;
+        if (State is St.Normal or St.Swing && !Map.IsHole(W.TileAt(Pos))) _lastSafe = Pos;
         CheckPit();
     }
 
@@ -114,7 +117,7 @@ public sealed class Player : Entity
     {
         if (State is St.Falling or St.Dead or St.Transition or St.Hold or St.Pulled) return;
         var under = W.TileAt(Pos);
-        if (under == Tile.Pit)
+        if (Map.IsDrop(under))
         {
             SetState(St.Falling);
             W.App.Audio.Play("fall");
@@ -231,7 +234,7 @@ public sealed class Player : Entity
         {
             S.CycleItem();
             W.App.Audio.Play("menu");
-            W.App.Play.Toast(S.ActiveItem switch { "bow" => "Bow ready", "hookshot" => "Hookshot ready", _ => "Bombs ready" });
+            W.App.Play.Toast(S.ActiveItem switch { "bow" => "Bow ready", "hookshot" => "Hookshot ready", "fan" => "Gale Fan ready", _ => "Bombs ready" });
         }
         if (In.Pressed(Btn.Item))
         {
@@ -255,9 +258,17 @@ public sealed class Player : Entity
                     }
                     S.Bombs--;
                     var spot = Pos + FacingDir * 0.7f;
-                    if (W.BoxBlocked(spot, 0.2f, this, ignoreEntities: true) || W.TileAt(spot) is Tile.Pit or Tile.Lava) spot = Pos;
+                    if (W.BoxBlocked(spot, 0.2f, this, ignoreEntities: true) || Map.IsHole(W.TileAt(spot))) spot = Pos;
                     W.Add(new Bomb(spot));
                     W.App.Audio.Play("fuse");
+                    break;
+                case "fan":
+                    if (W.All<Gust>().Any()) return; // one gust at a time
+                    if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+                    _vel = Vector2.Zero;
+                    SetState(St.Fan);
+                    W.Add(new Gust(this, Pos + FacingDir * 0.5f, FacingDir));
+                    W.App.Audio.Play("gust");
                     break;
                 case "hookshot":
                     if (move.LengthSquared() > 0.01f) Facing = AngleOf(move);
@@ -298,7 +309,7 @@ public sealed class Player : Entity
             Hook?.Finish();
             HookFinished();
             // never leave Pip hovering over a chasm
-            if (W.TileAt(Pos) is Tile.Pit or Tile.Lava) Pos = _lastSafe;
+            if (Map.IsHole(W.TileAt(Pos))) Pos = _lastSafe;
             return;
         }
         Pos += Vector2.Normalize(d) * step;
@@ -638,6 +649,12 @@ public sealed class Player : Entity
         {
             r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
             r.Draw(Models.HookshotGun, Matrix.CreateTranslation(0.12f, 0.52f + bob, 0.32f) * root, flash: flash);
+        }
+        else if (State == St.Fan)
+        {
+            float sweep = MathHelper.Clamp(_stateTime / 0.15f, 0, 1);
+            r.Draw(Models.PipArm, Matrix.CreateRotationX(-MathHelper.PiOver2 + 0.6f - sweep * 1.0f) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
+            r.Draw(Models.GaleFan, Matrix.CreateRotationX(0.5f - sweep * 1.2f) * Matrix.CreateTranslation(0.1f, 0.6f + bob, 0.36f) * root, flash: flash);
         }
         else if (State == St.Bow)
         {

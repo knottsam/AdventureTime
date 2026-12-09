@@ -3,7 +3,7 @@ using PipGame.Core;
 
 namespace PipGame.Entities;
 
-public enum HitKind { Sword, Arrow, Contact, Explosion, Roll, Hook }
+public enum HitKind { Sword, Arrow, Contact, Explosion, Roll, Hook, Gust }
 
 public struct Hit
 {

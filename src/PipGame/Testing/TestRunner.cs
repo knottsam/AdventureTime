@@ -278,6 +278,7 @@ public sealed class TestRunner
     public static Step KeepHeroAlive(bool on) => new Lambda { F = (t, f) => { t.KeepAlive = on; return true; } };
 
     public static Step Note(string s) => new Lambda { F = (t, f) => { t.Log(s); return true; } };
+    public static Step Probe(Func<PipApp, string> s) => new Lambda { F = (t, f) => { t.Log(s(t._app)); return true; } };
 
     /// <summary>Presses Confirm until no dialogue is showing.</summary>
     public static Step SkipDialogue(int max = 40) => new Lambda

@@ -19,6 +19,7 @@ public static class Maps
         "icetemple" => Frostpeak.Temple(),
         "cinder" => Cinder.Build(),
         "emberkeep" => Cinder.Keep(),
+        "galeisles" => Gale.Build(),
         _ => Overworld(),
     };
 
@@ -29,6 +30,7 @@ public static class Maps
         "icetemple" => Frostpeak.TempleEntryPos,
         "cinder" => Cinder.EntryPos,
         "emberkeep" => Cinder.KeepEntryPos,
+        "galeisles" => Gale.EntryPos,
         _ => NewGameStart,
     };
 
@@ -39,7 +41,11 @@ public static class Maps
         _ => MathHelper.Pi,
     };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep";
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire";
+
+    /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
+    public static readonly Point SkyRoadTile = new(22, 38);
+    public static readonly Vector2 SkyRoadLanding = new(22.5f, 39.5f);
 
     /// <summary>Each dungeon's boss door. Every dungeon puts it in the north wall of room (1,1).</summary>
     public static string BossDoorId(string map) => map switch
@@ -295,6 +301,12 @@ public static class Maps
             // the chapter-three earthquake shook the west rockfall loose
             if (w.Save.Has("chapter2_done"))
                 foreach (var c in w.All<CrackedWall>().ToList()) if (c.Pos.X < 5) c.Dead = true;
+            // chapter four: the sky road beside the well, up to the Gale Isles
+            if (w.Save.Has("chapter3_done"))
+            {
+                w.Add(new Updraught(C(SkyRoadTile.X, SkyRoadTile.Y)));
+                w.Map.Warps.Add(new Warp { Area = new Rectangle(SkyRoadTile.X, SkyRoadTile.Y, 1, 1), TargetMap = "galeisles", TargetPos = Gale.EntryPos, TargetFacing = MathHelper.Pi });
+            }
             // brambles stay cut once Pip has the sword and has cleared them before
             if (w.Save.Has("brambles_cut"))
                 foreach (var b in w.All<Breakable>().Where(b => b.Pos.Y > 29 && b.Pos.Y < 30).ToList())

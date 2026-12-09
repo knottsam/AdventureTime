@@ -116,7 +116,14 @@ public sealed class PipApp : Game
 
     public void ShowTitle() => Scene = new TitleScene(this);
 
-    public void ShowEnding(int chapter = 3) => Scene = new EndingScene(this, chapter);
+    public void ShowEnding(int chapter = 4) => Scene = new EndingScene(this, chapter);
+
+    /// <summary>After chapter three's ending, the sky road opens above the village.</summary>
+    public void BeginChapter4()
+    {
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, false, false, true);
+    }
 
     public void BeginChapter3()
     {
@@ -142,7 +149,7 @@ public sealed class PipApp : Game
     {
         Save = save;
         if (Save.Hp <= 0) Save.Hp = Math.Min(Save.MaxHp, 6);
-        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" or "cinder" or "emberkeep" ? Save.Map : "overworld";
+        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" or "cinder" or "emberkeep" or "galeisles" or "windspire" ? Save.Map : "overworld";
         var pos = Save.X >= 0 ? new Vector2(Save.X, Save.Z) : Maps.DefaultSpawn(map);
         Scene = Play;
         Play.Begin(map, pos, Maps.DefaultFacing(map), false);

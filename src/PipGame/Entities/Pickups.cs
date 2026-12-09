@@ -49,6 +49,8 @@ public sealed class Pickup : Entity
         ItemKind.Purse => Models.Purse,
         ItemKind.Pickaxe => Models.Pickaxe,
         ItemKind.FireOpal => Models.FireOpal,
+        ItemKind.GaleFan => Models.GaleFan,
+        ItemKind.Galestone => Models.Galestone,
         _ => Models.Cube,
     };
 

@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -186,6 +186,30 @@ public sealed class Ui
             "..ORO..",
             "...O...",
         }, new() { ['O'] = new Color(90, 20, 20), ['R'] = new Color(255, 100, 40), ['Y'] = new Color(255, 230, 120) });
+
+        FanIcon = Icon(new[]
+        {
+            "..OOOOO..",
+            ".OBWBWBO.",
+            "OBWBWBWBO",
+            "OWBWBWBWO",
+            ".OWBWBWO.",
+            "..OOGOO..",
+            "....C....",
+            "....C....",
+            "...OCO...",
+        }, new() { ['O'] = new Color(30, 40, 70), ['B'] = new Color(120, 180, 240), ['W'] = new Color(250, 244, 226), ['G'] = new Color(250, 198, 60), ['C'] = new Color(112, 72, 44) });
+
+        GaleIcon = Icon(new[]
+        {
+            "...O...",
+            "..OWO..",
+            ".OBWBO.",
+            "OBBWBBO",
+            ".OBBBO.",
+            "..OBO..",
+            "...O...",
+        }, new() { ['O'] = new Color(30, 50, 90), ['B'] = new Color(150, 205, 255), ['W'] = Color.White });
 
         TonicIcon = Icon(new[]
         {

@@ -21,6 +21,7 @@ public static class TestScripts
         "quests" => SideQuests(),
         "checkpoint" => Checkpoint(),
         "dialogue" => Dialogue(),
+        "gale" => GaleTour(),
         _ => Smoke(),
     };
 
@@ -1401,14 +1402,126 @@ public static class TestScripts
             Wait(30),
             Shot("r_emberstone"),
             SkipDialogue(),
-            Until(a => a.Scene is Scenes.EndingScene, 200, "final ending"),
+            Until(a => a.Scene is Scenes.EndingScene, 200, "chapter three ending"),
             Wait(60 * 16),
-            Shot("r_final_ending"),
+            Shot("r_chapter3_ending"),
             Press(Btn.Confirm),
-            Until(a => a.Scene is Scenes.TitleScene, 200, "back to title"),
-            Check(a => SaveData.Read()?.Cleared == true, "game cleared"),
+            Until(a => a.Scene == a.Play && a.Play.HasDialogue, 200, "chapter four begins"),
+            Wait(40),
+            Shot("r_chapter4_intro"),
+            SkipDialogue(),
+            Check(a => a.Save.Chapter == 4 && SaveData.Read()?.Has("chapter3_done") == true, "chapter four saved"),
         };
         return s;
+    }
+
+    // ------------------------------------------------------------------ chapter four
+    private static Step Chapter4Start(string map, Vector2 pos, float facing, bool fan = false) => Do(a =>
+    {
+        a.Save = new SaveData
+        {
+            HasSword = true, HasShield = true, HasBow = true, HasHookshot = true, HasBombs = true, Bombs = 10, Arrows = 20, MaxHp = 18, Hp = 18, Gems = 80, Chapter = 4,
+            Equipped = "bombs", HasFan = fan,
+        };
+        foreach (var f in new[] { "got:sunstone", "chapter1_done", "brambles_cut", "visited_ruin", "boss_defeated", "got:snowheart", "chapter2_done", "ice_melted", "crab_defeated",
+            "got:emberstone", "chapter3_done", "visited_emberkeep", "corvin_defeated" }) a.Save.Set(f);
+        if (fan) a.Save.Equipped = "fan";
+        a.Scene = a.Play;
+        a.Play.Begin(map, pos, facing, false);
+    });
+
+    /// <summary>A row on the Landing Isle with at least four clear tiles running east to the sky; returns the first sky tile.</summary>
+    private static Point EdgeEast(PipApp a)
+    {
+        var m = W(a).Map;
+        for (int y = 33; y <= 39; y++)
+        {
+            int x = 26;
+            while (x < m.W - 1 && m[x, y] != Tile.Sky) x++;
+            bool clear = true;
+            for (int k = 1; k <= 4; k++) clear &= m[x - k, y] is Tile.Grass or Tile.Path;
+            if (clear) return new Point(x, y);
+        }
+        return new Point(31, 36);
+    }
+
+    private static Step Gust(float facing) => new Lambda2(new Step[] { Face(facing), Press(Btn.Item), Wait(30) });
+
+
+    private static List<Step> GaleTour()
+    {
+        int hp = 0, gems = 0;
+        return new List<Step>
+        {
+            Wait(45),
+            // ride the updraught by the meadow pond up to the isles
+            Chapter4Start("overworld", Maps.SkyRoadLanding, North),
+            Wait(40), Shot("g_updraught"),
+            Move(new Vector2(0, -1), 60),
+            Until(a => W(a).Map.Name == "galeisles", 200, "reach the Gale Isles"),
+            Wait(60), Shot("g_landing"),
+            Check(a => a.Save.Has("visited_isles"), "isles visited"),
+            Talk(new Vector2(20.5f, 36.6f), North), Wait(40), Shot("g_bryn"), SkipDialogue(),
+            Teleport(24.5f, 23f, North), Wait(40), Shot("g_harvest"),
+            Teleport(9f, 23f, West), Wait(40), Shot("g_west"),
+            Teleport(40.5f, 23.5f, North), Wait(40), Shot("g_east"),
+            Teleport(24.5f, 9.5f, North), Wait(40), Shot("g_spire"),
+
+            // the Gale Fan
+            Do(a => { a.Save.HasFan = true; a.Save.Equipped = "fan"; }),
+            Teleport(24.5f, 34.5f, North), Wait(10),
+            Do(a => { foreach (var e in W(a).All<Enemy>()) if (Vector2.Distance(e.Pos, P(a).Pos) < 9) e.Dead = true; }),
+            Do(a => W(a).Add(new Goblin(new Vector2(24.5f, 32.2f)) { Sky = true, Facing = 0 })),
+            Wait(10),
+            Check(a => W(a).All<Goblin>().Any(g => g.Shielded && Vector2.Distance(g.Pos, P(a).Pos) < 4), "sky goblin carries a kite shield"),
+            Face(North), Press(Btn.Item), Wait(8), Shot("g_gust"), Wait(20),
+            Check(a => W(a).All<Goblin>().Where(g => Vector2.Distance(g.Pos, P(a).Pos) < 8).All(g => !g.Shielded), "gust tears the shield away"),
+            Do(a => { foreach (var g in W(a).All<Goblin>()) if (Vector2.Distance(g.Pos, P(a).Pos) < 8) g.Dead = true; }),
+
+            // blow a slime off the edge of the Landing Isle
+            Do(a =>
+            {
+                var e = EdgeEast(a);
+                P(a).Pos = new Vector2(e.X - 3.2f, e.Y + 0.5f);
+                P(a).Facing = East;
+                W(a).Add(new Slime(new Vector2(e.X - 1.4f, e.Y + 0.5f)) { Sky = true });
+            }),
+            Wait(4),
+            Gust(East),
+            Until(a => !W(a).All<Slime>().Any(s => Vector2.Distance(s.Pos, P(a).Pos) < 5), 180, "slime blown off the edge"),
+            Shot("g_slime_gone"),
+
+            // and Pip can fall too
+            Do(a => { hp = a.Save.Hp; var e = EdgeEast(a); P(a).Pos = new Vector2(e.X - 1.5f, e.Y + 0.5f); P(a).Facing = East; }),
+            Move(new Vector2(1, 0), 60), Wait(90), Shot("g_fall"),
+            Check(a => a.Save.Hp < hp && W(a).Map.Name == "galeisles" && W(a).Map[(int)P(a).Pos.X, (int)P(a).Pos.Y] != Tile.Sky, "falling off costs a heart and lands Pip back on the isle"),
+
+            // the West Isle pinwheel lowers the islet bridge
+            Teleport(7.5f, 26.5f, East), Wait(10), Heal(),
+            Check(a => !a.Save.Has("pinwheel:gi_islet") && W(a).Map[7, 29] == Tile.Sky, "islet bridge starts raised"),
+            Gust(East), Wait(30),
+            Check(a => a.Save.Has("pinwheel:gi_islet") && W(a).Map[7, 29] == Tile.Bridge, "pinwheel lowers the islet bridge"),
+            Shot("g_pinwheel_bridge"),
+            Do(a => gems = a.Save.Gems),
+            WalkTo(new Vector2(7.5f, 32.3f), 300, 0.2f),
+            OpenChest(new Vector2(7.5f, 32.4f), South),
+            SkipDialogue(),
+            Check(a => a.Save.Gems > gems, "islet treasure"),
+
+            // a leaf pile hides a gem
+            Do(a => { var m = W(a).Map; var pile = new Point(4, 23); foreach (var d in new[] { new Point(1, 0), new Point(0, 1), new Point(-1, 0), new Point(0, -1) }) if (m[pile.X + d.X, pile.Y + d.Y] is Tile.Grass or Tile.Path && m[pile.X + 2 * d.X, pile.Y + 2 * d.Y] is Tile.Grass or Tile.Path) { P(a).Pos = new Vector2(pile.X + 2 * d.X + 0.5f, pile.Y + 2 * d.Y + 0.5f); P(a).Facing = Entity.AngleOf(new Vector2(-d.X, -d.Y)); break; } }), Wait(5),
+            Do(a => { foreach (var e in W(a).All<Enemy>()) if (Vector2.Distance(e.Pos, P(a).Pos) < 8) e.Dead = true; }),
+            Press(Btn.Item), Wait(40),
+            Check(a => !W(a).All<LeafPile>().Any(l => Vector2.Distance(l.Pos, new Vector2(4.5f, 23.5f)) < 0.5f), "leaf pile blown away"),
+            Check(a => W(a).All<Pickup>().Any(p => Vector2.Distance(p.Pos, new Vector2(4.5f, 23.5f)) < 2f), "leaves hid something"),
+            Shot("g_leaves"),
+
+            // ride back down
+            Teleport(24.5f, 37.6f, South), Wait(5),
+            Move(new Vector2(0, 1), 60),
+            Until(a => W(a).Map.Name == "overworld", 200, "back down to the meadow"),
+            Wait(40), Shot("g_back_down"),
+        };
     }
 
     // ------------------------------------------------------------------ side quests

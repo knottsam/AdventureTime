@@ -16,8 +16,27 @@ public sealed class Bomb : Entity
         Radius = 0.25f;
     }
 
+    private Vector2 _roll;
+
+    /// <summary>A gust sends the bomb rolling. Off a ledge, it's gone with a distant pop.</summary>
+    public void Blow(Vector2 dir) => _roll = dir * 7f;
+
     public override void Update(float dt)
     {
+        if (_roll.LengthSquared() > 0.04f)
+        {
+            var (bx, by) = W.Move(this, _roll * dt);
+            if (bx) _roll.X = 0;
+            if (by) _roll.Y = 0;
+            _roll *= MathF.Pow(0.05f, dt);
+            if (Map.IsDrop(W.TileAt(Pos)))
+            {
+                Dead = true;
+                W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(240, 246, 255), 8, 2f, 0.12f);
+                W.App.Audio.Play("fall");
+                return;
+            }
+        }
         _fuse -= dt;
         if (W.Rng.NextDouble() < 0.5)
             W.Particles.Add(new Particle { Pos = new Vector3(Pos.X + 0.08f, 0.62f, Pos.Y - 0.05f), Vel = new Vector3(0, 1.2f, 0), Color = Pal.Flame, Size = 0.06f, Life = 0.3f, MaxLife = 0.3f, Gravity = -1, Glow = true });

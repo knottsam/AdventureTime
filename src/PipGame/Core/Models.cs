@@ -40,7 +40,7 @@ public static class Pal
 }
 
 /// <summary>All of the game's 3D models, built from primitives at start-up.</summary>
-public static class Models
+public static partial class Models
 {
     // Hero
     public static Mesh PipBody, PipHead, PipTail, PipLeg, PipArm, Sword, Shield, Bow, ArrowMesh;
@@ -80,6 +80,7 @@ public static class Models
         BuildPickups();
         BuildFrost();
         BuildFire();
+        BuildGale();
         BuildQuestItems();
     }
 

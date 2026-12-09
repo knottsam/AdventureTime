@@ -26,6 +26,23 @@ public static class Npcs
     private static string[] ElderLines(GameWorld w)
     {
         var s = w.Save;
+        if (s.Has("got:galestone"))
+            return new[] { "Four stones, four seasons. Listen to those leaves rustle, Pip! I'd almost forgotten what autumn sounded like." };
+        if (s.Has("chapter3_done"))
+        {
+            if (!s.Has("visited_isles"))
+                return new[]
+                {
+                    "Pip, I've been reading the old songs again. They don't speak of three stones. They speak of FOUR.",
+                    "Sun for summer, snow for winter, ember for the spring thaw... and the Galestone, which brings the autumn wind.",
+                    "It was kept far above the clouds, on the Gale Isles, by a great storm owl called Stormwing.",
+                    "All that meddling of Corvin's must have roused it. That's why the storm hangs over us and autumn never comes.",
+                    "And the well! It's whistling because the old sky road has opened beside it. Step into the wind, and it'll carry you up.",
+                };
+            if (!s.HasFan)
+                return new[] { "The sky folk who built the Windmill Spire lived by the wind. If there's anything up there to help you, it'll be inside that spire." };
+            return new[] { "A fan that makes its own wind! The songs say Stormwing hides inside a whirlwind of its own. Perhaps a gale of yours could blow it apart." };
+        }
         if (s.Has("got:emberstone"))
             return new[] { "All three stones, safe at last. Pip, you've done what no hero in our stories ever managed. I'm so proud of you." };
         if (s.Has("chapter2_done"))

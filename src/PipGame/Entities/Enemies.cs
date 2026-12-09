@@ -47,9 +47,52 @@ public abstract class Enemy : Entity
         return true;
     }
 
+    /// <summary>While above zero, a gust is carrying this foe: it can be blown over a ledge.</summary>
+    public float Blown;
+
+    /// <summary>How hard a gust from the Gale Fan shoves this foe (0 = not at all).</summary>
+    protected virtual float GustPush => MaxHp >= 8 ? 0f : 12f; // guardians are too big to budge
+
+    /// <summary>The Gale Fan's gust: shoves and dazes light foes. Override for special reactions.</summary>
+    protected virtual bool OnGust(Hit hit)
+    {
+        float push = GustPush;
+        if (push <= 0)
+        {
+            W.Burst(new Vector3(Pos.X, 0.8f, Pos.Y), Color.White, 4, 2, 0.06f, true);
+            return false;
+        }
+        var away = Pos - hit.From;
+        if (away.LengthSquared() < 0.0001f) away = Vector2.UnitY;
+        Knock = Vector2.Normalize(away) * push;
+        Blown = 0.7f;
+        Stun = MathF.Max(Stun, 1.0f);
+        Flash = 0.4f;
+        return true;
+    }
+
+    /// <summary>Blown off a ledge (or into lava): gone, with no drop.</summary>
+    protected virtual void FallOff()
+    {
+        Dead = true;
+        var at = new Vector3(Pos.X, 0.2f, Pos.Y);
+        if (W.TileAt(Pos) == Tile.Lava)
+        {
+            W.Burst(at, Pal.Flame, 14, 3f, 0.12f, true);
+            W.App.Audio.Play("burn");
+        }
+        else
+        {
+            W.Burst(at, new Color(240, 246, 255), 12, 2.5f, 0.16f);
+            W.App.Audio.Play("fall");
+        }
+    }
+
     public override bool TakeHit(Hit hit)
     {
-        if (Invuln > 0 || Dead) return false;
+        if (Dead) return false;
+        if (hit.Kind == HitKind.Gust) return OnGust(hit);
+        if (Invuln > 0) return false;
         if (hit.Kind == HitKind.Hook && OnHooked(hit)) return true;
         if (!Vulnerable(hit))
         {
@@ -89,6 +132,21 @@ public abstract class Enemy : Entity
             W.Move(this, Knock * dt);
             Knock *= MathF.Pow(0.004f, dt);
         }
+        if (Blown > 0)
+        {
+            Blown -= dt;
+            if (this is not Bat && Map.IsHole(W.TileAt(Pos)))
+            {
+                FallOff();
+                return true;
+            }
+            // left teetering half over the edge when the gust dies down: over it goes
+            if (Blown <= 0 && this is not Bat && W.BoxBlocked(Pos, Radius, this, ignoreEntities: true))
+            {
+                FallOff();
+                return true;
+            }
+        }
         if (ContactDamage > 0 && P.State != Player.St.Dead && Vector2.Distance(P.Pos, Pos) < Radius + P.Radius - 0.05f && HurtTime <= 0)
             P.TakeHit(new Hit { Damage = ContactDamage, Kind = HitKind.Contact, From = Pos, Source = this, Chill = ContactChill });
         if (HurtTime > 0)
@@ -126,6 +184,8 @@ public sealed class Slime : Enemy
 
     public bool Frost;
     public bool Fire;
+    public bool Sky;   // cloud puffs on the Gale Isles: light, bouncy, easily blown away
+    protected override float GustPush => Sky ? 18f : 12f;
     protected override bool OnHooked(Hit hit) => false;
 
     public Slime(Vector2 pos, bool frost = false)
@@ -142,7 +202,7 @@ public sealed class Slime : Enemy
     {
         // Frostpeak and Cinder Peak slimes are tougher, and each kind has its own trick:
         // frost slimes chill Pip on contact, fire slimes leave embers where they land.
-        if (Frost || Fire) Hp = 3;
+        if (Frost || Fire || Sky) Hp = 3;
         if (Frost) ContactChill = 2.5f;
         base.Added();
         T = (float)W.Rng.NextDouble();
@@ -156,7 +216,7 @@ public sealed class Slime : Enemy
         {
             _vy -= 22 * dt;
             Y = MathF.Max(0, Y + _vy * dt);
-            W.Move(this, _hopDir * 3.4f * dt);
+            W.Move(this, _hopDir * (Sky ? 4.4f : 3.4f) * dt);
             if (Y <= 0 && _vy < 0)
             {
                 _hopping = false;
@@ -179,7 +239,7 @@ public sealed class Slime : Enemy
         Shadow(r, 0.4f * (1 - Y * 0.3f));
         float squash = _hopping ? 1 + MathF.Min(0.25f, MathF.Abs(_vy) * 0.04f) : 1 - MathF.Max(0, 0.15f - T * 0.3f) + MathF.Sin(W.Time * 6 + Home.X) * 0.04f;
         var m = Matrix.CreateScale(1 / MathF.Sqrt(squash), squash, 1 / MathF.Sqrt(squash)) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
-        r.Draw(Fire ? Models.FireSlime : Frost ? Models.FrostSlime : Models.Slime, m, flash: Flash);
+        r.Draw(Sky ? Models.SkySlime : Fire ? Models.FireSlime : Frost ? Models.FrostSlime : Models.Slime, m, flash: Flash);
         if (Fire && W.Rng.NextDouble() < 0.08) W.Burst(new Vector3(Pos.X, 0.6f + Y, Pos.Y), Pal.Flame, 1, 0.6f, 0.06f, true);
     }
 }
@@ -195,6 +255,8 @@ public sealed class Goblin : Enemy
 
     public bool Frost;
     public bool Fire;
+    public bool Sky;        // Gale Isles goblins carry a kite shield
+    public bool Shielded;   // the kite shield turns blows from the front until a gust tears it away
 
     public Goblin(Vector2 pos, bool frost = false)
     {
@@ -213,8 +275,31 @@ public sealed class Goblin : Enemy
 
     public override void Added()
     {
-        if (Frost || Fire) Hp = 4;
+        if (Frost || Fire || Sky) Hp = 4;
+        if (Sky) Shielded = true;
         base.Added();
+    }
+
+    protected override bool Vulnerable(Hit hit)
+    {
+        if (!Shielded || hit.Kind is not (HitKind.Sword or HitKind.Arrow)) return true;
+        var toSrc = hit.From - Pos;
+        if (toSrc.LengthSquared() < 0.0001f) return true;
+        return Vector2.Dot(Vector2.Normalize(toSrc), FacingDir) < 0.3f; // only blows from behind or the side get through
+    }
+
+    protected override bool OnGust(Hit hit)
+    {
+        if (Shielded)
+        {
+            // the kite catches the wind and is torn away over the edge of the world
+            Shielded = false;
+            var away = Pos - hit.From;
+            if (away.LengthSquared() < 0.0001f) away = Vector2.UnitY;
+            W.Add(new LostShield(Pos, Vector2.Normalize(away)));
+            W.App.Audio.Play("clink");
+        }
+        return base.OnGust(hit);
     }
 
     public override void Update(float dt)
@@ -295,7 +380,8 @@ public sealed class Goblin : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.06f;
         float lean = _s == S.Windup ? -0.25f : _s == S.Lunge ? 0.3f : 0;
         var root = Matrix.CreateRotationX(lean) * Matrix.CreateTranslation(0, bob, 0) * Root();
-        r.Draw(Fire ? Models.Imp : Frost ? Models.FrostGoblin : Models.Goblin, root, flash: Flash);
+        r.Draw(Sky ? Models.SkyGoblin : Fire ? Models.Imp : Frost ? Models.FrostGoblin : Models.Goblin, root, flash: Flash);
+        if (Shielded) r.Draw(Models.KiteShield, Matrix.CreateTranslation(0.26f, 0.42f, 0.34f) * root, flash: Flash);
         float spearZ = _s == S.Windup ? -0.3f : _s == S.Lunge ? 0.35f : 0;
         float spearY = _s == S.Wander ? 0.55f : 0.42f;
         var spear = (_s == S.Wander ? Matrix.CreateRotationX(-1.1f) : Matrix.Identity) * Matrix.CreateTranslation(-0.28f, spearY, spearZ) * root;
@@ -311,6 +397,7 @@ public sealed class Archer : Enemy
     private float _walk;
 
     public bool Frost;
+    public bool Sky;
     public bool Fire;
 
     public Archer(Vector2 pos, bool frost = false)
@@ -320,6 +407,12 @@ public sealed class Archer : Enemy
         Hp = 2;
         Radius = 0.34f;
         ContactDamage = 1;
+    }
+
+    public override void Added()
+    {
+        if (Sky) Hp = 3;
+        base.Added();
     }
 
     public override void Update(float dt)
@@ -370,7 +463,7 @@ public sealed class Archer : Enemy
         float bob = MathF.Abs(MathF.Sin(_walk)) * 0.05f;
         var root = Matrix.CreateTranslation(0, bob, 0) * Root();
         float shake = _windup > 0 ? MathF.Sin(W.Time * 60) * 0.02f : 0;
-        r.Draw(Fire ? Models.ImpArcher : Frost ? Models.FrostArcher : Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
+        r.Draw(Sky ? Models.SkyArcher : Fire ? Models.ImpArcher : Frost ? Models.FrostArcher : Models.Archer, Matrix.CreateTranslation(shake, 0, 0) * root, flash: _windup > 0 && _windup < 0.25f ? 0.5f : Flash);
         r.Draw(Models.Bow, Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.05f, 0.5f, 0.32f) * root, flash: Flash);
     }
 }
@@ -385,6 +478,7 @@ public sealed class Beetle : Enemy
     private float _walk;
 
     public bool IsDizzy => _s == S.Dizzy;
+    protected override float GustPush => 6f; // heavy shell: slides, but only a little
     public bool Magma;
 
     public Beetle(Vector2 pos)

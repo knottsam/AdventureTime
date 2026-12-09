@@ -256,6 +256,7 @@ public sealed class Audio
         Add("burn", Mix(NoiseBurst(0.5, 0.5, 0.3, 1), Tone(400, 150, 0.4, 2, vol: 0.2)));
         Add("flame", Mix(NoiseBurst(0.45, 0.45, 0.15, 1), Tone(160, 90, 0.4, 2, vol: 0.15)));
         Add("reflect", Mix(Tone(500, 1400, 0.15, 0, 0.3, vol: 0.3), Tone(1800, 2200, 0.12, 3, vol: 0.2)));
+        Add("gust", Mix(NoiseBurst(0.45, 0.45, 0.12, 0.8), NoiseBurst(0.3, 0.25, 0.5, 1.5), Tone(500, 900, 0.3, 2, vol: 0.06)));
         Add("charge", Tone(200, 900, 0.7, 2, vol: 0.18, vibrato: 0.06));
         Add("charge2", Notes(new[] { "E6", "B6" }, 0.05, 1, 0.35, 0.5, 2));
         Add("spin", Mix(NoiseBurst(0.35, 0.55, 0.35, 1.2), Tone(600, 1400, 0.3, 3, vol: 0.18)));
@@ -478,6 +479,29 @@ public sealed class Audio
             "C2 C3 C2 C3 C2 C3 C2 C3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "F1 F2 F1 F2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3",
             "Eb2 Eb3 Eb2 Eb3 Eb2 Eb3 Eb2 Eb3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 G1 G2 G1 G2");
         _music["finalboss"] = ToSound(Render(160, 64, (Voice.Lead, fbLead), (Voice.Bass, fbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))));
+
+        // --- Gale Isles: D major, breezy and soaring, 120 BPM
+        string giLead =
+            "D5:2 F#5:2 A5:3 B5:1 | A5:2 F#5:2 E5:4 | G5:2 B5:2 D6:3 C#6:1 | B5:2 A5:2 F#5:4 |" +
+            "E5:2 G5:2 B5:3 A5:1 | G5:2 F#5:2 E5:2 D5:2 | E5:2 F#5:2 G5:2 A5:2 | D5:6 .:2";
+        string giBass = string.Join(" | ",
+            "D2 . A2 . D3 . A2 .", "D2 . A2 . C#3 . A2 .", "G1 . D2 . G2 . D2 .", "D2 . A2 . F#2 . A2 .",
+            "E2 . B2 . E3 . B2 .", "G1 . D2 . G2 . D2 .", "A1 . E2 . A2 . C#3 .", "D2 . A2 . D3 . . .");
+        string giArp = string.Join(" | ", "D5 F#5 A5 F#5 D5 F#5 A5 F#5", "C#5 E5 A5 E5 C#5 E5 A5 E5", "B4 D5 G5 D5 B4 D5 G5 D5", "D5 F#5 A5 F#5 D5 F#5 A5 F#5",
+            "E5 G5 B5 G5 E5 G5 B5 G5", "D5 G5 B5 G5 D5 G5 B5 G5", "C#5 E5 A5 E5 C#5 E5 A5 E5", "D5 F#5 A5 D6 A5 F#5 D5 .");
+        _music["galeisles"] = ToSound(Concat(
+            Render(120, 64, (Voice.Lead, giLead), (Voice.Bass, giBass), (Voice.Drums, Repeat("k . h . s . h h", 8))),
+            Render(120, 64, (Voice.Bass, giBass), (Voice.Arp, giArp), (Voice.Drums, Repeat("k . h . s . h .", 8)))));
+
+        // --- Windmill Spire: B dorian, clockwork and airy, 100 BPM
+        string wsLead =
+            ".:2 B4:2 C#5:2 D5:2 | E5:4 D5:2 C#5:2 | .:2 F#5:2 E5:2 D5:2 | C#5:6 .:2 |" +
+            ".:2 D5:2 E5:2 F#5:2 | G#5:4 F#5:2 E5:2 | F#5:2 E5:2 D5:2 C#5:2 | B4:6 .:2";
+        string wsBass = string.Join(" | ", Repeat("B1 . F#2 . B1 . F#2 .", 2), "A1 . E2 . A1 . E2 .", "F#1 . C#2 . F#1 . C#2 .",
+            "B1 . F#2 . B1 . F#2 .", "E2 . B2 . E2 . B2 .", "F#1 . C#2 . F#1 . C#2 .", "B1 . F#2 . B1 . . .");
+        _music["windspire"] = ToSound(Concat(
+            Render(100, 64, (Voice.Soft, wsLead), (Voice.Bass, wsBass), (Voice.Drums, Repeat("k . h h s . h .", 8))),
+            Render(100, 64, (Voice.Bass, wsBass), (Voice.Arp, Repeat("B4 D5 F#5 D5 A4 C#5 E5 C#5", 8)), (Voice.Drums, Repeat("k . h h s . h .", 8)))));
 
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";

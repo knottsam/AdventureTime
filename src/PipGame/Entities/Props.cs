@@ -4,7 +4,7 @@ using PipGame.World;
 
 namespace PipGame.Entities;
 
-public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal }
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, GaleFan, Galestone }
 
 // ---------------------------------------------------------------- NPCs & signs
 public sealed class Npc : Entity
@@ -299,7 +299,7 @@ public sealed class PushBlock : Entity
         var dest = Pos + dir;
         // destination tile must be open floor (not a pit/wall) and free of solid entities
         var t = W.TileAt(dest);
-        if (Map.IsSolid(t) || t == Tile.Pit || t == Tile.Lava) return;
+        if (Map.IsSolid(t) || Map.IsHole(t)) return;
         Solid = false;
         bool blocked = W.BoxBlocked(dest, 0.45f, this);
         Solid = true;
@@ -320,7 +320,7 @@ public sealed class PushBlock : Entity
         if (W.TileAt(Pos) != Tile.Ice || Locked) return;
         var dest = Pos + _dir;
         var t = W.TileAt(dest);
-        if (Map.IsSolid(t) || t == Tile.Pit) return;
+        if (Map.IsSolid(t) || Map.IsHole(t)) return;
         Solid = false;
         bool blocked = W.BoxBlocked(dest, 0.45f, this);
         Solid = true;

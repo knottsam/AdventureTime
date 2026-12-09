@@ -17,6 +17,7 @@ public sealed class SaveData
     public bool HasBow { get; set; }
     public bool HasHookshot { get; set; }
     public bool HasBombs { get; set; }
+    public bool HasFan { get; set; }            // the Gale Fan (chapter four)
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
     public int HeartPieces { get; set; }
@@ -51,6 +52,7 @@ public sealed class SaveData
             if (HasBow) l.Add("bow");
             if (HasHookshot) l.Add("hookshot");
             if (HasBombs) l.Add("bombs");
+            if (HasFan) l.Add("fan");
             return l;
         }
     }
@@ -80,6 +82,13 @@ public sealed class SaveData
         if (BigKey) Set("bigkey:dungeon");
         SmallKeys = 0;
         BigKey = false;
+        // Games finished before chapter four existed carry on into it.
+        if (Has("got:emberstone") && Chapter < 4)
+        {
+            Chapter = 4;
+            Set("chapter3_done");
+            Cleared = false;
+        }
         if (Has("got:snowheart") && Chapter < 3)
         {
             Chapter = 3;

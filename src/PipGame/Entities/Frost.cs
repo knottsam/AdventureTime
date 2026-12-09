@@ -168,6 +168,7 @@ public sealed class HookPost : Entity
 public sealed class Bat : Enemy
 {
     public bool Fire;
+    public bool Sky;   // a hawk: tougher and quicker on the wing
     private float _phase;
     private Vector2 _drift;
 
@@ -182,6 +183,7 @@ public sealed class Bat : Enemy
 
     public override void Added()
     {
+        if (Sky) Hp = 2;
         base.Added();
         _phase = (float)W.Rng.NextDouble() * 6;
     }
@@ -199,7 +201,7 @@ public sealed class Bat : Enemy
             _drift = Vector2.Normalize(toP * 1.4f + RandomDir() * 0.8f + new Vector2(0.001f, 0));
         }
         var swirl = new Vector2(MathF.Cos(_phase * 3), MathF.Sin(_phase * 3)) * 0.8f;
-        W.Move(this, (_drift * 3.0f + swirl) * dt);
+        W.Move(this, (_drift * (Sky ? 4.2f : 3.0f) + swirl) * dt);
         Facing = AngleOf(_drift);
     }
 
@@ -208,8 +210,8 @@ public sealed class Bat : Enemy
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
         float flap = MathF.Sin(_phase * 22) * 0.7f;
         var root = Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Y, Pos.Y);
-        var body = Fire ? Models.FireBatBody : Models.BatBody;
-        var wing = Fire ? Models.FireBatWing : Models.BatWing;
+        var body = Sky ? Models.HawkBody : Fire ? Models.FireBatBody : Models.BatBody;
+        var wing = Sky ? Models.HawkWing : Fire ? Models.FireBatWing : Models.BatWing;
         r.Draw(body, root, flash: Flash);
         r.Draw(wing, Matrix.CreateRotationZ(flap) * Matrix.CreateTranslation(0.12f, 0.05f, 0) * root, flash: Flash);
         r.Draw(wing, Matrix.CreateScale(-1, 1, 1) * Matrix.CreateRotationZ(-flap) * Matrix.CreateTranslation(-0.12f, 0.05f, 0) * root, flash: Flash);
@@ -224,6 +226,7 @@ public sealed class Turret : Enemy
     private float _cool = 1.5f;
     private float _windup;
     private Vector2 _aim;
+    protected override float GustPush => 0f; // rooted in the floor
 
     public Turret(Vector2 pos)
     {
