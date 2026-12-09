@@ -236,7 +236,7 @@ public sealed class Arrow : Projectile
 /// <summary>Projectiles fired by enemies; the hero's shield can block them.</summary>
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball }
+    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather }
     public readonly Kind K;
     private float _spin;
     public bool Reflectable;   // Pip's sword can bat it back
@@ -332,6 +332,9 @@ public sealed class EnemyShot : Projectile
         {
             case Kind.Arrow:
                 r.Draw(Models.ArrowMesh, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), new Color(255, 180, 180));
+                break;
+            case Kind.Feather:
+                r.Draw(Models.Feather, Matrix.CreateRotationZ(_spin * 0.3f) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
                 break;
             case Kind.Rock:
                 r.Draw(Models.Rock, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));

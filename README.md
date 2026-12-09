@@ -6,7 +6,9 @@ The ground under Bramblewick Village has been rumbling for three nights, and the
 
 In **chapter two**, a bitter frost creeps down from Frostpeak. The Sunstone melts the ice sealing the east trail, and Pip climbs to the Glacier Temple to face Shiverclaw and claim the Snowheart.
 
-In the **final chapter**, an earthquake opens the west trail to Cinder Peak, where the crow sorcerer **Corvin Ashfeather**, the one who woke the guardians in the first place, waits in Ember Keep for the last of the three stones.
+In **chapter three**, an earthquake opens the west trail to Cinder Peak, where the crow sorcerer **Corvin Ashfeather**, the one who woke the guardians in the first place, waits in Ember Keep for the Emberstone.
+
+In the **final chapter**, autumn never comes. The old songs speak of a fourth stone, and a whirlwind by the village well carries Pip up to the **Gale Isles** above the clouds, where the storm owl **Stormwing** guards the Galestone at the top of the Windmill Spire.
 
 ![Title screen](docs/title.png)
 
@@ -21,6 +23,10 @@ In the **final chapter**, an earthquake opens the west trail to Cinder Peak, whe
 | Cinder Peak | Ember Keep | Corvin Ashfeather |
 |---|---|---|
 | ![Cinder Peak](docs/cinder.png) | ![Ember Keep](docs/emberkeep.png) | ![Corvin](docs/corvin.png) |
+
+| The Gale Isles | The Windmill Spire | Stormwing |
+|---|---|---|
+| ![Gale Isles](docs/galeisles.png) | ![Windmill Spire](docs/windspire.png) | ![Stormwing](docs/stormwing.png) |
 
 Every 3D model, the cel-shading, the pixel font, the HUD icons, the music and the sound effects are generated in code at start-up. There are no asset files and no content pipeline step.
 
@@ -49,7 +55,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 |---|---|---|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Sword | J or Space | X |
-| Use item (bow / hookshot / bombs) | K | Y |
+| Use item (bow / hookshot / bombs / Gale Fan) | K | Y |
 | Swap item | Q | RB |
 | Spin attack | Hold J / Space after a swing, then release | Hold X, release |
 | Roll (invulnerable) | L or Left Shift | B |
@@ -85,7 +91,7 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
 - **Shiverclaw**: a giant frost crab. Its crystal shell turns swords and arrows. When it rears up, hookshot the iron ring under its shell to flip it, then strike its belly. At half health it scuttles faster, sprays more shards and shakes icicles from the ceiling.
 - Press **Q / RB** to swap between the bow and the hookshot. Each dungeon keeps its own small keys and Big Key.
 
-### Chapter three: Cinder Peak (the final chapter)
+### Chapter three: Cinder Peak
 
 - **The west trail**: past the meadow's pond. A rockfall blocks it until the chapter-three earthquake shakes it loose.
 - **Cinder Peak**: a volcano slope of ash and lava rivers, with fire vents, fire slimes, imps, fire bats and a magma beetle. Dagny the mole miner camps near the trail. Optional extras: a lava island reached with the hookshot, and a boulder you can bomb open to find a hidden cave.
@@ -94,8 +100,19 @@ Facing an NPC, sign, chest or door and pressing the sword button also talks to i
   - rotating fire bars, flame vents and fire turrets
   - the **Bombs**: blast cracked walls and boulders, destroy turrets and magma beetles. Bombs set each other off, and they hurt Pip too.
   - puzzles that need every item: hookshot across a lava lake, shoot an eye with the bow to raise a bridge, bomb through cracked walls, push a block past a fire bar for the **Big Key**, plus a **Heart Container**
-- **Corvin Ashfeather**: the final boss. He floats out of reach and hurls great fireballs: swing your sword to hit them back, and when one strikes him he drops to the floor for you to attack. At half health he wraps himself in orbiting flames and calls fire bats. Plant a bomb under him while he's chanting to break the shield. Arrows interrupt his spells, and the hookshot can drag him down when he isn't shielded. He hits back sometimes, so be ready to return the fireball twice.
+- **Corvin Ashfeather**: the crow sorcerer. He floats out of reach and hurls great fireballs: swing your sword to hit them back, and when one strikes him he drops to the floor for you to attack. At half health he wraps himself in orbiting flames and calls fire bats. Plant a bomb under him while he's chanting to break the shield. Arrows interrupt his spells, and the hookshot can drag him down when he isn't shielded. He hits back sometimes, so be ready to return the fireball twice.
 - Mira now sells bombs too (5 for 20 gems). Bombs and arrows drop from pots and enemies when you're running low.
+
+### Chapter four: the Gale Isles (the final chapter)
+
+- **The sky road**: after the Emberstone, a whirlwind touches down by the village well. Step into it to ride up above the clouds (and back down again).
+- **The Gale Isles**: five autumn islands joined by rope bridges, with Bryn the hare and her kites. Mind the edges: stepping off costs a heart. Cloud slimes, sky goblins with kite shields, archers and hawks live here. Optional extras: a leaf pile hiding gems, a pinwheel that lowers a bridge to a treasure islet, and hook posts out to a little islet in the north-east.
+- **The Windmill Spire**: the fourth 10-room dungeon, open to the sky. It has:
+  - gaps in the floor straight down to the clouds
+  - stone bellows that blow Pip towards the drop (raise the shield to brace against them)
+  - the **Gale Fan**: its gust shoves small foes (right off a ledge, if one's nearby), tears the kite shields off goblins, blows enemy shots away, scatters leaf piles, rolls bombs, pushes blocks from a distance and spins pinwheels
+  - pinwheel-worked gates and bridges (some only stay down for a few seconds), a push block blown across a chasm onto a switch, a switch hidden under a leaf pile for the **Heart Container**, and twin pinwheels that must turn together for the **Big Key**
+- **Stormwing**: the final boss, a great storm owl that hovers inside a cyclone, which turns aside swords and arrows. It throws volleys of feather darts. Blow the cyclone apart with the Gale Fan and Stormwing drops to the floor, dazed, for you to strike. At half health it calls hawks, its cyclone takes two quick gusts to break, and it beats up gales that push Pip towards the open sky. Your gusts are useless against its gale, so brace with the shield and wait for it to end.
 
 ### Side quests and Heart Pieces
 
@@ -132,6 +149,8 @@ There are **8 Heart Pieces** in all: four from quests and four hidden in the wor
 - On ice, let go early: Pip keeps sliding. Blocks pushed onto ice glide until they hit something.
 - The hookshot only grabs wooden posts with iron rings (and Shiverclaw's ring). Aim straight at them.
 - Set a bomb down and walk away: the blast reaches about two tiles. Press E on a cracked wall to check it's breakable.
+- The Gale Fan's gust only travels about six tiles, and only one can be out at a time. Stand back from a ledge and gust foes towards it.
+- When the wind is blowing you towards an edge, hold the shield: Pip braces and barely moves.
 
 ## How it's built
 
@@ -140,13 +159,13 @@ src/PipGame/
   Core/       renderer (CPU cel-shading + inverted-hull outlines), mesh builder, procedural models,
               pixel font, HUD icons, input, synthesised audio, save data
   World/      tile maps, the overworld and dungeon layouts, villagers, the world/camera/collision
-  Entities/   the hero, enemies, the boss, props, pickups and projectiles
+  Entities/   the hero, enemies, the bosses, props, wind, pickups and projectiles
   Scenes/     title, play (HUD, dialogue, menus) and ending
   Testing/    a scripted test runner that plays the game and saves screenshots
 ```
 
 - **No shaders to compile.** Lighting is quantised into three cel-shade bands on the CPU and written into vertex colours, so the stock `BasicEffect` is enough. Outlines use the inverted-hull trick: the back faces of a slightly inflated copy of each mesh, drawn in dark ink. Static scenery is pre-lit into vertex buffers, one per dungeon room.
-- **No audio files.** Sound effects come from oscillators and filtered noise. The four music tracks (title, meadow, ruin, boss) and a victory fanfare are rendered by a small step sequencer with square, triangle and noise voices.
+- **No audio files.** Sound effects come from oscillators and filtered noise. Twelve music tracks (the title, a theme for each land and each dungeon, and three boss themes) and a victory fanfare are rendered by a small step sequencer with square, triangle and noise voices.
 
 ### Automated play-testing
 
@@ -157,10 +176,11 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `play`, `play2` and `play3`.
+Scripts: `smoke` (title and start), `quests` (every side quest and Heart Piece), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.
-- `play3` runs the final chapter: it crosses Cinder Peak, gets the bombs, blasts the cracked walls, hooks across the lava lake, raises the lava bridge with the bow, beats Corvin by returning his fireballs and bombing his shield, and reaches the final ending.
+- `play3` runs chapter three: it crosses Cinder Peak, gets the bombs, blasts the cracked walls, hooks across the lava lake, raises the lava bridge with the bow, beats Corvin by returning his fireballs and bombing his shield, and goes through the chapter-three ending into chapter four.
+- `play4` runs the final chapter: it enters the Windmill Spire, crosses the windy bridge, gets the Gale Fan, works every pinwheel, blows the block across the chasm, finds the switch under the leaves, beats Stormwing by gusting its cyclone away, and reaches the final ending.
 
 The process exits with code 1 if any check fails.

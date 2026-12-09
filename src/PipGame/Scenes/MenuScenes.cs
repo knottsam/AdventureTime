@@ -262,7 +262,7 @@ public sealed class EndingScene : IScene
             var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
-            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "The final chapter awaits:\nthe Gale Isles and the Windmill Spire." : "Pip and the Sunken Ruin\nMade with MonoGame. Every model, sound and note built in code.";
+            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "The final chapter awaits:\nthe Gale Isles and the Windmill Spire." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
             ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(110, 90, 100) * ca, 2);
             if (_t > 15 && (int)(_t * 2) % 2 == 0)
                 ui.Font.DrawCentered(sb, _chapter < 4 ? "Press ENTER to continue" : "Press ENTER", new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);

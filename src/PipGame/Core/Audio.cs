@@ -503,6 +503,17 @@ public sealed class Audio
             Render(100, 64, (Voice.Soft, wsLead), (Voice.Bass, wsBass), (Voice.Drums, Repeat("k . h h s . h .", 8))),
             Render(100, 64, (Voice.Bass, wsBass), (Voice.Arp, Repeat("B4 D5 F#5 D5 A4 C#5 E5 C#5", 8)), (Voice.Drums, Repeat("k . h h s . h .", 8)))));
 
+        // --- Stormwing: E minor, driving and gusty, 152 BPM
+        string swLead =
+            "E5 G5 B5 E6 D6:2 B5:2 | C6:2 B5:2 A5:2 G5:2 | A5 B5 C6 E6 F#6:2 D6:2 | E6:6 .:2 |" +
+            "G6:2 F#6:2 E6:2 B5:2 | C6:2 D6:2 E6:4 | F#6:2 E6:2 D#6:2 B5:2 | E6:4 B5:4";
+        string swBass = string.Join(" | ",
+            "E2 E3 E2 E3 E2 E3 E2 E3", "C2 C3 C2 C3 C2 C3 C2 C3", "A1 A2 A1 A2 B1 B2 B1 B2", "E2 E3 E2 E3 E2 E3 E2 E3",
+            "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3", "B1 B2 B1 B2 B1 B2 B1 B2", "E2 E3 E2 E3 B1 B2 B1 B2");
+        _music["stormwing"] = ToSound(Concat(
+            Render(152, 64, (Voice.Lead, swLead), (Voice.Bass, swBass), (Voice.Drums, Repeat("k h s h k k s h", 8))),
+            Render(152, 64, (Voice.Bass, swBass), (Voice.Arp, Repeat("E5 G5 B5 G5 E5 G5 B5 G5", 4) + " " + Repeat("G5 B5 D6 B5 F#5 A5 B5 A5", 4)), (Voice.Drums, Repeat("k h s h k k s h", 8)))));
+
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";
         string fBass = "C3:4 C3:4 F2:4 F2:4 G2:4 G2:4 C3:6 .:2";

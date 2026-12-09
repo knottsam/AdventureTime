@@ -1546,6 +1546,70 @@ public static class TestScripts
         };
     }
 
+    /// <summary>Fights Stormwing: gust its cyclone away from a safe distance, then sword it while it's grounded.</summary>
+    private sealed class StormwingStep : Step
+    {
+        public int Timeout = 60 * 240;
+        private bool _logged;
+        private int _gusts, _swings;
+
+        public override bool Run(TestRunner t, int f)
+        {
+            var a = t.App;
+            var w = W(a);
+            var p = P(a);
+            a.Input.ScriptButtons[(int)Btn.Sword] = false;
+            a.Input.ScriptButtons[(int)Btn.Item] = false;
+            if (a.Play.HasDialogue) { a.Input.ScriptButtons[(int)Btn.Confirm] = f % 4 < 2; return false; }
+            var s = w.All<Stormwing>().FirstOrDefault();
+            if (s == null || s.Defeated || s.State == Stormwing.S.Dying)
+            {
+                a.Input.ScriptMove = Vector2.Zero;
+                if (!_logged) t.Log($"Stormwing defeated after {f} frames: {_gusts} gusts, {_swings} swings");
+                _logged = true;
+                return s == null || s.Defeated;
+            }
+            if (f >= Timeout) { t.Fail($"Stormwing not defeated in time (hp {s.Hp}, state {s.State}, cyclone {s.Cycloned})"); return true; }
+            a.Save.Hp = Math.Max(a.Save.Hp, 6);
+            a.Save.Equipped = "fan";
+            var room = w.Map.RoomRect(w.CurrentRoom);
+            Vector2 Clamp(Vector2 v) => new(MathHelper.Clamp(v.X, room.Left + 2.8f, room.Right - 2.8f), MathHelper.Clamp(v.Y, room.Top + 2.2f, room.Bottom - 2.2f));
+            var to = s.Pos - p.Pos;
+            float dist = to.Length();
+            var dir = dist > 0.01f ? to / dist : Vector2.UnitY;
+            Vector2 goal;
+            if (s.State == Stormwing.S.Stunned)
+            {
+                goal = s.Pos - dir * 1.3f;
+                if (dist < 2.0f)
+                {
+                    a.Input.ScriptMove = Vector2.Zero;
+                    p.Facing = Entity.AngleOf(to);
+                    if (f % 14 < 2) { a.Input.ScriptButtons[(int)Btn.Sword] = true; if (f % 14 == 0) _swings++; }
+                    return false;
+                }
+            }
+            else if (!s.Awake || s.State == Stormwing.S.Descend) goal = new Vector2(room.Center.X, room.Top + 7.5f);
+            else
+            {
+                goal = Clamp(s.Pos - dir * 4f);
+                if (s.Cycloned && dist < 5.6f && dist > 2.4f && p.State == Player.St.Normal && !w.All<Gust>().Any() && f % 10 == 0)
+                {
+                    a.Input.ScriptMove = Vector2.Zero;
+                    p.Facing = Entity.AngleOf(to);
+                    a.Input.ScriptButtons[(int)Btn.Item] = true;
+                    _gusts++;
+                    return false;
+                }
+            }
+            var d = goal - p.Pos;
+            var mv = d.LengthSquared() > 0.04f ? Vector2.Normalize(d) : Vector2.Zero;
+            if (Map.IsHole(w.TileAt(p.Pos + mv * 0.7f))) mv = Vector2.Zero;
+            a.Input.ScriptMove = mv;
+            return false;
+        }
+    }
+
     private static List<Step> Playthrough4()
     {
         int gems = 0, maxHp = 0;
@@ -1664,8 +1728,32 @@ public static class TestScripts
             PathTo(G(1, 1, 8f, 1.6f), 900, 0.1f),
             Face(North), Press(Btn.Interact), Wait(30),
             Check(a => a.Save.Has("door:w_boss"), "boss door opened"),
-            PathTo(G(1, 0, 8f, 9f), 600, 0.3f),
-            Wait(30), Shot("s_loft"),
+            PathTo(G(1, 0, 8f, 8.6f), 600, 0.3f),
+            Shot("s_loft"),
+            Until(a => a.Play.HasDialogue || W(a).All<Stormwing>().Any(s => s.Awake), 300, "Stormwing speaks"), Wait(20), Shot("s_stormwing_speech"), SkipDialogue(),
+            Until(a => W(a).All<Stormwing>().Any(s => s.State == Stormwing.S.Hover), 600, "Stormwing takes to the air"),
+            Wait(60), Shot("s_stormwing"),
+            Note("== Stormwing"),
+            new StormwingStep(),
+            Wait(20), Shot("s_stormwing_down"),
+            Check(a => a.Save.Has("stormwing_defeated"), "Stormwing defeated"),
+            Do(a => maxHp = a.Save.MaxHp),
+            Until(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.HeartContainer), 120, "heart container appears"),
+            PathTo(G(1, 0, 3.5f, 9.4f), 600, 0.2f),
+            Move(new Vector2(0, -1), 20),
+            AdvanceUntil(a => !a.Play.HasDialogue && a.Save.MaxHp == maxHp + 2, 600, "Stormwing's heart container"),
+            Do(a => { var st = W(a).All<Pickup>().FirstOrDefault(k => k.Kind == ItemKind.Galestone); if (st != null) P(a).Pos = st.Pos + new Vector2(0, 1.4f); }),
+            Move(new Vector2(0, -1), 40),
+            Until(a => a.Play.HasDialogue || a.Scene is Scenes.EndingScene, 60, "galestone text"),
+            Wait(30),
+            Shot("s_galestone"),
+            SkipDialogue(),
+            Until(a => a.Scene is Scenes.EndingScene, 200, "final ending"),
+            Wait(60 * 16),
+            Shot("s_final_ending"),
+            Press(Btn.Confirm),
+            Until(a => a.Scene is Scenes.TitleScene, 300, "back to title"),
+            Check(a => SaveData.Read()?.Cleared == true && SaveData.Read()?.Has("got:galestone") == true, "game cleared"),
         };
     }
 

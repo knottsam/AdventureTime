@@ -211,12 +211,46 @@ public static partial class Gale
         Fill(1, 0, 3, 2, 12, 9, Tile.Carpet);
         Fill(1, 0, 1, 1, 2, 3, Tile.Sky);
         Fill(1, 0, 13, 1, 14, 3, Tile.Sky);
-        Add(new Door(DoorKind.Shutter, "w_bossS", L(1, 0, 8, 11.5f), false) { Low = true, StartsOpen = true });
+        Fill(1, 0, 1, 4, 1, 8, Tile.Sky);
+        Fill(1, 0, 14, 4, 14, 8, Tile.Sky);
         Gear(1, 0, 3.5f, 9.5f, 0.3f);
         Gear(1, 0, 12.5f, 9.5f, 0.9f);
+        var storm = new Stormwing(L(1, 0, 8, 3.6f));
+        Add(storm);
+        foreach (var (px, py) in new[] { (2, 10), (13, 10) }) Add(new Breakable(LT(1, 0, px, py), true, ItemKind.Heart));
+        Add(new Door(DoorKind.Shutter, "w_bossS", L(1, 0, 8, 11.5f), false)
+        {
+            Low = true,
+            StartsOpen = true,
+            OpenCondition = w => w.Save.Has("stormwing_defeated") || !storm.Awake,
+        });
+        storm.OnDefeated = w =>
+        {
+            w.Save.Set("stormwing_defeated");
+            w.Add(new Pickup(ItemKind.HeartContainer, L(1, 0, 3.5f, 8.5f), "storm_heart"));
+            w.Add(new Pickup(ItemKind.Galestone, storm.Pos, "galestone"));
+            w.App.Audio.PlayMusic("windspire");
+            w.App.Audio.Play("secret");
+        };
+        storm.OnAwake = w => w.App.Play.Banner("STORMWING", "The Tempest Owl", true);
+        Add(new Trigger(L(1, 0, 8, 6), null, w => w.CurrentRoom == new Point(1, 0) && !w.Save.Has("stormwing_defeated") && w.Player.Pos.Y < 9.2f, w =>
+        {
+            w.App.Play.Say("Stormwing", new[]
+            {
+                "HOO. Another little thief, come to steal my wind.",
+                "First the crow stirred the seasons into a tangle, and now the ground-folk send a fox. NO MORE.",
+                "The Galestone stays with me, where the storm can guard it for ever!",
+            }, () => storm.Wake());
+        }));
 
         def.OnLoad = w =>
         {
+            if (w.Save.Has("stormwing_defeated"))
+            {
+                storm.Dead = true;
+                if (!w.Save.Has("got:galestone")) w.Add(new Pickup(ItemKind.Galestone, storm.Pos, "galestone"));
+                if (!w.Save.Has("got:storm_heart")) w.Add(new Pickup(ItemKind.HeartContainer, L(1, 0, 3.5f, 8.5f), "storm_heart"));
+            }
             if (w.Save.Has("switch:w_sw"))
             {
                 block.Pos = sw.Pos;

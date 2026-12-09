@@ -682,17 +682,18 @@ public sealed class PlayScene : IScene
         var golem = World.All<Golem>().FirstOrDefault(g => g.Awake && World.InCurrentRoom(g.Pos) && g.State != Golem.S.Dying);
         var crab = World.All<Crab>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Crab.S.Dying);
         var corvin = World.All<Corvin>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Corvin.S.Dying);
-        if (golem != null || crab != null || corvin != null)
+        var storm = World.All<Stormwing>().FirstOrDefault(c => c.Awake && World.InCurrentRoom(c.Pos) && c.State != Stormwing.S.Dying);
+        if (golem != null || crab != null || corvin != null || storm != null)
         {
-            string bossName = golem != null ? "GRAVELMAW" : crab != null ? "SHIVERCLAW" : "CORVIN ASHFEATHER";
-            float frac = golem?.HpFraction ?? crab?.HpFraction ?? corvin.HpFraction;
-            bool p2 = golem?.Phase2 ?? crab?.Phase2 ?? corvin.Phase2;
+            string bossName = golem != null ? "GRAVELMAW" : crab != null ? "SHIVERCLAW" : corvin != null ? "CORVIN ASHFEATHER" : "STORMWING";
+            float frac = golem?.HpFraction ?? crab?.HpFraction ?? corvin?.HpFraction ?? storm.HpFraction;
+            bool p2 = golem?.Phase2 ?? crab?.Phase2 ?? corvin?.Phase2 ?? storm.Phase2;
             int w = 520, h = 22;
             var r = new Rectangle(size.X / 2 - w / 2, size.Y - 54, w, h);
             ui.TextCentered(sb, bossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
             ui.Rect(sb, new Rectangle(r.X - 4, r.Y - 4, r.Width + 8, r.Height + 8), new Color(30, 20, 30));
             ui.Rect(sb, r, new Color(80, 40, 50));
-            var barCol = corvin != null ? (p2 ? new Color(255, 150, 60) : new Color(170, 80, 220)) : crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
+            var barCol = storm != null ? (p2 ? new Color(255, 220, 90) : new Color(120, 170, 230)) : corvin != null ? (p2 ? new Color(255, 150, 60) : new Color(170, 80, 220)) : crab != null ? (p2 ? new Color(120, 200, 255) : new Color(80, 150, 240)) : (p2 ? new Color(255, 120, 60) : new Color(240, 70, 90));
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), barCol);
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), 5), Color.White * 0.35f);
         }

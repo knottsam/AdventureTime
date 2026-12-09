@@ -6,7 +6,7 @@ public static partial class Models
 {
     // The Gale Isles & the Windmill Spire
     public static Mesh SkySlime, SkyGoblin, SkyArcher, HawkBody, HawkWing, KiteShield, GustSwirl, PinwheelPost, PinwheelSails,
-        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare, WindVent, Gear;
+        LeafPile, GaleFan, Galestone, KiteStand, WindmillTower, AutumnTree, AutumnTreeRed, Hare, WindVent, Gear, StormwingBody, StormwingWing, StormwingHead, Feather;
 
     public static readonly Color SkyBlue = new(150, 200, 250);
     public static readonly Color Canvas = new(250, 244, 226);
@@ -155,6 +155,68 @@ public static partial class Models
             b.Pop();
         }
         Gear = b.Build();
+
+        // Stormwing: a great slate-grey storm owl. Body (origin at the feet), head and one wing (the right; mirror for the left)
+        var slate = new Color(96, 108, 136);
+        var slateDark = new Color(70, 80, 106);
+        var pale = new Color(214, 222, 236);
+        b = new MeshBuilder();
+        b.SetColor(slate).Sphere(V(0, 0.75f, 0), V(0.62f, 0.7f, 0.55f), 12, 7);
+        b.SetColor(pale).Sphere(V(0, 0.68f, 0.24f), V(0.42f, 0.52f, 0.34f), 10, 6);
+        for (int i = 0; i < 4; i++)
+            b.SetColor(slateDark).Box(V(-0.15f + i * 0.1f, 0.55f + (i % 2) * 0.18f, 0.56f), V(0.05f, 0.08f, 0.03f));
+        b.SetColor(Pal.Gold);
+        foreach (var sx in new[] { -0.2f, 0.2f })
+        {
+            b.Box(V(sx, 0.06f, 0.1f), V(0.1f, 0.12f, 0.12f));
+            b.Pyramid(V(sx - 0.06f, 0.02f, 0.18f), new Vector2(0.04f, 0.04f), V(sx - 0.08f, 0.0f, 0.3f));
+            b.Pyramid(V(sx + 0.06f, 0.02f, 0.18f), new Vector2(0.04f, 0.04f), V(sx + 0.08f, 0.0f, 0.3f));
+        }
+        b.SetColor(slateDark).Pyramid(V(0, 0.3f, -0.4f), new Vector2(0.4f, 0.1f), V(0, 0.05f, -0.8f)); // tail
+        StormwingBody = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(slate).Sphere(V(0, 0.2f, 0), V(0.46f, 0.4f, 0.42f), 12, 7);
+        b.SetColor(pale).Sphere(V(0, 0.16f, 0.2f), V(0.36f, 0.3f, 0.24f), 10, 6);
+        foreach (var sx in new[] { -0.15f, 0.15f })
+        {
+            b.SetColor(new Color(255, 214, 70)).Sphere(V(sx, 0.22f, 0.4f), V(0.12f, 0.12f, 0.05f), 8, 5);
+            b.SetColor(Pal.Black).Sphere(V(sx, 0.22f, 0.44f), V(0.06f, 0.07f, 0.02f), 6, 4);
+            b.SetColor(Color.White).Box(V(sx + 0.03f, 0.26f, 0.46f), V(0.025f, 0.025f, 0.01f));
+            // ear tufts
+            b.SetColor(slateDark).Pyramid(V(sx * 2.0f, 0.48f, 0), new Vector2(0.14f, 0.1f), V(sx * 2.6f, 0.86f, -0.06f));
+        }
+        b.SetColor(slateDark).Box(V(0, 0.36f, 0.36f), V(0.42f, 0.06f, 0.06f)); // stern brow
+        b.SetColor(Pal.Gold).Pyramid(V(0, 0.12f, 0.42f), new Vector2(0.09f, 0.08f), V(0, 0.0f, 0.54f));
+        // a crackle of lightning in the crest
+        b.SetColor(new Color(255, 240, 120)).Box(V(0, 0.62f, 0), V(0.05f, 0.18f, 0.05f));
+        StormwingHead = b.Build();
+
+        b = new MeshBuilder();
+        for (int i = 0; i < 5; i++)
+        {
+            float x0 = i * 0.32f, x1 = x0 + 0.38f;
+            b.SetColor(i % 2 == 0 ? slate : slateDark);
+            var a0 = V(x0, 0, -0.25f + i * 0.02f);
+            var a1 = V(x1, 0.04f, -0.25f + (i + 1) * 0.02f);
+            var c1 = V(x1, 0.04f, 0.32f - i * 0.05f);
+            var c0 = V(x0, 0, 0.34f - i * 0.04f);
+            b.Quad(a0, a1, c1, c0, Vector3.Up);
+            b.Quad(a0, c0, c1, a1, Vector3.Down);
+            b.SetColor(pale);
+            b.TriDir(V(x0 + 0.1f, 0, -0.25f), V(x0 + 0.3f, 0, -0.25f), V(x0 + 0.24f, 0, -0.55f + i * 0.04f), Vector3.Up);
+            b.TriDir(V(x0 + 0.1f, 0, -0.25f), V(x0 + 0.24f, 0, -0.55f + i * 0.04f), V(x0 + 0.3f, 0, -0.25f), Vector3.Down);
+        }
+        StormwingWing = b.Build();
+
+        // Feather dart: points along +Z
+        b = new MeshBuilder();
+        b.SetColor(pale);
+        b.Quad(V(0, -0.08f, -0.22f), V(0, 0.08f, -0.22f), V(0, 0.05f, 0.18f), V(0, -0.05f, 0.18f), Vector3.Right);
+        b.Quad(V(0, -0.08f, -0.22f), V(0, -0.05f, 0.18f), V(0, 0.05f, 0.18f), V(0, 0.08f, -0.22f), Vector3.Left);
+        b.SetColor(slateDark).Box(V(0, 0, 0), V(0.025f, 0.025f, 0.5f));
+        b.SetColor(new Color(255, 240, 120)).Pyramid(V(0, 0, 0.25f), new Vector2(0.05f, 0.05f), V(0, 0, 0.36f));
+        Feather = b.Build();
         AutumnTreeRed = Recolor(Tree, new() { [Pal.Leaf] = new Color(200, 70, 60), [Pal.LeafLight] = new Color(236, 110, 70), [Pal.Red] = Pal.Gold });
 
         // Bryn: a hare kite-flyer with a scarf and goggles
