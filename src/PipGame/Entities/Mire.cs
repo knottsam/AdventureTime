@@ -11,8 +11,11 @@ namespace PipGame.Entities;
 public sealed class TideCrystal : Entity
 {
     private float _cool;
-    /// <summary>While set, the crystal won't answer (Dredgemaw holds the water while it's stranded).</summary>
+    /// <summary>While set, the crystal won't answer (Dredgemaw holds the water while it's stranded, and a crystal that has just drained his pool waits for the other).</summary>
     public Func<GameWorld, bool> Locked;
+    /// <summary>Called when a strike drains the water; and how many times it has.</summary>
+    public Action<GameWorld> OnDrain;
+    public int Drains;
 
     public TideCrystal(Vector2 pos)
     {
@@ -34,7 +37,9 @@ public sealed class TideCrystal : Entity
             return true;
         }
         Flash = 1;
-        Sanctum.SetTide(W, !Sanctum.TideLow(W));
+        bool drain = !Sanctum.TideLow(W);
+        Sanctum.SetTide(W, drain);
+        if (drain) { Drains++; OnDrain?.Invoke(W); }
         return true;
     }
 
@@ -48,8 +53,9 @@ public sealed class TideCrystal : Entity
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.4f);
         r.Draw(Models.TideBase, Root());
         bool low = Sanctum.TideLow(W);
-        var col = low ? new Color(250, 180, 70) : new Color(110, 210, 240);
-        float glow = 0.25f + MathF.Sin(W.Time * 2.5f) * 0.1f + Flash * 0.5f;
+        bool locked = Locked?.Invoke(W) == true;
+        var col = locked ? new Color(120, 130, 140) : low ? new Color(250, 180, 70) : new Color(110, 210, 240);
+        float glow = locked ? 0 : 0.25f + MathF.Sin(W.Time * 2.5f) * 0.1f + Flash * 0.5f;
         r.Draw(Models.TideGem, Matrix.CreateRotationY(W.Time * 0.8f) * Matrix.CreateTranslation(Pos.X, MathF.Sin(W.Time * 2f) * 0.04f, Pos.Y), col, glow);
     }
 }
@@ -415,7 +421,7 @@ public sealed class Dredgemaw : Enemy, IBoss
         Pos = pos;
         _centre = pos;
         _radii = radii;
-        Hp = 9;
+        Hp = 8;
         Radius = 0.8f;
         ContactDamage = 0;
         DropChance = 0;
@@ -459,12 +465,12 @@ public sealed class Dredgemaw : Enemy, IBoss
     {
         Knock = Vector2.Zero;
         _hitsThisStrand++;
-        if (!_phase2 && Hp <= 5)
+        if (!_phase2 && Hp <= 4)
         {
             _phase2 = true;
             PlaySound("growl");
         }
-        if (_hitsThisStrand >= 3 && Hp > 0) T = MathF.Min(T, 0.6f); // three hits and it heaves itself up and calls the water back
+        if (_hitsThisStrand >= 2 && Hp > 0) T = MathF.Min(T, 0.6f); // two hits and it heaves itself up and calls the water back
     }
 
     protected override void Die()
@@ -480,7 +486,7 @@ public sealed class Dredgemaw : Enemy, IBoss
     private void Strand()
     {
         State = S.Stranded;
-        T = 6f;
+        T = _phase2 ? 3.5f : 4.5f;
         _hitsThisStrand = 0;
         _y = 0;
         PlaySound("bonk");
@@ -523,12 +529,12 @@ public sealed class Dredgemaw : Enemy, IBoss
                 if (step.LengthSquared() > 0.0001f) Facing = AngleOf(step);
                 Pos = target;
                 // lunge at Pip if he stands on the pool's edge close by
-                if (DistToPlayer < 2.6f && !P.Swimming && P.State != Player.St.Dead && T < 1.5f)
+                if (DistToPlayer < 3.4f && !P.Swimming && P.State != Player.St.Dead && T < 1.5f)
                 {
                     State = S.Lunge;
                     T = 0.9f;
                     _lungeFrom = Pos;
-                    _lungeTo = Pos + Vector2.Normalize(ToPlayer + new Vector2(0.001f, 0)) * MathF.Min(2.4f, DistToPlayer);
+                    _lungeTo = Pos + Vector2.Normalize(ToPlayer + new Vector2(0.001f, 0)) * MathF.Min(3.0f, DistToPlayer);
                     PlaySound("growl");
                     break;
                 }

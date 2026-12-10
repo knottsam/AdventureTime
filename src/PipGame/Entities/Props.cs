@@ -187,6 +187,11 @@ public sealed class Door : Entity
     public bool Low; // sits in a low south wall: drawn as a short gate so it doesn't hide the room
     private float _openAnim;
     private Point _room;
+    private Vector2 _home;   // where it was placed: in the wall of the room it belongs to
+    private Point _far;      // the room on the other side of the doorway
+    private Vector2 _mirror; // where it's drawn (and stands) while Pip is in that far room: in the far room's own wall
+    /// <summary>True while it stands in the far room's wall because Pip is on that side.</summary>
+    public bool Mirrored => Pos != _home;
 
     public Door(DoorKind kind, string id, Vector2 pos, bool vertical)
     {
@@ -203,6 +208,13 @@ public sealed class Door : Entity
     public override void Added()
     {
         _room = W.Map.RoomOf(Pos);
+        // a door belongs to one room's wall, but each room has its own wall either side of the doorway:
+        // seen from the far room it would sit a tile behind that room's wall, so it steps across
+        _home = Pos;
+        float lx = Pos.X - _room.X * Map.RoomW, ly = Pos.Y - _room.Y * Map.RoomH;
+        var step = Vertical ? new Vector2(lx < Map.RoomW / 2f ? -1 : 1, 0) : new Vector2(0, ly < Map.RoomH / 2f ? -1 : 1);
+        _mirror = Pos + step;
+        _far = W.Map.RoomOf(_mirror);
         if (Kind != DoorKind.Shutter && W.Save.Has("door:" + Id)) SetOpen(true, true);
         if (Kind == DoorKind.Shutter) SetOpen(StartsOpen || (OpenCondition?.Invoke(W) ?? true), true);
     }
@@ -248,6 +260,7 @@ public sealed class Door : Entity
 
     public override void Update(float dt)
     {
+        Pos = W.Map.IsDungeon && W.CurrentRoom == _far ? _mirror : _home;
         _openAnim = MathHelper.Clamp(_openAnim + (Open ? dt : -dt) * 3.5f, 0, 1);
         if (Kind != DoorKind.Shutter) return;
         bool cond = OpenCondition?.Invoke(W) ?? true;
@@ -273,7 +286,9 @@ public sealed class Door : Entity
             _ => Models.ShutterDoor,
         };
         float sink = -_openAnim * 1.5f;
-        var world = Matrix.CreateScale(1, Low ? 0.35f : 1f, 1) * Matrix.CreateRotationY(Vertical ? MathHelper.PiOver2 : 0) * Matrix.CreateTranslation(Pos.X, sink, Pos.Y);
+        // in a south wall it's drawn low, so it doesn't hide the room: its own low wall, or the far room's when seen from there
+        bool low = Mirrored && !Vertical ? Pos.Y < _home.Y : Low;
+        var world = Matrix.CreateScale(1, low ? 0.35f : 1f, 1) * Matrix.CreateRotationY(Vertical ? MathHelper.PiOver2 : 0) * Matrix.CreateTranslation(Pos.X, sink, Pos.Y);
         r.Draw(m, world);
     }
 }

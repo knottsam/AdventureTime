@@ -227,7 +227,15 @@ public static class Sanctum
         // ---------------- (1,0) Dredgemaw's pool
         var eel = new Dredgemaw(d.L(1, 0, 8, 6), new Vector2(2.6f, 1.7f));
         d.Add(eel);
-        foreach (var (lx, ly) in new[] { (2, 5), (13, 6) }) Crystal(1, 0, lx, ly).Locked = w => eel.Stranded;
+        // the two crystals stand right on the pool's edge, in the eel's reach, and take turns: one that
+        // has just drained the pool won't answer until the other has, so Pip has to cross the room each time
+        TideCrystal spent = null;
+        foreach (var (lx, ly) in new[] { (3, 5), (12, 6) })
+        {
+            var c = Crystal(1, 0, lx, ly);
+            c.Locked = w => eel.Stranded || c == spent && !w.Save.Has("dredgemaw_defeated");
+            c.OnDrain = w => spent = c;
+        }
         foreach (var (px, py) in new[] { (1, 1), (14, 1) }) d.Add(new Breakable(d.LT(1, 0, px, py), true, ItemKind.Heart));
         var restoreLair = d.BossLair(eel, "dredgemaw_defeated", "s_bossS", "The Eel of the Deep Pool", "sanctum",
             ItemKind.Tidestone, "tidestone", d.L(1, 0, 3.5f, 9.5f), "dredge_heart", "Dredgemaw", new[]
@@ -239,6 +247,7 @@ public static class Sanctum
         var banner = eel.OnAwake;
         eel.OnAwake = w =>
         {
+            spent = null;
             SetTide(w, false);
             banner(w);
             w.App.Audio.PlayMusic("dredgemaw");

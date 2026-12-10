@@ -154,7 +154,8 @@ public static partial class TestScripts
             Shot("t_bigkey"),
 
             // (1,1) through the second lock, and the boss door
-            PathTo(G(0, 1, 15.4f, 6f), 900, 0.1f),
+            Check(a => W(a).All<Door>().First(d => d.Id == "s_lockB") is var d && d.Mirrored && d.Pos.X < 16 && d.Pos.X > 15, "seen from the Big Key room, the locked door stands in this room's own wall"),
+            PathTo(G(0, 1, 14.6f, 6f), 900, 0.1f),
             Face(East), Press(Btn.Interact), Wait(30),
             Check(a => a.Save.Has("door:s_lockB"), "the antechamber unlocks"),
             PathTo(G(1, 1, 8f, 1.6f), 900, 0.2f),
@@ -168,7 +169,8 @@ public static partial class TestScripts
             Until(a => W(a).All<Dredgemaw>().Any(d => d.State == Dredgemaw.S.Swim), 300, "Dredgemaw swims"),
             new DredgeFight(),
             Check(a => a.Save.Has("dredgemaw_defeated"), "Dredgemaw defeated"),
-            Check(a => DredgeFight.Strands >= 2, "Dredgemaw was stranded by the falling water"),
+            Check(a => DredgeFight.Strands >= 4, "Dredgemaw was stranded by the falling water, again and again"),
+            Check(a => W(a).All<TideCrystal>().Where(c => W(a).Map.RoomOf(c.Pos) == new Point(1, 0)).All(c => c.Drains >= 2), "both crystals had to take their turn"),
             Do(a => maxHp = a.Save.MaxHp),
             Until(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.HeartContainer), 200, "heart container appears"),
             Check(a => Sanctum.TideLow(W(a)), "the pool drains when it's beaten"),
@@ -267,6 +269,7 @@ public static partial class TestScripts
         public static int Hits, Strands;
         private int _lastHp;
         private bool _wasStranded, _shot;
+        private int _use; // which crystal to strike next: 0 the west one, 1 the east one
 
         public override bool Run(TestRunner t, int f)
         {
@@ -275,7 +278,7 @@ public static partial class TestScripts
             var p = P(a);
             a.Input.ScriptButtons[(int)Btn.Sword] = false;
             a.Input.ScriptButtons[(int)Btn.Confirm] = false;
-            if (f == 0) { _lastHp = a.Save.Hp; Hits = Strands = 0; }
+            if (f == 0) { _lastHp = a.Save.Hp; Hits = Strands = 0; _use = 0; }
             if (a.Save.Hp < _lastHp) Hits++;
             a.Save.Hp = a.Save.MaxHp;
             _lastHp = a.Save.Hp;
@@ -285,9 +288,10 @@ public static partial class TestScripts
             if (a.Play.HasDialogue) { a.Input.ScriptMove = Vector2.Zero; a.Input.ScriptButtons[(int)Btn.Confirm] = f % 20 < 2; return false; }
             if (e.Dying) { a.Input.ScriptMove = Vector2.Zero; return false; }
             if (f == 90) t.RequestShot("t_dredgemaw");
-            if (e.Stranded && !_wasStranded) Strands++;
+            if (e.Stranded && !_wasStranded) { Strands++; _use = 1 - _use; } // the crystals take turns
             _wasStranded = e.Stranded;
-            var stand = G(1, 0, 1.4f, 5.5f); // west of the west crystal, out of the eel's reach
+            // beside the crystal whose turn it is, on the side away from the pool
+            var stand = _use == 0 ? G(1, 0, 2.3f, 5.5f) : G(1, 0, 13.7f, 6.5f);
             Vector2 mv = Vector2.Zero;
             if (e.Stranded)
             {
@@ -298,9 +302,10 @@ public static partial class TestScripts
             }
             else if (Vector2.Distance(p.Pos, stand) > 0.25f)
                 mv = Toward(w, p.Pos, stand);
-            else if (!Sanctum.TideLow(w) && e.State is Dredgemaw.S.Swim or Dredgemaw.S.Spit)
+            else if (!Sanctum.TideLow(w) && e.State is Dredgemaw.S.Swim or Dredgemaw.S.Spit && Vector2.Distance(e.Pos, p.Pos) > 3.9f)
             {
-                p.Facing = East;
+                // strike while the eel is round the far side of the pool, out of lunging reach
+                p.Facing = _use == 0 ? East : West;
                 a.Input.ScriptButtons[(int)Btn.Sword] = f % 40 < 2;
             }
             a.Input.ScriptMove = mv;
