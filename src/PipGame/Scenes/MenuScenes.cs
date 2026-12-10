@@ -124,7 +124,7 @@ public sealed class TitleScene : IScene
 
     public void Draw(SpriteBatch sb, Point size)
     {
-        _app.GraphicsDevice.Clear(_world.Map.Sky);
+        _app.GraphicsDevice.Clear(_world.Map.ClearColor);
         _world.Draw(_app.Renderer, size.X / (float)size.Y);
         var ui = _app.Ui;
         sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
@@ -216,10 +216,11 @@ public sealed class EndingScene : IScene
         "But out in the dark beyond the lanterns, a crow in a pointed hat was watching the stones... and smiling.",
     };
 
-    // the last ending: chapter six will finish this when Corvin is beaten
+    // the last ending: the stones home, the colour back, and the crow sorry
     private static readonly string[] Chapter6 =
     {
         "With the five stones home again, colour flooded back into every land, and the seasons began to turn as they always had.",
+        "Bramblewick finished its Festival of Five Stones at last, and this time the crow came too.",
         "Corvin Ashfeather, a good deal smaller and a great deal sorrier, swept Bramblewick's square every morning for a year.",
         "And a small fox with a big sword was the talk of the whole land for years to come.",
     };
@@ -233,7 +234,14 @@ public sealed class EndingScene : IScene
         _world.Load(Maps.Build("overworld"), Maps.NewGameStart, MathHelper.Pi);
         _world.Map.Sky = new Color(255, 214, 170);
         _world.FreezePlayer = true;
-        _app.Audio.PlayMusic("title");
+        if (chapter == 6)
+        {
+            // it begins grey, and the colour comes back while we watch
+            _world.Map.Greyed = true;
+            _world.Map.GreyAmount = Map.FullGrey;
+            _world.RebuildStatic();
+        }
+        _app.Audio.PlayMusic(chapter == 6 ? "finale" : "title");
     }
 
     public void Update(float dt)
@@ -243,6 +251,7 @@ public sealed class EndingScene : IScene
         _world.Player.Pos = new Vector2(16.5f, 40.4f);
         _world.Update(dt);
         _world.Player.Facing = 0;
+        if (_chapter == 6) BringColourBack();
         if (_fade > 0 && !_leaving) _fade = MathF.Max(0, _fade - dt / 1.2f);
         if (_leaving)
         {
@@ -259,7 +268,38 @@ public sealed class EndingScene : IScene
             }
             return;
         }
-        if (_t > 15 && _app.Input.Pressed(Btn.Confirm)) _leaving = true;
+        if (_t > PanelAt + 2.5f && _app.Input.Pressed(Btn.Confirm)) _leaving = true;
+    }
+
+    /// <summary>When the lines start, and when the panel comes up: later in the last ending, which first brings the colour back.</summary>
+    private float LinesAt => _chapter == 6 ? ColourEnd + 1f : 1.5f;
+    private float PanelAt => LinesAt + Lines.Length * 3.2f + 1.4f;
+    private const float ColourStart = 1.6f, ColourEnd = 5.0f;
+    /// <summary>Whether the colour has all come back (for the tests).</summary>
+    public bool ColourBack => !_world.Map.Greyed;
+
+    private void BringColourBack()
+    {
+        var m = _world.Map;
+        if (!m.Greyed || _t < ColourStart) return;
+        if (m.GreyAmount >= Map.FullGrey) _app.Audio.Play("secret");
+        // in steps, since every step redraws the land
+        float k = MathHelper.Clamp((_t - ColourStart) / (ColourEnd - ColourStart), 0, 1);
+        float level = MathF.Ceiling((1 - k) * 10) / 10f * Map.FullGrey;
+        if (level < m.GreyAmount - 0.001f)
+        {
+            m.GreyAmount = level;
+            if (level <= 0) { m.Greyed = false; m.GreyAmount = Map.FullGrey; }
+            _world.RebuildStatic();
+        }
+        // sparkles of every season drifting up over the village
+        var cam = _world.CameraOverride ?? Vector3.Zero;
+        for (int i = 0; i < 3; i++)
+        {
+            var c = Vault.Colour((Season)(_world.Rng.Next(4) + 1));
+            var at = new Vector3(cam.X + ((float)_world.Rng.NextDouble() - 0.5f) * 18, 0.2f, cam.Z + ((float)_world.Rng.NextDouble() - 0.5f) * 10);
+            _world.Burst(at, c, 1, 1.5f, 0.08f, true);
+        }
     }
 
     public void Draw(SpriteBatch sb, Point size)
@@ -271,13 +311,13 @@ public sealed class EndingScene : IScene
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(255, 230, 180) * 0.18f);
         for (int i = 0; i < Lines.Length; i++)
         {
-            float a = MathHelper.Clamp((_t - 1.5f - i * 3.2f) / 1.2f, 0, 1) * MathHelper.Clamp((12.5f - _t) / 1f, 0, 1);
+            float a = MathHelper.Clamp((_t - LinesAt - i * 3.2f) / 1.2f, 0, 1) * MathHelper.Clamp((PanelAt - _t) / 1f, 0, 1);
             if (a <= 0) continue;
             var text = ui.Font.Wrap(Lines[i], 3, 1000);
             var pos = new Vector2(size.X / 2f, 90 + i * 90);
             ui.Font.DrawCentered(sb, text, pos, Color.White * a, 3);
         }
-        float ca = MathHelper.Clamp((_t - 12.5f) / 1.5f, 0, 1);
+        float ca = MathHelper.Clamp((_t - PanelAt) / 1.5f, 0, 1);
         if (ca > 0)
         {
             var r = new Rectangle(size.X / 2 - 330, 40, 660, 240);
@@ -288,7 +328,7 @@ public sealed class EndingScene : IScene
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
             var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple.\nThe south road to Mossbrook Vale is open too." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "Chapter four awaits:\nthe Gale Isles and the Windmill Spire." : _chapter == 4 ? "Chapter five awaits:\nthe flooded vale and the Mirewood Sanctum." : _chapter == 5 ? "The final chapter awaits:\nthe Vault of Seasons." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
             ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(100, 68, 84) * ca, 2);
-            if (_t > 15 && (int)(_t * 2) % 2 == 0)
+            if (_t > PanelAt + 2.5f && (int)(_t * 2) % 2 == 0)
                 ui.Font.DrawCentered(sb, (_app.Input.UsingGamepad ? "Press A" : "Press ENTER") + (_chapter < 6 ? " to continue" : ""), new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);

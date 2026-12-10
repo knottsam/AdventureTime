@@ -455,11 +455,11 @@ public static class Vault
                 "...They won't stay. The stones. They never wanted to be mine.",
                 "I only wanted the seasons to come when I called them. Nothing ever came when I called.",
                 "I'm sorry, little fox. For the grey, and the cold, and the fire. For all of it.",
-            }, () =>
+            }, () => w.App.Play.Say("", new[]
             {
-                w.App.Audio.PlayMusic("dungeon");
-                w.App.Play.AutoSave();
-            });
+                "Pip lifts the five stones out of their sockets, one by one. They're warm, and humming, and very glad to be going home.",
+                "Corvin hops along behind, all the way up the long stair, not saying a word.",
+            }, () => w.App.Play.FinishChapter(6)));
         };
         var core = new Point(2, 0);
         d.Add(new Trigger(d.L(2, 0, 8, 6), null,

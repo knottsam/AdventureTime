@@ -232,43 +232,55 @@ public sealed partial class PlayScene
             {
                 int chapter = _chapterEnd;
                 _chapterEnd = 0;
-                if (chapter == 1)
-                {
-                    S.Set("chapter1_done");
-                    S.Chapter = 2;
-                }
-                else if (chapter == 2)
-                {
-                    S.Set("chapter2_done");
-                    S.Chapter = 3;
-                }
-                else if (chapter == 3)
-                {
-                    S.Set("chapter3_done");
-                    S.Chapter = 4;
-                }
-                else if (chapter == 4)
-                {
-                    S.Set("chapter4_done");
-                    S.Chapter = 5;
-                }
-                else if (chapter == 5)
-                {
-                    // that night Corvin takes the stones
-                    S.Set("chapter5_done");
-                    S.Set(Vault.StolenFlag);
-                    S.Chapter = 6;
-                }
-                else S.Cleared = true;
-                S.Map = "overworld";
-                S.X = Maps.NewGameStart.X;
-                S.Z = Maps.NewGameStart.Y;
-                S.Hp = S.MaxHp;
-                S.Write();
-                _app.Audio.PlayMusic("fanfare");
-                StartFade(() => _app.ShowEnding(chapter), Color.White);
+                FinishChapter(chapter);
             }
         });
         if (_dlg != null) _dlg.IsItem = true;
+    }
+
+    /// <summary>A chapter is over: mark it done, save Pip at home for the next one, and fade to its ending.</summary>
+    public void FinishChapter(int chapter)
+    {
+        if (chapter == 1)
+        {
+            S.Set("chapter1_done");
+            S.Chapter = 2;
+        }
+        else if (chapter == 2)
+        {
+            S.Set("chapter2_done");
+            S.Chapter = 3;
+        }
+        else if (chapter == 3)
+        {
+            S.Set("chapter3_done");
+            S.Chapter = 4;
+        }
+        else if (chapter == 4)
+        {
+            S.Set("chapter4_done");
+            S.Chapter = 5;
+        }
+        else if (chapter == 5)
+        {
+            // that night Corvin takes the stones
+            S.Set("chapter5_done");
+            S.Set(Vault.StolenFlag);
+            S.Chapter = 6;
+        }
+        else
+        {
+            // the stones are home: colour comes back, and the game is won
+            S.Set("chapter6_done");
+            S.Set(Vault.HomeFlag);
+            S.Cleared = true;
+        }
+        S.Map = "overworld";
+        S.X = Maps.NewGameStart.X;
+        S.Z = Maps.NewGameStart.Y;
+        S.Hp = S.MaxHp;
+        S.Write();
+        _app.Audio.PlayMusic("fanfare");
+        StartFade(() => _app.ShowEnding(chapter), Color.White);
     }
 }

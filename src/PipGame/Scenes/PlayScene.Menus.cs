@@ -518,6 +518,7 @@ public sealed partial class PlayScene
         if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
         if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
         if (Vault.ColourGone(S)) return VaultHint();
+        if (S.Has(Vault.HomeFlag)) return "The five stones are home, and the seasons turn again. Thank you for playing!";
         if (S.Has("got:tidestone")) return "All five stones are safe, and the vale is dry again.";
         if (S.Has("got:galestone"))
         {

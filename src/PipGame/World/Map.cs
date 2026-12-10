@@ -80,7 +80,9 @@ public sealed class Map
     public readonly Dictionary<Point, string> RoomThemes = new();
     /// <summary>Drained of colour (the stolen stones, chapter six): the ground and everything fixed to it are drawn nearly grey.</summary>
     public bool Greyed;
-    public const float GreyAmount = 0.8f;
+    /// <summary>How grey a greyed land is drawn; the last ending lowers it to bring the colour back.</summary>
+    public const float FullGrey = 0.8f;
+    public float GreyAmount = FullGrey;
     /// <summary>The colour behind everything, greyed with the rest when the map is.</summary>
     public Color ClearColor => Greyed ? Renderer3D.Desaturate(Sky, GreyAmount) : Sky;
 

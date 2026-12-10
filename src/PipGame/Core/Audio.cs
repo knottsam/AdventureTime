@@ -29,6 +29,7 @@ public sealed class Audio
     {
         "title", "overworld", "dungeon", "boss", "frostpeak", "icetemple", "cinder", "emberkeep",
         "finalboss", "galeisles", "windspire", "stormwing", "fanfare", "mossbrook", "burrow", "sanctum", "dredgemaw",
+        "seasonbound", "finale",
     };
 
     /// <summary>Music names asked for that aren't tracks (a typo plays silence); the test runner fails on any. Recorded even when muted.</summary>
@@ -232,7 +233,7 @@ public sealed class Audio
     }
 
     /// <summary>Battle themes and the fanfare start at once; everything else eases in after the old track fades.</summary>
-    private static bool Urgent(string name) => name is "boss" or "finalboss" or "stormwing" or "dredgemaw" or "fanfare";
+    private static bool Urgent(string name) => name is "boss" or "finalboss" or "stormwing" or "dredgemaw" or "seasonbound" or "fanfare";
 
     /// <summary>
     /// Switches track. The old one fades out (quickly under a battle theme or the fanfare, which start
@@ -896,6 +897,31 @@ public sealed class Audio
             "C2 C3 C2 C3 C2 C3 C2 C3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "F1 F2 F1 F2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3",
             "Eb2 Eb3 Eb2 Eb3 Eb2 Eb3 Eb2 Eb3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 G1 G2 G1 G2");
         Music("finalboss", Render(160, 64, (Voice.Lead, fbLead), (Voice.Bass, fbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))));
+
+        // --- Corvin, Seasonbound: A minor, the title's opening turned dark, 140 BPM; the second half turns through the year's chords
+        string sbLead =
+            "A4 C5 E5:2 A5:2 G5:2 | F5:2 E5:2 D5:2 C5:2 | D5 E5 F5:2 A5:2 C6:2 | B5:6 .:2 |" +
+            "A4 C5 E5:2 A5:2 B5:2 | C6:2 B5:2 A5:2 G5:2 | F5:2 A5:2 G5:2 B5:2 | A5:4 E5:4";
+        string sbBass = string.Join(" | ",
+            "A1 A2 A1 A2 A1 A2 A1 A2", "F1 F2 F1 F2 F1 F2 F1 F2", "D2 D3 D2 D3 D2 D3 D2 D3", "E1 E2 E1 E2 E1 E2 E1 E2",
+            "A1 A2 A1 A2 A1 A2 A1 A2", "C2 C3 C2 C3 C2 C3 C2 C3", "F1 F2 F1 F2 G1 G2 G1 G2", "A1 A2 A1 A2 E1 E2 E1 E2");
+        string sbArp = string.Join(" | ", "A4 C5 E5 C5 A4 C5 E5 C5", "F4 A4 C5 A4 F4 A4 C5 A4", "D4 F4 A4 F4 D4 F4 A4 F4", "E4 G#4 B4 G#4 E4 G#4 B4 G#4",
+            "A4 C5 E5 C5 A4 C5 E5 C5", "C5 E5 G5 E5 C5 E5 G5 E5", "F4 A4 C5 A4 G4 B4 D5 B4", "A4 C5 E5 C5 E4 G#4 B4 G#4");
+        Music("seasonbound", Join(
+            Render(140, 64, (Voice.Lead, sbLead), (Voice.Bass, sbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))),
+            Render(140, 64, (Voice.Bass, sbBass), (Voice.Arp, sbArp), (Voice.Drums, Repeat("k h s h k k s h", 8)))));
+
+        // --- The last ending: G major, the title theme on the flute, then a new phrase that comes home, 84 BPM
+        string fnLead2 =
+            "D5:2 G5:2 B5:4 | A5:2 G5:2 E5:4 | C5:2 E5:2 G5:2 C6:2 | B5:6 .:2 |" +
+            "A5:2 B5:2 C6:3 B5:1 | A5:2 G5:2 E5:2 D5:2 | C5:2 E5:2 D5:2 F#5:2 | G5:8";
+        string fnBass2 = "G2:4 D3:4 | E2:4 B2:4 | C3:4 G2:4 | G2:4 D3:4 | A2:4 E3:4 | E2:4 B2:4 | C3:4 D3:4 | G2:8";
+        string fnArp2 = string.Join(" | ", "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 C4 E4 G4 E4", "G3 B3 D4 B3 G3 B3 D4 B3",
+            "A3 C4 E4 C4 A3 C4 E4 C4", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 D4 F#4 A4 F#4", "G3 B3 D4 G4 D4 B3 G3 .");
+        string fnDrums = Repeat("k . . . . . h .", 8);
+        Music("finale", Join(
+            Render(84, 64, (Voice.Flute, ttLead), (Voice.Bass, ttBass), (Voice.Arp, ttArp), (Voice.Drums, fnDrums)),
+            Render(84, 64, (Voice.Flute, fnLead2), (Voice.Bass, fnBass2), (Voice.Arp, fnArp2), (Voice.Drums, fnDrums))));
 
         // --- Gale Isles: D major, breezy and soaring, 112 BPM
         string giLead =

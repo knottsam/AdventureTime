@@ -302,8 +302,36 @@ public static partial class TestScripts
             Check(a => a.Save.HasBigKey("vault"), "the vault's Big Key"),
             PathTo(G(2, 1, 8, 1.8f), 900, 0.15f), Face(North), Press(Btn.Interact), Wait(30),
             Check(a => a.Save.Has("door:v_boss"), "the great door opens"),
+
+            // ---------------- the crystals go round the year
+            Note("== round the year"),
+            StrikeSeason(ThresholdCrystal, Season.Spring),
+            StrikeSeason(ThresholdCrystal, Season.Summer),
+            StrikeSeason(ThresholdCrystal, Season.Autumn),
+            StrikeSeason(ThresholdCrystal, Season.Winter),
+
+            // ---------------- the season is kept through a save
+            Note("== saving"),
+            Check(a => a.Play.SaveGame(), "saved in the vault"),
+            Do(a => a.ContinueGame(SaveData.Read())), Wait(70),
+            Check(a => W(a).Map.Name == "vault" && Vault.Current(a.Save) == Season.Winter && VT(a, 2, 2, 2, 2) == Tile.Ice && VT(a, 2, 2, 12, 5) == Tile.Vines, "the vault comes back in winter, bridge and all"),
+            Check(a => Vector2.Distance(P(a).Pos, Vault.BossCheckpointPos) < 0.6f, "back outside the great door once it's open"),
+            Check(a => W(a).All<CorvinSeasonbound>().Any(c => !c.Awake), "Corvin still waits in the Turning Core"),
+
+            // ---------------- and out again
+            Note("== out again"),
+            NoFoes(),
+            PathTo(G(2, 4, 8, 10.6f), 1500, 0.2f),
+            Move(new Vector2(0, 1), 40),
+            Until(a => W(a).Map.Name == "dungeon", 200, "back up into the ruin"),
+            Wait(40),
+            Check(a => Vector2.Distance(P(a).Pos, Maps.RuinStairExit) < 1.5f && !Maps.RuinStair.Contains((int)P(a).Pos.X, (int)P(a).Pos.Y), "just below the stair"),
+
+            // ---------------- back down to face Corvin
+            Note("== back to the great door"),
+            Do(a => a.Play.WarpTo("vault", Vault.BossCheckpointPos, North)), Wait(70),
             Check(a => W(a).All<SeasonCrystal>().Where(c => W(a).Map.RoomOf(c.Pos) == new Point(2, 0)).All(c => !c.IsLocked), "the core's crystals are free before he wakes"),
-            PathTo(G(2, 0, 8, 8.6f), 600, 0.3f),
+            PathTo(G(2, 0, 8, 8.6f), 900, 0.3f),
             Drawn(2), Shot("v_core"),
 
             // ---------------- Corvin, Seasonbound
@@ -321,34 +349,24 @@ public static partial class TestScripts
             Drawn(2), Shot("v_stones_free"),
             Until(a => a.Play.HasDialogue, 300, "Corvin, a crow again, speaks"),
             Wait(30), Drawn(2), Shot("v_sorry"),
-            AdvanceUntil(a => !a.Play.HasDialogue && a.Save.Has(Vault.RedeemedFlag), 600, "Corvin redeemed"),
-            Check(a => W(a).All<SorryCrow>().Any() && !W(a).All<Door>().Any(d => d.Id == "v_coreS" && d.Solid), "a little crow, and the way back open"),
-            Check(a => W(a).All<SeasonCrystal>().All(c => !c.IsLocked), "the crystals free again"),
+            Check(a => a.Save.Has(Vault.RedeemedFlag) && W(a).All<SorryCrow>().Any() && W(a).All<SeasonCrystal>().All(c => !c.IsLocked), "Corvin a crow, the crystals free"),
 
-            // ---------------- the crystals go round the year
-            Note("== round the year"),
-            Do(a => Vault.SetSeason(W(a), Season.Winter, true)), // the fight leaves it in whatever season Pip turned it to last
-            StrikeSeason(ThresholdCrystal, Season.Spring),
-            StrikeSeason(ThresholdCrystal, Season.Summer),
-            StrikeSeason(ThresholdCrystal, Season.Autumn),
-            StrikeSeason(ThresholdCrystal, Season.Winter),
-
-            // ---------------- the season is kept through a save
-            Note("== saving"),
-            Check(a => a.Play.SaveGame(), "saved in the vault"),
+            // ---------------- the last ending
+            Note("== the last ending"),
+            AdvanceUntil(a => a.Scene is Scenes.EndingScene, 1500, "the stones carried home, and the last ending"),
+            Check(a => a.Save.Cleared && a.Save.Has("chapter6_done") && a.Save.Has(Vault.HomeFlag) && !Vault.ColourGone(a.Save), "the game is won, the stones home"),
+            Check(a => SaveData.Read() is { Cleared: true } s && s.Has(Vault.HomeFlag) && s.Map == "overworld", "and saved, back home"),
+            Check(a => !((Scenes.EndingScene)a.Scene).ColourBack, "the ending begins grey"),
+            Wait(200), Drawn(2), Shot("v_colour_returning"),
+            Until(a => ((Scenes.EndingScene)a.Scene).ColourBack, 400, "the colour comes back"),
+            Wait(60 * 18), Drawn(2), Shot("v_the_end"),
+            Press(Btn.Confirm),
+            Until(a => a.Scene is Scenes.TitleScene, 200, "back to the title"),
             Do(a => a.ContinueGame(SaveData.Read())), Wait(70),
-            Check(a => W(a).Map.Name == "vault" && Vault.Current(a.Save) == Season.Winter && VT(a, 2, 2, 2, 2) == Tile.Ice && VT(a, 2, 2, 12, 5) == Tile.Vines, "the vault comes back in winter, bridge and all"),
-            Check(a => Vector2.Distance(P(a).Pos, Vault.BossCheckpointPos) < 0.6f, "back outside the great door once it's open"),
-            Check(a => W(a).All<SorryCrow>().Any() && !W(a).All<CorvinSeasonbound>().Any(), "Corvin stays a crow"),
-
-            // ---------------- and out again
-            Note("== out again"),
-            NoFoes(),
-            PathTo(G(2, 4, 8, 10.6f), 1500, 0.2f),
-            Move(new Vector2(0, 1), 40),
-            Until(a => W(a).Map.Name == "dungeon", 200, "back up into the ruin"),
-            Wait(40),
-            Check(a => Vector2.Distance(P(a).Pos, Maps.RuinStairExit) < 1.5f && !Maps.RuinStair.Contains((int)P(a).Pos.X, (int)P(a).Pos.Y), "just below the stair"),
+            Check(a => W(a).Map.Name == "overworld" && !W(a).Map.Greyed, "the meadow in colour again"),
+            Check(a => W(a).All<Npc>().Any(n => n.Name == "Corvin") && W(a).All<CoreSockets>().Any(), "Corvin sweeping the square, the stones by the well"),
+            Check(a => !W(a).BoxBlocked(new Vector2(Maps.SkyRoadTile.X + 0.5f, Maps.SkyRoadTile.Y + 0.5f), 0.4f, P(a)), "nothing in the way of the sky road"),
+            Do(a => P(a).Pos = new Vector2(21.5f, 40.2f)), Wait(30), Drawn(2), Shot("v_sweeper"),
         };
 
         // no traps at any season, walking, jumping or swimming, with the wings shut and open

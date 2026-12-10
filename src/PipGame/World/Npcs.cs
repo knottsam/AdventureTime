@@ -7,6 +7,14 @@ namespace PipGame.World;
 /// <summary>The villagers of Bramblewick and what they have to say as the adventure progresses.</summary>
 public static class Npcs
 {
+    /// <summary>Corvin after the game, a crow again, sweeping the square by the well for a year.</summary>
+    public static Npc Sweeper(Vector2 pos) => new("Corvin", Models.CrowSweeper, pos, 0, w => new[]
+    {
+        "Oh. Pip. Mind the dust, I've just done that bit.",
+        "Rowan says a year of sweeping will do me good. I said I'd rather be turned into a toad. Then I said sorry. I'm getting better at that part.",
+        "Nobody ever thanked me for anything before. Mira from the shop thanked me for the square yesterday. I didn't know what to do with my wings.",
+    });
+
     public static Npc Elder(Vector2 pos) => new("Elder Rowan", Models.Elder, pos, 0, w => ElderLines(w))
     {
         OnTalk = (w, npc) =>

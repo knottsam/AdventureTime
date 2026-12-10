@@ -222,7 +222,7 @@ public sealed class CorvinSeasonbound : Enemy, IBoss, IShotCatcher
                     T = 1.0f;
                     NextAnchor();
                     PlaySound("roar");
-                    W.App.Audio.PlayMusic("finalboss");
+                    W.App.Audio.PlayMusic("seasonbound");
                     W.App.Play.Toast("Strike the crystal he isn't guarding!");
                 }
                 break;

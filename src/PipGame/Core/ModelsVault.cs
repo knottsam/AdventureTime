@@ -62,6 +62,7 @@ public static partial class Models
         BuildGuardians();
         BuildOrchard();
         BuildSeasonbound();
+        BuildCrowSweeper();
     }
 }
 
@@ -233,5 +234,41 @@ public static partial class Models
         b.SetColor(VaultGold).Cylinder(V(0, 0.36f, 0), 0.36f, 0.36f, 0.05f, 8);
         b.SetColor(new Color(40, 34, 50)).Cylinder(V(0, 0.41f, 0), 0.2f, 0.2f, 0.01f, 8);
         CoreSocket = b.Build();
+    }
+}
+
+public static partial class Models
+{
+    // Corvin after the game: a small crow (his eyes no longer red) leaning on a broom, for Bramblewick's square
+    public static Mesh CrowSweeper;
+
+    private static void BuildCrowSweeper()
+    {
+        var cloak = new Color(70, 40, 90);
+        var cloakDark = new Color(50, 28, 66);
+        var feather = new Color(40, 36, 50);
+        var b = new MeshBuilder();
+        b.Push(Matrix.CreateScale(0.6f));
+        b.SetColor(cloak).Cylinder(V(0, 0, 0), 0.48f, 0.2f, 1.0f, 9);
+        b.SetColor(cloakDark).Cylinder(V(0, 0, 0), 0.5f, 0.46f, 0.12f, 9);
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.55f, 0), 0.32f, 0.3f, 0.06f, 9);
+        b.SetColor(feather).Sphere(V(0.36f, 0.62f, 0), V(0.12f, 0.3f, 0.2f), 6, 4); // folded wings
+        b.SetColor(feather).Sphere(V(-0.36f, 0.62f, 0), V(0.12f, 0.3f, 0.2f), 6, 4);
+        b.Push(Matrix.CreateRotationX(0.2f) * Matrix.CreateTranslation(0, 1.08f, 0.04f)); // head a little bowed
+        b.SetColor(feather).Sphere(V(0, 0.18f, 0), V(0.24f, 0.22f, 0.24f), 9, 6);
+        b.SetColor(Pal.Gold).Pyramid(V(0, 0.14f, 0.18f), new Vector2(0.12f, 0.1f), V(0, 0.08f, 0.45f));
+        b.SetColor(new Color(30, 24, 36)).Box(V(-0.1f, 0.24f, 0.2f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(new Color(30, 24, 36)).Box(V(0.1f, 0.24f, 0.2f), V(0.05f, 0.05f, 0.03f));
+        b.SetColor(cloakDark).Cylinder(V(0, 0.34f, 0), 0.42f, 0.4f, 0.05f, 10);
+        b.SetColor(cloak).Push(Matrix.CreateRotationX(-0.25f) * Matrix.CreateTranslation(0, 0.36f, -0.02f)).Cylinder(V(0, 0, 0), 0.22f, 0.0f, 0.6f, 8).Pop();
+        b.SetColor(Pal.Gold).Cylinder(V(0, 0.38f, 0), 0.23f, 0.22f, 0.05f, 8);
+        b.Pop();
+        b.Pop();
+        // the broom, held out in front and to the side
+        b.Push(Matrix.CreateRotationZ(-0.35f) * Matrix.CreateRotationX(0.3f) * Matrix.CreateTranslation(0.3f, 0, 0.32f));
+        b.SetColor(new Color(150, 110, 70)).Cylinder(V(0, 0.12f, 0), 0.03f, 0.03f, 0.85f, 6);
+        b.SetColor(new Color(214, 184, 110)).Cylinder(V(0, 0, 0), 0.13f, 0.05f, 0.2f, 7);
+        b.Pop();
+        CrowSweeper = b.Build();
     }
 }

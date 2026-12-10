@@ -352,6 +352,12 @@ public static class Maps
         def.OnLoad = w =>
         {
             // the chapter-three earthquake shook the west rockfall loose
+            // after the game: the five stones on show by the well, and a small crow with a broom
+            if (w.Save.Has(Vault.HomeFlag))
+            {
+                w.Add(new CoreSockets(new[] { new Vector2(18.7f, 36.9f), new Vector2(19.4f, 36.2f), new Vector2(20.5f, 35.8f), new Vector2(21.6f, 36.2f), new Vector2(22.3f, 36.9f) }, _ => true));
+                w.Add(Npcs.Sweeper(new Vector2(19.0f, 39.2f)));
+            }
             if (w.Save.Has("chapter2_done"))
                 foreach (var c in w.All<CrackedWall>().ToList()) if (c.Pos.X < 5) c.Dead = true;
             // chapter four: the sky road beside the well, up to the Gale Isles
