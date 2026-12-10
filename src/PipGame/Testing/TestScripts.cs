@@ -55,7 +55,7 @@ public static class TestScripts
 
     private static List<Step> Smoke()
     {
-        var s = new List<Step> { Wait(30), Shot("title") };
+        var s = new List<Step> { Check(a => !SaveData.Exists(), "a test run starts with no save (even re-run into the same folder)"), Wait(30), Shot("title") };
         s.AddRange(StartNewGame());
         s.Add(Shot("village_start"));
         return s;

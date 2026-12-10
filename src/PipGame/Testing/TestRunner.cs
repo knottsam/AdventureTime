@@ -30,7 +30,11 @@ public sealed class TestRunner
         _app = app;
         _out = outDir;
         Directory.CreateDirectory(_out);
-        Environment.SetEnvironmentVariable("PIP_SAVE_DIR", Path.Combine(Path.GetFullPath(_out), "save"));
+        // Every run starts with no save. A save left by an earlier run into the same folder would put
+        // Continue at the top of the title menu, and the script would carry on that game instead.
+        var saveDir = Path.Combine(Path.GetFullPath(_out), "save");
+        if (Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
+        Environment.SetEnvironmentVariable("PIP_SAVE_DIR", saveDir);
         _steps = TestScripts.Get(name, this);
         Log($"Running test script '{name}' with {_steps.Count} steps");
     }
