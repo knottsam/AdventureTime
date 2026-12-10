@@ -61,6 +61,7 @@ public static partial class Models
 
         BuildGuardians();
         BuildOrchard();
+        BuildSeasonbound();
     }
 }
 
@@ -208,5 +209,29 @@ public static partial class Models
         foreach (var (x, y, z) in new[] { (0.5f, 1.25f, 0.5f), (-0.55f, 1.3f, 0.35f), (0.1f, 1.2f, 0.7f) })
             b.SetColor(new Color(255, 196, 70)).Sphere(V(x, y, z), 0.11f, 6, 4);
         OrchardFruit = b.Build();
+    }
+}
+
+public static partial class Models
+{
+    // Corvin, Seasonbound: his water orbs in the tide phase, a white ward shard (tinted by the season) and an empty stone socket
+    public static Mesh WaterOrb, WardShard, CoreSocket;
+
+    private static void BuildSeasonbound()
+    {
+        var b = new MeshBuilder();
+        b.SetColor(new Color(90, 160, 230)).Sphere(V(0, 0, 0), 0.3f, 8, 5);
+        b.SetColor(new Color(190, 230, 255)).Sphere(V(0.06f, 0.08f, 0.08f), 0.15f, 6, 4);
+        b.SetColor(new Color(120, 190, 240)).Push(Matrix.CreateRotationX(-0.6f)).Cylinder(V(0, 0.12f, 0), 0.16f, 0, 0.32f, 6).Pop();
+        WaterOrb = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(Color.White).Pyramid(V(0, 0, 0), new Vector2(0.14f, 0.14f), V(0, 0.32f, 0));
+        b.SetColor(Color.White).Pyramid(V(0, 0, 0), new Vector2(0.14f, 0.14f), V(0, -0.2f, 0));
+        WardShard = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(new Color(150, 142, 160)).Cylinder(V(0, 0, 0), 0.34f, 0.3f, 0.36f, 8);
+        b.SetColor(VaultGold).Cylinder(V(0, 0.36f, 0), 0.36f, 0.36f, 0.05f, 8);
+        b.SetColor(new Color(40, 34, 50)).Cylinder(V(0, 0.41f, 0), 0.2f, 0.2f, 0.01f, 8);
+        CoreSocket = b.Build();
     }
 }

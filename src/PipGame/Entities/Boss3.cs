@@ -10,7 +10,7 @@ namespace PipGame.Entities;
 /// he wraps himself in orbiting flames that only a bomb blast can break, and calls fire bats.
 /// The hookshot can also yank him down when he isn't shielded.
 /// </summary>
-public sealed class Corvin : Enemy, IBlastable, IBoss
+public sealed class Corvin : Enemy, IBlastable, IBoss, IShotCatcher
 {
     public enum S { Dormant, Descend, Float, Cast, Stunned, Recover, Chant, Dying }
     public S State = S.Dormant;

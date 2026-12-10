@@ -510,7 +510,7 @@ public sealed partial class PlayScene
         if (!Vault.Recovered(S, Season.Autumn)) return Vault.GateOpen(S, Season.Autumn) ? "The ice in the Stair Hall has melted. The autumn wing lies east of it." : "Summer's heat could melt the ice in the Stair Hall. Strike a crystal to bring it.";
         if (!Vault.Recovered(S, Season.Winter)) return Vault.GateOpen(S, Season.Winter) ? "The great sails have turned. The winter wing lies west of the Stair Hall." : "Only an autumn wind could turn the great sails in the Stair Hall. Strike a crystal to bring it.";
         if (!S.HasBigKey("vault")) return "All four season stones are yours. The Turning Room, west of the Threshold, has opened.";
-        return "Open the great door north of the Threshold and face Corvin.";
+        return S.Has(Vault.RedeemedFlag) ? "The five stones are free, and Corvin is only a crow again." : !S.Has("door:v_boss") ? "Open the great door north of the Threshold and face Corvin." : "Face Corvin. Strike the crystal he isn't guarding to turn the year against him.";
     }
 
     private string QuestHint()

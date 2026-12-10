@@ -271,9 +271,15 @@ public sealed class Arrow : Projectile
 }
 
 /// <summary>Projectiles fired by enemies; the hero's shield can block them.</summary>
+/// <summary>A boss whose own shots Pip can bat back at it: told when one comes home. Returns true if the shot is used up.</summary>
+public interface IShotCatcher
+{
+    bool FireballReturned(EnemyShot shot);
+}
+
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather }
+    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather, WaterOrb }
     public readonly Kind K;
     private float _spin;
     public bool Reflectable;   // Pip's sword can bat it back
@@ -322,7 +328,7 @@ public sealed class EnemyShot : Projectile
     {
         if (Reflected)
         {
-            if (Owner is Corvin c && !c.Dead && Vector2.Distance(c.Pos, Pos) < c.Radius + Radius + 0.2f)
+            if (Owner is IShotCatcher c && !Owner.Dead && Vector2.Distance(Owner.Pos, Pos) < Owner.Radius + Radius + 0.2f)
             {
                 if (c.FireballReturned(this)) Dead = true;
             }
@@ -379,6 +385,13 @@ public sealed class EnemyShot : Projectile
             case Kind.IceShard:
                 r.Draw(Models.IceShard, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), flash: 0.2f);
                 break;
+            case Kind.WaterOrb:
+            {
+                float s = 1.0f + MathF.Sin(_spin * 2) * 0.1f;
+                r.Draw(Models.WaterOrb, Matrix.CreateScale(s) * Matrix.CreateRotationY(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), Reflected ? new Color(220, 245, 255) : null, Reflected ? 0.5f : 0.25f, false);
+                if (W.Rng.NextDouble() < 0.5) W.Burst(new Vector3(Pos.X, Height, Pos.Y), new Color(150, 210, 255), 1, 0.8f, 0.07f, true);
+                break;
+            }
             case Kind.BigFireball:
             {
                 float s = 1.6f + MathF.Sin(_spin * 2) * 0.12f;

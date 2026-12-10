@@ -62,7 +62,7 @@ public static partial class TestScripts
         AdvanceUntil(a => !a.Play.HasDialogue && a.Save.Has("got:" + id), 600, "took back the " + id),
     });
 
-    private static Step NoFoes() => Do(a => { foreach (var e in W(a).All<Enemy>()) if (e is not Guardian) e.Dead = true; });
+    private static Step NoFoes() => Do(a => { foreach (var e in W(a).All<Enemy>()) if (e is not IBoss) e.Dead = true; });
 
     private static bool GateShut(PipApp a, string id) => W(a).All<Door>().First(d => d.Id == id).Solid;
 
@@ -302,11 +302,32 @@ public static partial class TestScripts
             Check(a => a.Save.HasBigKey("vault"), "the vault's Big Key"),
             PathTo(G(2, 1, 8, 1.8f), 900, 0.15f), Face(North), Press(Btn.Interact), Wait(30),
             Check(a => a.Save.Has("door:v_boss"), "the great door opens"),
-            PathTo(G(2, 0, 8, 9), 600, 0.3f),
+            Check(a => W(a).All<SeasonCrystal>().Where(c => W(a).Map.RoomOf(c.Pos) == new Point(2, 0)).All(c => !c.IsLocked), "the core's crystals are free before he wakes"),
+            PathTo(G(2, 0, 8, 8.6f), 600, 0.3f),
             Drawn(2), Shot("v_core"),
+
+            // ---------------- Corvin, Seasonbound
+            Note("== Corvin, Seasonbound"),
+            Until(a => a.Play.HasDialogue || W(a).All<CorvinSeasonbound>().Any(c => c.Awake), 120, "Corvin speaks"),
+            AdvanceUntil(a => !a.Play.HasDialogue, 600, "Corvin's speech"),
+            Until(a => W(a).All<CorvinSeasonbound>().Any(c => c.State == CorvinSeasonbound.S.Float), 300, "Corvin comes down"),
+            Check(a => W(a).All<Door>().Any(d => d.Id == "v_coreS" && d.Solid), "the way back shuts"),
+            Check(a => W(a).All<SeasonCrystal>().Count(c => W(a).Map.RoomOf(c.Pos) == new Point(2, 0) && c.IsLocked) == 1, "he holds one crystal of the two"),
+            Wait(30), Drawn(2), Shot("v_seasonbound"),
+            new SeasonboundFight(),
+            Check(a => W(a).All<CorvinSeasonbound>().First() is var c && c.Turns >= 3 && c.Returns >= 3, "the year turned on him, then his own water"),
+            Until(a => W(a).All<CorvinSeasonbound>().First().StonesHome, 400, "the stones break free and fly to their sockets"),
+            Check(a => VT(a, 2, 0, 2, 5) == Tile.Floor && VT(a, 2, 0, 8, 10) == Tile.Floor, "the water drains"),
+            Drawn(2), Shot("v_stones_free"),
+            Until(a => a.Play.HasDialogue, 300, "Corvin, a crow again, speaks"),
+            Wait(30), Drawn(2), Shot("v_sorry"),
+            AdvanceUntil(a => !a.Play.HasDialogue && a.Save.Has(Vault.RedeemedFlag), 600, "Corvin redeemed"),
+            Check(a => W(a).All<SorryCrow>().Any() && !W(a).All<Door>().Any(d => d.Id == "v_coreS" && d.Solid), "a little crow, and the way back open"),
+            Check(a => W(a).All<SeasonCrystal>().All(c => !c.IsLocked), "the crystals free again"),
 
             // ---------------- the crystals go round the year
             Note("== round the year"),
+            Do(a => Vault.SetSeason(W(a), Season.Winter, true)), // the fight leaves it in whatever season Pip turned it to last
             StrikeSeason(ThresholdCrystal, Season.Spring),
             StrikeSeason(ThresholdCrystal, Season.Summer),
             StrikeSeason(ThresholdCrystal, Season.Autumn),
@@ -318,6 +339,7 @@ public static partial class TestScripts
             Do(a => a.ContinueGame(SaveData.Read())), Wait(70),
             Check(a => W(a).Map.Name == "vault" && Vault.Current(a.Save) == Season.Winter && VT(a, 2, 2, 2, 2) == Tile.Ice && VT(a, 2, 2, 12, 5) == Tile.Vines, "the vault comes back in winter, bridge and all"),
             Check(a => Vector2.Distance(P(a).Pos, Vault.BossCheckpointPos) < 0.6f, "back outside the great door once it's open"),
+            Check(a => W(a).All<SorryCrow>().Any() && !W(a).All<CorvinSeasonbound>().Any(), "Corvin stays a crow"),
 
             // ---------------- and out again
             Note("== out again"),
@@ -458,6 +480,90 @@ public static partial class TestScripts
                     b[(int)Btn.Shield] = true;
                     return false;
             }
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Fights Corvin, Seasonbound, the way he's meant to be beaten. In the seasons part: strike the
+    /// crystal he isn't guarding while his ward is up, jump spring's rings, step out from under
+    /// winter's icicles, and sword him while he's down. In the tide: stay on the island, bat his water
+    /// orbs back, and sword him once he's knocked onto it. Keeps Pip's hearts topped up and counts the hits taken.
+    /// </summary>
+    private sealed class SeasonboundFight : Step
+    {
+        private int _lastHp, _hits, _cool;
+        private bool _shot;
+
+        public override bool Run(TestRunner t, int f)
+        {
+            var a = t.App;
+            var w = W(a);
+            var p = P(a);
+            var b = a.Input.ScriptButtons;
+            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = false;
+            a.Input.ScriptMove = Vector2.Zero;
+            if (f == 0) { _lastHp = a.Save.Hp; _hits = 0; _shot = false; }
+            if (a.Save.Hp < _lastHp) _hits++;
+            a.Save.Hp = a.Save.MaxHp;
+            _lastHp = a.Save.Hp;
+            if (_cool > 0) _cool--;
+            var c = w.All<CorvinSeasonbound>().FirstOrDefault();
+            if (c == null) { t.Fail("no Corvin"); return true; }
+            if (c.Dying) { t.Log($"Corvin beaten in {f} frames: the year turned on him {c.Turns} times, {c.Returns} orbs batted home, {_hits} hits taken"); return true; }
+            if (f > 60 * 240) { t.Fail($"Corvin still at {c.Hp} hp ({c.State}, tide {c.Tide})"); t.RequestShot("seasonbound_fail"); return true; }
+            if (a.Play.HasDialogue) { b[(int)Btn.Confirm] = f % 20 < 2; return false; }
+            if (p.State != Player.St.Normal) return false;
+            var room = w.Map.RoomOf(c.Pos);
+            Vector2 R(float lx, float ly) => new(room.X * 16 + lx, room.Y * 12 + ly);
+            void Go(Vector2 spot) { if (Vector2.Distance(p.Pos, spot) > 0.3f) a.Input.ScriptMove = Toward(w, p.Pos, spot); }
+            var to = c.Pos - p.Pos;
+            float dist = to.Length();
+            void Strike()
+            {
+                if (dist > 1.4f) a.Input.ScriptMove = Toward(w, p.Pos, c.Pos);
+                else { p.Facing = Entity.AngleOf(to); b[(int)Btn.Sword] = f % 14 < 2; }
+            }
+            if (!_shot && c.Tide && c.State == CorvinSeasonbound.S.Float) { _shot = true; t.RequestShot("v_seasonbound_tide"); }
+
+            // a ring rolling towards Pip: be in the air as it passes
+            var ring = w.All<Shockwave>().Where(s => !s.Dead).Select(s => Vector2.Distance(p.Pos, s.Pos) - s.Ring).Where(gap => gap > 0).DefaultIfEmpty(99).Min();
+            if (ring < 1.0f) { if (ring > 0.45f) { a.Save.Equipped = "feather"; b[(int)Btn.Item] = true; } return false; }
+            // an icicle about to drop on Pip: step out from under it
+            var ice = w.All<Icicle>().Where(i => !i.Dead && Vector2.Distance(i.Pos, p.Pos) < 1.1f).Select(i => i.Pos).ToList();
+            if (ice.Count > 0)
+            {
+                var away = p.Pos - ice.Aggregate(Vector2.Zero, (s, v) => s + v) / ice.Count + new Vector2(0.001f, 0.001f);
+                Go(p.Pos + Vector2.Normalize(away) * 1.6f);
+                return false;
+            }
+            if (c.IsDown) { Strike(); return false; }
+            if (c.State is CorvinSeasonbound.S.Rise or CorvinSeasonbound.S.Descend) { Go(R(8, 7.5f)); return false; }
+
+            if (!c.Tide)
+            {
+                // the open crystal: stand below it and strike it while his ward is up
+                int side = 1 - c.Guards;
+                var spot = R(side == 0 ? 2.5f : 13.5f, 7.6f);
+                if (Vector2.Distance(p.Pos, spot) > 0.3f) { Go(spot); return false; }
+                p.Facing = Entity.AngleOf(new Vector2(0, -1));
+                if (c.Warded && _cool == 0) { b[(int)Btn.Sword] = true; _cool = 30; }
+                return false;
+            }
+
+            // the tide: an orb coming our way, face it and swing
+            var orb = w.All<EnemyShot>().Where(s => s.Reflectable && !s.Reflected && s.Owner == c).OrderBy(s => Vector2.Distance(s.Pos, p.Pos)).FirstOrDefault();
+            if (orb != null && Vector2.Distance(orb.Pos, p.Pos) < 2.0f)
+            {
+                p.Facing = Entity.AngleOf(orb.Pos - p.Pos);
+                b[(int)Btn.Sword] = true;
+                return false;
+            }
+            // otherwise keep to the island, across it from him
+            var isl = CorvinSeasonbound.Island;
+            var want = c.Pos - (dist > 0.01f ? to / dist : Vector2.UnitY) * 4.5f;
+            want = new Vector2(MathHelper.Clamp(want.X, R(isl.x0 + 1, 0).X, R(isl.x1, 0).X), MathHelper.Clamp(want.Y, R(0, isl.y0 + 1).Y, R(0, isl.y1).Y));
+            Go(want);
             return false;
         }
     }

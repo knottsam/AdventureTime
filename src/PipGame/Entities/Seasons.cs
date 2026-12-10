@@ -12,6 +12,9 @@ namespace PipGame.Entities;
 public sealed class SeasonCrystal : Entity
 {
     private float _cool;
+    /// <summary>While this says so the crystal won't turn (Corvin holds it with his spell).</summary>
+    public Func<GameWorld, bool> Locked;
+    public bool IsLocked => Locked?.Invoke(W) == true;
 
     public SeasonCrystal(Vector2 pos)
     {
@@ -27,6 +30,12 @@ public sealed class SeasonCrystal : Entity
         if (hit.Kind is not (HitKind.Sword or HitKind.Arrow or HitKind.Hook or HitKind.Explosion)) return false;
         if (_cool > 0) return true;
         _cool = 1.0f;
+        if (IsLocked)
+        {
+            PlaySound("clink");
+            W.App.Play.Toast("A dark spell holds this crystal fast.");
+            return true;
+        }
         var next = Vault.Next(W.Save);
         if (next == Season.Grey)
         {
@@ -49,8 +58,9 @@ public sealed class SeasonCrystal : Entity
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.4f);
         r.Draw(Models.TideBase, Root());
         var season = Vault.Current(W.Save);
-        float glow = season == Season.Grey ? Flash * 0.5f : 0.25f + MathF.Sin(W.Time * 2.5f) * 0.1f + Flash * 0.5f;
-        r.Draw(Models.TideGem, Matrix.CreateRotationY(W.Time * 0.8f) * Matrix.CreateTranslation(Pos.X, MathF.Sin(W.Time * 2f) * 0.04f, Pos.Y), Vault.Colour(season), glow);
+        bool locked = IsLocked;
+        float glow = locked ? 0 : season == Season.Grey ? Flash * 0.5f : 0.25f + MathF.Sin(W.Time * 2.5f) * 0.1f + Flash * 0.5f;
+        r.Draw(Models.TideGem, Matrix.CreateRotationY(W.Time * 0.8f) * Matrix.CreateTranslation(Pos.X, MathF.Sin(W.Time * 2f) * 0.04f, Pos.Y), locked ? new Color(70, 60, 90) : Vault.Colour(season), glow);
     }
 }
 

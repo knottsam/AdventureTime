@@ -102,6 +102,8 @@ public static class Vault
     {
         (2, 2, 1, 1, 3, 3),
         (1, 1, 7, 1, 9, 3),  // the Turning Room's pool, with the cage's switch at the bottom
+        (2, 0, 1, 9, 2, 10),  // the Turning Core's south corners
+        (2, 0, 13, 9, 14, 10),
     };
 
     /// <summary>Trellises: a pit, with a vine bridge across it in spring.</summary>
@@ -396,18 +398,98 @@ public static class Vault
         d.Add(new SeasonCrystal(d.LT(3, 1, 8, 9)));
         d.Add(new SignPost(d.LT(3, 1, 2, 9), "THE SLEEPING ORCHARD\nThe old tree sleeps through the turning year, unless someone stays to watch it all: spring, summer, autumn."));
         foreach (var (lx, ly) in new[] { (1, 1), (14, 1) }) d.Add(new Breakable(d.LT(3, 1, lx, ly), false));
-        // ---------------- (2,0) the Turning Core: Corvin waits here
-        d.Add(new SignPost(d.LT(2, 0, 7, 8), "THE TURNING CORE\nThe sockets for the five stones stand empty. Corvin is nowhere to be seen... yet."));
+        // ---------------- (2,0) the Turning Core: Corvin, Seasonbound
+        // Five empty sockets along the north wall, a season crystal at each side, small pools in the
+        // south corners. Corvin waits above; he wakes once Pip is well into the room and shuts the door.
+        var corvin = new CorvinSeasonbound(d.L(2, 0, 8, 4.5f));
+        var sockets = new[] { d.L(2, 0, 4, 1.7f), d.L(2, 0, 6, 1.5f), d.L(2, 0, 8, 1.4f), d.L(2, 0, 10, 1.5f), d.L(2, 0, 12, 1.7f) };
+        corvin.SocketPos = sockets;
+        d.Add(corvin);
+        d.Add(new CoreSockets(sockets, w => w.Save.Has(RedeemedFlag) || corvin.StonesHome));
+        d.Add(new SeasonCrystal(d.LT(2, 0, 2, 6)) { Locked = w => corvin.Seals(0) });
+        d.Add(new SeasonCrystal(d.LT(2, 0, 13, 6)) { Locked = w => corvin.Seals(1) });
+        d.Add(new Fire(d.LT(2, 0, 2, 1), true));
+        d.Add(new Fire(d.LT(2, 0, 13, 1), true));
+        d.Add(new Door(DoorKind.Shutter, "v_coreS", d.L(2, 0, 8, 11.5f), false)
+        {
+            Low = true,
+            StartsOpen = true,
+            OpenCondition = w => w.Save.Has(RedeemedFlag) || !corvin.Awake,
+        });
+        var flooded = new List<(int x, int y, Tile t)>();
+        corvin.Flood = (w, on) =>
+        {
+            int ox = 2 * Map.RoomW, oy = 0;
+            var isl = CorvinSeasonbound.Island;
+            if (on)
+            {
+                flooded.Clear();
+                for (int y = 1; y <= Map.RoomH - 2; y++)
+                for (int x = 1; x <= Map.RoomW - 2; x++)
+                {
+                    if (x >= isl.x0 && x <= isl.x1 && y >= isl.y0 && y <= isl.y1) continue;
+                    var t = w.Map[ox + x, oy + y];
+                    if (t == Tile.Wall) continue;
+                    flooded.Add((ox + x, oy + y, t));
+                    w.Map[ox + x, oy + y] = Tile.Water;
+                    if ((x + y) % 3 == 0) w.Burst(new Vector3(ox + x + 0.5f, 0.1f, oy + y + 0.5f), new Color(140, 200, 250), 3, 2, 0.1f);
+                }
+            }
+            else
+            {
+                foreach (var (x, y, t) in flooded) w.Map[x, y] = t;
+                flooded.Clear();
+            }
+            w.RebuildStatic();
+        };
+        corvin.OnAwake = w =>
+        {
+            w.App.Play.Banner(corvin.BossName, "Thief of the Five Stones", true);
+        };
+        corvin.OnDefeated = w =>
+        {
+            w.Save.Set(RedeemedFlag);
+            w.Add(new SorryCrow(corvin.Pos));
+            w.App.Play.Say("Corvin", new[]
+            {
+                "...They won't stay. The stones. They never wanted to be mine.",
+                "I only wanted the seasons to come when I called them. Nothing ever came when I called.",
+                "I'm sorry, little fox. For the grey, and the cold, and the fire. For all of it.",
+            }, () =>
+            {
+                w.App.Audio.PlayMusic("dungeon");
+                w.App.Play.AutoSave();
+            });
+        };
+        var core = new Point(2, 0);
+        d.Add(new Trigger(d.L(2, 0, 8, 6), null,
+            w => w.CurrentRoom == core && !w.Save.Has(RedeemedFlag) && !corvin.Awake && w.Player.Pos.Y < 9.2f,
+            w => w.App.Play.Say("Corvin", new[]
+            {
+                "Little fox. You followed me all the way down.",
+                "Four seasons you stole back from me... but in this vault the year still turns at MY word. And the Tidestone I kept for myself.",
+                "Come, then. Let's see you weather every season at once!",
+            }, () => corvin.Wake())));
 
         def.OnLoad = w =>
         {
             w.Save.Set("visited_vault");
             foreach (var restore in lairs) restore(w);
+            if (w.Save.Has(RedeemedFlag))
+            {
+                corvin.Dead = true;
+                w.Add(new SorryCrow(SorryPos));
+            }
             if (w.Save.Has(OrchardFlag) && !w.Save.Has("got:hp_orchard")) w.Add(new Pickup(ItemKind.HeartPiece, OrchardFruitPos, "hp_orchard"));
             SetSeason(w, Current(w.Save), true);
         };
         return def;
     }
+
+    /// <summary>Set once Corvin is beaten in the Turning Core, the stones are free and he's an ordinary crow again.</summary>
+    public const string RedeemedFlag = "corvin_redeemed";
+    /// <summary>Where the little crow sits once he's beaten, coming back to the vault later.</summary>
+    public static Vector2 SorryPos => new(2 * Map.RoomW + 8, 0 * Map.RoomH + 3.4f);
 
     /// <summary>The switch at the bottom of the Turning Room's pool that opens the Big Key's cage.</summary>
     public const string TurnSwitch = "v_turnpool";
