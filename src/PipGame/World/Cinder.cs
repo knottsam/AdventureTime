@@ -148,6 +148,14 @@ public static class Cinder
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
                 spawnTiles.Add(new Point((int)e.Pos.X + dx, (int)e.Pos.Y + dy));
+        // the Smoke Hole, in the north cliff, behind a moat of lava one jump wide (Jump Feather)
+        Caves.Mouth(m, "smoke");
+        m.Fill(36, 10, 40, 10, Tile.Lava);
+        m[36, 9] = Tile.Lava;
+        m[40, 9] = Tile.Lava;
+        m.Fill(37, 9, 39, 9, Tile.Ash);
+        m.Fill(35, 11, 41, 12, Tile.Ash);
+
         for (int y = 9; y < m.H - 2; y++)
         for (int x = 2; x < m.W - 2; x++)
         {
@@ -157,6 +165,7 @@ public static class Cinder
             if (x >= 33 && x <= 40 && y >= 24 && y <= 31) continue; // camp
             if (x >= 33 && x <= 41 && y >= 31 && y <= 37) continue; // mine shaft
             if (x >= 20 && x <= 28 && y >= 29 && y <= 37) continue; // the lava ring
+            if (x >= 34 && x <= 42 && y >= 9 && y <= 13) continue; // the Smoke Hole's moat
             if (x >= 15 && x <= 19 && y >= 24 && y <= 28) continue; // hook approach
             bool near = false;
             for (int dy = -1; dy <= 1; dy++)

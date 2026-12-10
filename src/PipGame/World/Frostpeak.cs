@@ -155,6 +155,9 @@ public static class Frostpeak
         m.Fill(37, 33, 41, 37, Tile.Snow);
         E.Add(new Pickup(ItemKind.FrostLily, C(40, 36), "lily"));
 
+        // the Icicle Grotto, in the cliff above Pell's ledge (only the hookshot gets you there)
+        Caves.Mouth(m, "icicle");
+
         // props for trees/boulders
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)

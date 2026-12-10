@@ -123,11 +123,19 @@ public static class Mossbrook
         E.Add(new CrackedWall("mv_nook", C(5, 7), false, true));
         E.Add(new Chest("mv_nook", C(5, 4), ItemKind.GemHoard));
 
+        // ---- a pond in the north-east with an island, and the Glowworm Grotto in the rock behind it (hookshot)
+        m.Fill(35, 3, 45, 8, Tile.Water);
+        m.Fill(38, 3, 42, 4, Tile.Grass);
+        Caves.Mouth(m, "glowworm");
+        E.Add(new HookPost(C(42, 3)));   // on the island: hook it from the bank
+        E.Add(new HookPost(C(42, 10)));  // on the bank: hook it from the island
+        E.Add(new SignPost(C(39, 10), "A cave on the island!\nIf only something could pull you across."));
+
         // ---- foes
         E.Add(new Slime(C(16, 6)));
         E.Add(new Slime(C(34, 8)));
         E.Add(new Slime(C(32, 35)));
-        E.Add(new Goblin(C(38, 4)));
+        E.Add(new Goblin(C(30, 5)));
         E.Add(new Goblin(C(20, 10)));
         E.Add(new Archer(C(12, 10)));
         E.Add(new Beetle(C(41, 34)));
@@ -146,6 +154,7 @@ public static class Mossbrook
             if (x >= 2 && x <= 23 && y >= 17 && y <= 32) continue;  // Reedholm
             if (x >= 28 && x <= 45 && y >= 17 && y <= 37) continue; // the marsh and the hollow
             if (x >= 2 && x <= 9 && y >= 2 && y <= 9) continue;     // the boulder cave
+            if (x >= 33 && x <= 46 && y >= 1 && y <= 11) continue;   // the pond and the grotto
             bool near = false;
             for (int dy = -2; dy <= 2; dy++)
             for (int dx = -2; dx <= 2; dx++)

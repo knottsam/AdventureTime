@@ -33,6 +33,7 @@ public static partial class TestScripts
         "audio" => AudioCheck(),
         "saving" => Saving(),
         "vale" => Vale(),
+        "caves" => CavesTour(),
         _ => Smoke(),
     };
 

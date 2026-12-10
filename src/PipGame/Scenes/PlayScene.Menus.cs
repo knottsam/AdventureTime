@@ -10,6 +10,7 @@ namespace PipGame.Scenes;
 public sealed partial class PlayScene
 {
     private int _invPage;
+    private int _charmSel; // the charm picked on the pack's charms page
 
     private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Controls", "Return to entrance", "Quit to title" };
 
@@ -268,6 +269,11 @@ public sealed partial class PlayScene
             DrawQuests(sb, size);
             return;
         }
+        if (_invPage == 2)
+        {
+            DrawCharms(sb, size);
+            return;
+        }
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
         var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
@@ -323,7 +329,64 @@ public sealed partial class PlayScene
         lines.Add("CHANGE THESE: PAUSE > CONTROLS");
         string controls = string.Join("\n", lines);
         ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
-        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
+        ui.Font.DrawCentered(sb, S.AnyCharm ? "< LEFT: CHARMS    RIGHT: SIDE QUESTS >" : "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
+    }
+
+    /// <summary>The charms page: Up/Down picks a charm, Confirm (or Talk, or the sword) wears it or takes it off. True if it used the press.</summary>
+    private bool UpdateCharms()
+    {
+        int n = SaveData.Charms.Length;
+        if (In.Pressed(Btn.Up)) { _charmSel = (_charmSel + n - 1) % n; _app.Audio.Play("menu"); return true; }
+        if (In.Pressed(Btn.Down)) { _charmSel = (_charmSel + 1) % n; _app.Audio.Play("menu"); return true; }
+        if (In.Pressed(Btn.Confirm) || In.Pressed(Btn.Interact) || In.Pressed(Btn.Sword))
+        {
+            string id = SaveData.Charms[_charmSel];
+            if (!S.HasCharm(id)) { _app.Audio.Play("error"); return true; }
+            S.Charm = S.Charm == id ? "" : id;
+            _app.Audio.Play(S.Charm == id ? "itemget" : "menu");
+            return true;
+        }
+        return false;
+    }
+
+    private void DrawCharms(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var soft = new Color(100, 68, 84);
+        var accent = new Color(240, 128, 46);
+        ui.Font.DrawCentered(sb, "CHARMS", new Vector2(r.X + 330, r.Y + 46), accent, 4);
+        int y = r.Y + 96;
+        for (int i = 0; i < SaveData.Charms.Length; i++)
+        {
+            string id = SaveData.Charms[i];
+            bool have = S.HasCharm(id), worn = S.Wearing(id);
+            if (i == _charmSel) ui.Rect(sb, new Rectangle(r.X + 30, y - 8, 680, 84), accent * 0.18f);
+            var icon = ui.CharmIcons[i];
+            sb.Draw(icon, new Rectangle(r.X + 48, y, 50, 50), have ? Color.White : Color.Black * 0.25f);
+            ui.Font.Draw(sb, have ? CharmName(i) : "???", new Vector2(r.X + 120, y + 2), have ? ink : ink * 0.4f, 3, false);
+            if (worn) ui.Font.Draw(sb, "WORN", new Vector2(r.X + 630, y + 4), accent, 2, false);
+            ui.Font.Draw(sb, ui.Font.Wrap(have ? CharmText(i) + "." : "Hidden in a cave somewhere.", 2, 570), new Vector2(r.X + 120, y + 30), have ? soft : soft * 0.6f, 2, false);
+            y += 88;
+        }
+
+        int rx = r.X + 760;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "WEARING", new Vector2(rx, r.Y + 34), accent, 3, false);
+        int w = Array.IndexOf(SaveData.Charms, S.Charm);
+        if (w >= 0)
+        {
+            sb.Draw(ui.CharmIcons[w], new Rectangle(rx, r.Y + 80, 72, 72), Color.White);
+            ui.Font.Draw(sb, ui.Font.Wrap(CharmName(w), 3, 230), new Vector2(rx + 90, r.Y + 88), ink, 3, false);
+        }
+        else ui.Font.Draw(sb, "Nothing yet.", new Vector2(rx, r.Y + 80), soft, 2, false);
+        string help = In.Expand("Pip can wear one charm at a time. Each small cave in the five lands keeps one.\n\nUp / Down: choose.\n{Interact}: wear it, or take it off.");
+        ui.Font.Draw(sb, ui.Font.Wrap(help, 2, 320), new Vector2(rx, r.Y + 200), ink, 2, false);
+        ui.Font.Draw(sb, $"Found {SaveData.Charms.Count(S.HasCharm)} of {SaveData.Charms.Length}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
+        ui.Font.DrawCentered(sb, "< LEFT: SIDE QUESTS    RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
     }
 
     private void DrawQuests(SpriteBatch sb, Point size)
@@ -368,7 +431,7 @@ public sealed partial class PlayScene
         ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
         ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
         ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(100, 68, 84), 2, false);
-        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
+        ui.Font.DrawCentered(sb, S.AnyCharm ? "< LEFT: ITEMS    RIGHT: CHARMS >" : "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
     }
 
     private string QuestHint()

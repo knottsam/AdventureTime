@@ -33,6 +33,19 @@ public sealed partial class PlayScene
         });
     }
 
+    /// <summary>A charm's name, by its place in SaveData.Charms.</summary>
+    public static string CharmName(int i) => new[] { "Clover Charm", "Swift Charm", "Whirl Charm", "Cloud Charm", "Lodestone Charm" }[i];
+
+    /// <summary>What a charm does, in a sentence without the full stop.</summary>
+    public static string CharmText(int i) => new[]
+    {
+        "Foes and pots drop hearts and gems more often",
+        "Pip rolls further",
+        "A spin attack charges in half the time",
+        "Falling into a pit or water doesn't hurt (lava still does)",
+        "Loose gems fly to Pip",
+    }[i];
+
     public void GiveItem(ItemKind kind, bool hold)
     {
         string[] text;
@@ -131,6 +144,18 @@ public sealed partial class PlayScene
                 S.Equipped = "feather";
                 text = new[] { "You got the JUMP FEATHER!", "Press {Item} to leap. Run and jump to clear a one-tile gap: a pit, a ditch or a stretch of water.\nJump in place to hop over things that sweep along the ground.\nPress {Swap} to switch items." };
                 break;
+            case ItemKind.CharmClover or ItemKind.CharmSwift or ItemKind.CharmWhirl or ItemKind.CharmCloud or ItemKind.CharmLodestone:
+            {
+                int i = kind - ItemKind.CharmClover;
+                string id = SaveData.Charms[i];
+                S.Set("charm:" + id);
+                bool first = S.Charm == "";
+                if (first) S.Charm = id;
+                text = new[] { $"You found the {CharmName(i).ToUpperInvariant()}!", CharmText(i) + ".",
+                    first ? "You're wearing it now. You can wear one charm at a time: press {Inventory} and turn to the CHARMS page to change it."
+                          : "Press {Inventory} and turn to the CHARMS page to wear it. You can wear one charm at a time." };
+                break;
+            }
             case ItemKind.Moonpetal:
                 S.Set("got:moonpetal");
                 text = new[] { "You picked a MOONPETAL!", "It glows a soft blue, even in daylight. Hazel the herbalist will be thrilled." };

@@ -30,6 +30,8 @@ public sealed class Player : Entity
     private bool _charging;         // holding the sword button after a swing
     public float Charge;            // seconds held; a spin attack is ready at ChargeTime
     public const float ChargeTime = 0.75f;
+    /// <summary>How long a spin attack takes to charge: quicker with the Whirl Charm.</summary>
+    public float ChargeNeeded => S.Wearing("whirl") ? 0.4f : ChargeTime;
     public Hookshot Hook;           // the hookshot head while it's out
     private Vector2 _pullTarget;
     public float Chill;             // frostbitten: walks slowly while > 0
@@ -39,6 +41,8 @@ public sealed class Player : Entity
     public const float RollSpeed = 9.5f;
     public const float SwingTime = 0.27f;
     public const float RollTime = 0.32f;
+    /// <summary>How long a roll lasts: longer (so further) with the Swift Charm.</summary>
+    public float RollFor => S.Wearing("swift") ? 0.46f : RollTime;
     public const float SwordReach = 1.4f;
     // the Jump Feather: a hop of 1.8 tiles clears a one-tile gap but never two
     public const float JumpTime = 0.46f;
@@ -102,7 +106,8 @@ public sealed class Player : Entity
                     Facing = W.Map.IsDungeon ? W.RoomEntryFacing : Facing;
                     Y = 0;
                     SetState(St.Normal);
-                    Damage(_burning ? 2 : 1, null);
+                    // the Cloud Charm lets Pip down gently: only lava still hurts
+                    if (_burning || !S.Wearing("cloud")) Damage(_burning ? 2 : 1, null);
                     _burning = false;
                     Invuln = 1.2f;
                 }
@@ -161,13 +166,13 @@ public sealed class Player : Entity
         {
             if (In.Down(Btn.Sword) && !shield)
             {
-                bool wasReady = Charge >= ChargeTime;
+                bool wasReady = Charge >= ChargeNeeded;
                 Charge += dt;
-                if (!wasReady && Charge >= ChargeTime) W.App.Audio.Play("charge2");
+                if (!wasReady && Charge >= ChargeNeeded) W.App.Audio.Play("charge2");
             }
             else
             {
-                bool ready = Charge >= ChargeTime;
+                bool ready = Charge >= ChargeNeeded;
                 _charging = false;
                 Charge = 0;
                 if (ready)
@@ -449,11 +454,11 @@ public sealed class Player : Entity
     private void UpdateRoll(float dt)
     {
         Invuln = MathF.Max(Invuln, 0.02f);
-        float t = _stateTime / RollTime;
+        float t = _stateTime / RollFor;
         float sp = RollSpeed * (1 - t * 0.5f);
         W.Move(this, FacingDir * sp * dt, true);
         if (W.Rng.NextDouble() < 0.4) W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(230, 220, 190), 1, 1f, 0.1f);
-        if (_stateTime > RollTime)
+        if (_stateTime > RollFor)
         {
             SetState(St.Normal);
             _rollCooldown = 0.15f;
@@ -631,7 +636,7 @@ public sealed class Player : Entity
         }
         if (State == St.Roll)
         {
-            float t = MathHelper.Clamp(_stateTime / RollTime, 0, 1);
+            float t = MathHelper.Clamp(_stateTime / RollFor, 0, 1);
             root = Matrix.CreateTranslation(0, -0.45f, 0) * Matrix.CreateRotationX(t * MathHelper.TwoPi) * Matrix.CreateTranslation(0, 0.45f, 0) * root;
         }
 
@@ -691,7 +696,7 @@ public sealed class Player : Entity
             {
                 // sword held out front, glinting when the spin is ready
                 r.Draw(Models.PipArm, Matrix.CreateRotationX(-1.2f) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
-                bool ready = Charge >= ChargeTime;
+                bool ready = Charge >= ChargeNeeded;
                 r.Draw(SwordMesh, Matrix.CreateRotationX(1.35f) * Matrix.CreateTranslation(shoulderR + new Vector3(0, -0.12f, 0.25f)) * root, flash: ready && (int)(W.Time * 12) % 2 == 0 ? 0.7f : flash);
                 if (ready && W.Rng.NextDouble() < 0.3)
                 {

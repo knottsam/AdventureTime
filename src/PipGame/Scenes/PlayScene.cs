@@ -166,12 +166,15 @@ public sealed partial class PlayScene : IScene
                 UpdateControls();
                 return;
             case Overlay.Inventory:
-                if (In.Pressed(Btn.Left) || In.Pressed(Btn.Right) || In.Pressed(Btn.Swap))
                 {
-                    _invPage = 1 - _invPage;
-                    _app.Audio.Play("menu");
+                    // pages: items, side quests, and charms once Pip has one
+                    int pages = S.AnyCharm ? 3 : 2;
+                    if (_invPage >= pages) _invPage = 0;
+                    if (In.Pressed(Btn.Right) || In.Pressed(Btn.Swap)) { _invPage = (_invPage + 1) % pages; _app.Audio.Play("menu"); }
+                    else if (In.Pressed(Btn.Left)) { _invPage = (_invPage + pages - 1) % pages; _app.Audio.Play("menu"); }
+                    else if (_invPage == 2 && UpdateCharms()) return;
                 }
-                if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || In.Pressed(Btn.Confirm))
+                if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || (In.Pressed(Btn.Confirm) && _invPage != 2))
                 {
                     _overlay = Overlay.None;
                     _app.Audio.Play("pause");

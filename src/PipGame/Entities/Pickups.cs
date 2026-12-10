@@ -55,6 +55,11 @@ public sealed class Pickup : Entity
         ItemKind.EmberOre => Models.EmberOre,
         ItemKind.JumpFeather => Models.JumpFeather,
         ItemKind.Moonpetal => Models.Moonpetal,
+        ItemKind.CharmClover => Models.Charms[0],
+        ItemKind.CharmSwift => Models.Charms[1],
+        ItemKind.CharmWhirl => Models.Charms[2],
+        ItemKind.CharmCloud => Models.Charms[3],
+        ItemKind.CharmLodestone => Models.Charms[4],
         _ => Models.Cube,
     };
 
@@ -66,10 +71,11 @@ public sealed class Pickup : Entity
         if (forced.HasValue) kind = forced.Value;
         else
         {
-            if (w.Rng.NextDouble() > chance) return;
+            bool clover = w.Save.Wearing("clover"); // the Clover Charm: more drops, and more of them hearts
+            if (w.Rng.NextDouble() > (clover ? MathF.Min(1, chance + 0.3f) : chance)) return;
             double r = w.Rng.NextDouble();
             bool hurt = w.Save.Hp < w.Save.MaxHp;
-            if (hurt && r < 0.4) kind = ItemKind.Heart;
+            if (hurt && r < (clover ? 0.6 : 0.4)) kind = ItemKind.Heart;
             else if (w.Save.HasBow && w.Save.Arrows < 10 && r < 0.65) kind = ItemKind.Arrows;
             else if (w.Save.HasBombs && w.Save.Bombs < 6 && r < 0.8) kind = ItemKind.Bombs;
             else if (r < 0.9) kind = ItemKind.GemGreen;
@@ -101,7 +107,18 @@ public sealed class Pickup : Entity
                 return;
             }
         }
-        float reach = Kind is ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        // the Lodestone Charm draws loose gems in
+        if (Kind is ItemKind.GemGreen or ItemKind.GemBlue or ItemKind.GemRed && W.Save.Wearing("lodestone") && _age > 0.3f && Y <= 0.01f)
+        {
+            var to = W.Player.Pos - Pos;
+            float d = to.Length();
+            if (d > 0.05f && d < 4.5f)
+            {
+                var next = Pos + to / d * MathF.Min(d, (3f + 6f * (1 - d / 4.5f)) * dt);
+                if (!W.BoxBlocked(next, 0.08f, this, ignoreEntities: true, forFlying: true)) Pos = next;
+            }
+        }
+        float reach = Kind is >= ItemKind.CharmClover and <= ItemKind.CharmLodestone or ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
         float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer ? 1.2f : 0.25f;
         if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();

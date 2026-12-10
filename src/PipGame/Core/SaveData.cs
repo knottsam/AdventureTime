@@ -19,6 +19,13 @@ public sealed class SaveData
     public bool HasBombs { get; set; }
     public bool HasFan { get; set; }            // the Gale Fan (chapter four)
     public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
+    /// <summary>The charm Pip is wearing ("" for none). Charms are found in the small caves, one in each land; one is worn at a time.</summary>
+    public string Charm { get; set; } = "";
+    /// <summary>Every charm, in the order the pack lists them.</summary>
+    public static readonly string[] Charms = { "clover", "swift", "whirl", "cloud", "lodestone" };
+    public bool HasCharm(string c) => Has("charm:" + c);
+    [System.Text.Json.Serialization.JsonIgnore] public bool AnyCharm => Charms.Any(HasCharm);
+    public bool Wearing(string c) => Charm == c;
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
     public int HeartPieces { get; set; }

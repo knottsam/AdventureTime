@@ -381,14 +381,17 @@ public sealed class Map
             case Tile.Cliff:
             {
                 float h = 1.3f;
-                TopQuad(tb, x, y, h, Volcanic ? new Color(70, 60, 66) : Snowy ? new Color(244, 248, 252) : Lerp(Pal.Grass, Pal.GrassDark, v * 0.4f));
+                // the grass on top matches the ground round about: golden on the isles, turning in an autumn meadow
+                var cliffGrass = Skyward ? new Color(200, 190, 100) : Autumnal ? new Color(160, 186, 90) : Pal.Grass;
+                var cliffGrassDark = Skyward ? new Color(170, 158, 80) : Autumnal ? new Color(140, 160, 76) : Pal.GrassDark;
+                TopQuad(tb, x, y, h, Volcanic ? new Color(70, 60, 66) : Snowy ? new Color(244, 248, 252) : Lerp(cliffGrass, cliffGrassDark, v * 0.4f));
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
                     if (this[x + dx, y + dy] != Tile.Cliff)
                     {
                         SideFace(tb, x, y, d, 0, h - 0.18f, Volcanic ? Lerp(new Color(64, 50, 56), new Color(52, 40, 46), (x * 3 + y) % 3 * 0.3f) : Snowy ? Lerp(new Color(130, 140, 170), new Color(110, 120, 150), (x * 3 + y) % 3 * 0.3f) : Lerp(Pal.Rock, Pal.RockDark, (x * 3 + y) % 3 * 0.3f));
-                        SideFace(tb, x, y, d, h - 0.18f, h, Volcanic ? new Color(150, 70, 40) : Snowy ? new Color(225, 235, 248) : Pal.GrassDark);
+                        SideFace(tb, x, y, d, h - 0.18f, h, Volcanic ? new Color(150, 70, 40) : Snowy ? new Color(225, 235, 248) : cliffGrassDark);
                     }
                 }
                 break;

@@ -9,6 +9,8 @@ public sealed class Ui
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
     public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon;
+    /// <summary>One icon for each charm, in the order of SaveData.Charms.</summary>
+    public readonly Texture2D[] CharmIcons;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -212,6 +214,20 @@ public sealed class Ui
             "...OCO...",
         }, new() { ['O'] = new Color(30, 40, 70), ['B'] = new Color(120, 180, 240), ['W'] = new Color(250, 244, 226), ['G'] = new Color(250, 198, 60), ['C'] = new Color(112, 72, 44) });
 
+        CharmIcons = new Texture2D[Models.CharmColours.Length];
+        for (int i = 0; i < CharmIcons.Length; i++)
+            CharmIcons[i] = Icon(new[]
+            {
+                "...OYO...",
+                "..O...O..",
+                "...OYO...",
+                "..OYYYO..",
+                ".OYGWGYO.",
+                ".OYGGGYO.",
+                ".OYGGGYO.",
+                "..OYYYO..",
+                "...OOO...",
+            }, new() { ['O'] = new Color(40, 34, 30), ['Y'] = Pal.Gold, ['G'] = Models.CharmColours[i], ['W'] = Color.Lerp(Models.CharmColours[i], Color.White, 0.7f) });
         FeatherIcon = Icon(new[]
         {
             "......OOO.",

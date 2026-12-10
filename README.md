@@ -132,9 +132,23 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 - **Stormwing**: the final boss, a great storm owl that hovers inside a cyclone, which turns aside swords and arrows. It throws volleys of feather darts. Blow the cyclone apart with the Gale Fan and Stormwing drops to the floor, dazed, for you to strike. At half health it calls hawks, its cyclone takes two quick gusts to break, and it beats up gales that push Pip towards the open sky. Your gusts are useless against its gale, so brace with the shield and wait for it to end.
 - **Back home**: the storm sheds leaf drifts all over the meadow (blow them about for gems), and every villager has something to say about the weather. Once the Galestone is safe, autumn finally reaches Whisperwind Meadow.
 
+### Small caves and charms
+
+Each of the five lands hides a small cave of two rooms, with a **charm** at the back. Getting in takes an item, and so does the inside:
+
+| Cave | Where | Way in | Charm |
+|---|---|---|---|
+| Foxglove Cave | the meadow's west woods, by the ruin hollow | bomb the cracked boulder | **Clover Charm**: foes and pots drop hearts and gems more often |
+| Icicle Grotto | Frostpeak, above Pell's ledge | hookshot to the ledge; hookshot over a chasm inside | **Swift Charm**: Pip rolls further |
+| The Smoke Hole | Cinder Peak's north cliff | jump the lava moat; jump pillar to pillar inside | **Whirl Charm**: a spin attack charges in half the time |
+| Gust Hollow | a rock on the Gale Isles' East Isle | blow the leaf drift off the mouth; spin a pinwheel to open the gate | **Cloud Charm**: falling into a pit or water doesn't hurt (lava still does) |
+| Glowworm Grotto | an island in a pond in north-east Mossbrook Vale | hookshot to the island; shoot the stone eye to open the gate | **Lodestone Charm**: loose gems fly to Pip |
+
+Pip wears one charm at a time. The first one found is worn at once; to change, open the pack and turn to the **Charms** page (Left / Right), choose with Up / Down and press Talk (or Confirm) to wear it or take it off.
+
 ### Side quests and Heart Pieces
 
-Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces.
+Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces (and, once you have one, your charms).
 
 | Quest | From | Available | Reward |
 |---|---|---|---|
@@ -199,7 +213,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

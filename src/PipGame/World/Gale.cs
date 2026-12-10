@@ -145,7 +145,7 @@ public static partial class Gale
         E.Add(new Chest("gi_islet", C(7, 33), ItemKind.HeartPiece));
 
         // ---- East Isle: hawks, and hook posts out to a little islet
-        E.Add(new Goblin(C(41, 25)) { Sky = true });
+        E.Add(new Goblin(C(44, 21)) { Sky = true });
         E.Add(new Bat(C(38, 20)) { Sky = true });
         E.Add(new Bat(C(43, 24)) { Sky = true });
         E.Add(new HookPost(C(41, 18)));
@@ -164,6 +164,11 @@ public static partial class Gale
         E.Add(new Archer(C(28, 6)) { Sky = true });
         E.Add(new SignPost(C(22, 8), "THE WINDMILL SPIRE\nBuilt by the sky folk. Kept by Stormwing."));
 
+        // Gust Hollow, in a rock on East Isle, its mouth buried under a drift of leaves (Gale Fan)
+        Caves.Mouth(m, "gust");
+        m.Fill(39, 25, 41, 25, Tile.Grass);
+        E.Add(new LeafPile(C(40, 25), null, "gi_gustdrift"));
+
         // ---- decoration: autumn trees, rocks and haystacks on open grass
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
@@ -175,6 +180,7 @@ public static partial class Gale
                 if (m[x + dx, y + dy] is Tile.Path or Tile.Bridge or Tile.Sky or Tile.Solid) nearOpen = true;
             if (nearOpen) continue;
             if (Math.Abs(x - 24.5f) < 2 && y > 30) continue; // landing path
+            if (x >= 37 && x <= 43 && y >= 22 && y <= 27) continue; // Gust Hollow
             float h = Hash(x, y, 5);
             if (h < 0.09f) m[x, y] = Tile.Tree;
             else if (h < 0.115f) m[x, y] = Tile.Boulder;

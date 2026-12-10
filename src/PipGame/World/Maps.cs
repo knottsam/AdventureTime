@@ -23,6 +23,7 @@ public static class Maps
         "windspire" => Gale.Spire(),
         "mossbrook" => Mossbrook.Build(),
         "burrow" => Mossbrook.Burrow(),
+        _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
     };
 
@@ -37,6 +38,7 @@ public static class Maps
         "windspire" => Gale.SpireEntryPos,
         "mossbrook" => Mossbrook.EntryPos,
         "burrow" => Mossbrook.BurrowEntryPos,
+        _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
     };
 
@@ -48,10 +50,10 @@ public static class Maps
         _ => MathHelper.Pi,
     };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow";
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" || Caves.Is(name);
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow" };
+    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -284,6 +286,11 @@ public static class Maps
         E.Add(Npcs.Shopkeeper(C(37, 35) + new Vector2(0, 0.3f)));
         E.Add(Npcs.Fisher(C(30, 39) + new Vector2(0.3f, 0)));
         E.Add(Npcs.Kid(C(21, 31)));
+
+        // Foxglove Cave, in the woods west of the ruin hollow, sealed by a cracked boulder (bombs)
+        Caves.Mouth(m, "foxglove");
+        m[5, 12] = Tile.Grass;
+        E.Add(new CrackedWall("ow_foxglove", C(5, 12), false, true));
 
         // ---- decoration: flowers and grass tufts on open grass
         for (int y = 2; y < m.H - 2; y++)

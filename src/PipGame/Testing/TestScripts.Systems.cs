@@ -361,6 +361,8 @@ public static partial class TestScripts
         ("frostpeak", new Rectangle(28, 32, 3, 3)),     // the snowy patch inside the crack
         ("cinder", new Rectangle(23, 32, 3, 3)),        // the rock inside the lava ring
         ("galeisles", new Rectangle(32, 35, 2, 2)),     // the little rock east of Landing Isle
+        ("cinder", new Rectangle(37, 9, 3, 1)),         // the ledge in front of the Smoke Hole...
+        ("cinder", new Rectangle(38, 8, 1, 1)),         // ...and its mouth
     };
 
     private static List<Step> Traps()
@@ -390,7 +392,7 @@ public static partial class TestScripts
                     var walk = TrapSearch.LastReach;
                     var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}, jumping: {t}");
-                    if (map is "mossbrook" or "burrow") return traps.Count == 0;
+                    if (map is "mossbrook" or "burrow" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
                     var extra = TrapSearch.LastReach.Where(p => !walk.Contains(p) && !JumpSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
                     if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the feather reaches {extra.Count} tile(s) it shouldn't: {string.Join(" ", extra.Take(12))}");
                     bool secretsOk = true;
