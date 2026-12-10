@@ -13,6 +13,10 @@ public sealed class Audio
     private readonly Dictionary<string, SoundEffect> _music = new();
     private SoundEffectInstance _musicInst;
     private string _musicName;
+    private float _musicLevel;    // the current track's fade, 0 to 1 (times MusicVolume)
+    private float _musicFadeIn;   // seconds to fade in from silence
+    private float _musicDelay;    // seconds left before the current track starts
+    private readonly List<(SoundEffectInstance inst, float level, float rate)> _fadingOut = new();
     public bool Enabled = true;
     public float MusicVolume = 0.55f;
     public float SfxVolume = 0.8f;
@@ -50,14 +54,40 @@ public sealed class Audio
         thread.Start();
     }
 
-    /// <summary>Called once a frame: loads any newly rendered music, and starts the wanted track if it was waiting.</summary>
-    public void Update()
+    /// <summary>
+    /// Called once a frame: loads any newly rendered music, starts the wanted track once it's ready and
+    /// its delay is over, and moves the fades along.
+    /// </summary>
+    public void Update(float dt)
     {
         while (_built.TryDequeue(out var b))
         {
             try { _music[b.name] = new SoundEffect(b.pcm, Rate, AudioChannels.Mono); }
             catch { continue; }
-            if (_musicName == b.name && _musicInst == null) StartMusic();
+        }
+
+        for (int i = _fadingOut.Count - 1; i >= 0; i--)
+        {
+            var (inst, level, rate) = _fadingOut[i];
+            level -= rate * dt;
+            if (level <= 0)
+            {
+                inst.Stop();
+                inst.Dispose();
+                _fadingOut.RemoveAt(i);
+                continue;
+            }
+            inst.Volume = level * MusicVolume;
+            _fadingOut[i] = (inst, level, rate);
+        }
+
+        if (_musicName == null) return;
+        if (_musicDelay > 0) { _musicDelay -= dt; return; }
+        if (_musicInst == null) StartMusic();
+        if (_musicInst != null && _musicLevel < 1)
+        {
+            _musicLevel = Math.Min(1, _musicLevel + dt / _musicFadeIn);
+            _musicInst.Volume = _musicLevel * MusicVolume;
         }
     }
 
@@ -124,12 +154,24 @@ public sealed class Audio
         }
     }
 
+    /// <summary>Battle themes and the fanfare start at once; everything else eases in after the old track fades.</summary>
+    private static bool Urgent(string name) => name is "boss" or "finalboss" or "stormwing" or "fanfare";
+
+    /// <summary>
+    /// Switches track. The old one fades out (quickly under a battle theme or the fanfare, which start
+    /// at full volume straight away); any other new track starts a moment later and fades in.
+    /// </summary>
     public void PlayMusic(string name)
     {
         if (!Enabled || _musicName == name) return;
-        StopMusic();
+        bool urgent = Urgent(name);
+        bool wasPlaying = _musicInst != null;
+        StopMusic(urgent ? 0.4f : 0.8f);
         _musicName = name;
-        StartMusic();
+        _musicLevel = 0;
+        _musicFadeIn = urgent ? 0.03f : 1.2f;
+        _musicDelay = urgent || !wasPlaying ? 0 : 0.3f;
+        if (_musicDelay <= 0) StartMusic();
     }
 
     private void StartMusic()
@@ -139,19 +181,24 @@ public sealed class Audio
         {
             _musicInst = m.CreateInstance();
             _musicInst.IsLooped = _musicName != "fanfare";
-            _musicInst.Volume = MusicVolume;
+            _musicInst.Volume = _musicLevel * MusicVolume;
             _musicInst.Play();
         }
         catch
         {
             _musicInst = null;
+            _musicName = null; // don't retry every frame
         }
     }
 
-    public void StopMusic()
+    /// <summary>Fades the music out over the given number of seconds.</summary>
+    public void StopMusic(float fade = 0.8f)
     {
-        _musicInst?.Stop();
-        _musicInst?.Dispose();
+        if (_musicInst != null)
+        {
+            if (_musicLevel > 0) _fadingOut.Add((_musicInst, _musicLevel, 1 / fade));
+            else { _musicInst.Stop(); _musicInst.Dispose(); }
+        }
         _musicInst = null;
         _musicName = null;
     }
@@ -159,7 +206,7 @@ public sealed class Audio
     public void SetMusicVolume(float v)
     {
         MusicVolume = v;
-        if (_musicInst != null) _musicInst.Volume = v;
+        if (_musicInst != null) _musicInst.Volume = _musicLevel * v;
     }
 
     public string CurrentMusic => _musicName;

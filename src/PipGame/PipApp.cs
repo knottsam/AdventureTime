@@ -164,8 +164,8 @@ public sealed class PipApp : Game
     protected override void Update(GameTime gameTime)
     {
         Frame++;
-        Audio.Update();
         float dt = _test != null ? 1 / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 1 / 20f);
+        Audio.Update(dt);
 
         var k = Keyboard.GetState();
         bool alt = k.IsKeyDown(Keys.LeftAlt) || k.IsKeyDown(Keys.RightAlt);
