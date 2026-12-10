@@ -8,7 +8,7 @@ namespace PipGame.Core;
 /// </summary>
 public sealed class Audio
 {
-    public const int Rate = 22050;
+    public const int Rate = 44100;
     private readonly Dictionary<string, SoundEffect> _sfx = new();
     private readonly Dictionary<string, SoundEffect> _music = new();
     private SoundEffectInstance _musicInst;
@@ -20,6 +20,12 @@ public sealed class Audio
     private readonly Dictionary<string, double> _lastPlayed = new();
     private double _clock;
 
+    /// <summary>When set, sounds are written to this folder as WAV files instead of being loaded.</summary>
+    private readonly string _dumpDir;
+
+    /// <summary>Music tracks rendered on the background thread, waiting to be loaded on the main thread.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string name, byte[] pcm)> _built = new();
+
     public Audio(bool enabled)
     {
         Enabled = enabled;
@@ -27,13 +33,77 @@ public sealed class Audio
         try
         {
             BuildSfx();
-            BuildMusic();
         }
         catch (Exception ex)
         {
             Console.WriteLine("Audio disabled: " + ex.Message);
             Enabled = false;
+            return;
         }
+        // The music takes a few seconds to render, so it's done in the background; each track can be
+        // played as soon as it's ready, and one asked for before then starts when it arrives.
+        var thread = new Thread(() =>
+        {
+            try { BuildMusic(); }
+            catch (Exception ex) { Console.WriteLine("Music disabled: " + ex.Message); }
+        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Music synthesis" };
+        thread.Start();
+    }
+
+    /// <summary>Called once a frame: loads any newly rendered music, and starts the wanted track if it was waiting.</summary>
+    public void Update()
+    {
+        while (_built.TryDequeue(out var b))
+        {
+            try { _music[b.name] = new SoundEffect(b.pcm, Rate, AudioChannels.Mono); }
+            catch { continue; }
+            if (_musicName == b.name && _musicInst == null) StartMusic();
+        }
+    }
+
+    private Audio(string dumpDir)
+    {
+        _dumpDir = dumpDir;
+        Directory.CreateDirectory(dumpDir);
+        Console.WriteLine($"{"name",-12} {"secs",6} {"peak",6} {"rms",6} {"bright",7}");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        BuildSfx();
+        BuildMusic();
+        Console.WriteLine($"(built and written in {sw.ElapsedMilliseconds} ms)");
+    }
+
+    /// <summary>
+    /// Writes every sound effect and music track to WAV files (for listening outside the game) and
+    /// prints each one's length, peak, RMS and "brightness": the share of its level above about 4 kHz.
+    /// </summary>
+    public static void Dump(string dir) => _ = new Audio(dir);
+
+    private void Store(Dictionary<string, SoundEffect> into, string name, float[] data)
+    {
+        if (_dumpDir == null)
+        {
+            if (into == _music) _built.Enqueue((name, ToPcm(data)));
+            else into[name] = ToSound(data);
+            return;
+        }
+        var bytes = ToPcm(data);
+        using (var f = File.Create(Path.Combine(_dumpDir, (into == _music ? "music-" : "sfx-") + name + ".wav")))
+        using (var w = new BinaryWriter(f))
+        {
+            w.Write("RIFF"u8); w.Write(36 + bytes.Length); w.Write("WAVEfmt "u8);
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write("data"u8); w.Write(bytes.Length); w.Write(bytes);
+        }
+        double sum = 0, sumHi = 0, peak = 0, lp = 0, a = 1 - Math.Exp(-2 * Math.PI * 4000 / Rate);
+        foreach (var x in data)
+        {
+            lp += a * (x - lp);
+            sum += x * x;
+            sumHi += (x - lp) * (x - lp);
+            peak = Math.Max(peak, Math.Abs(x));
+        }
+        double rms = Math.Sqrt(sum / data.Length);
+        Console.WriteLine($"{name,-12} {data.Length / (double)Rate,6:0.00} {peak,6:0.000} {rms,6:0.000} {Math.Sqrt(sumHi / Math.Max(sum, 1e-12)),7:0.000}");
     }
 
     public void Tick(double dt) => _clock += dt;
@@ -58,14 +128,19 @@ public sealed class Audio
     {
         if (!Enabled || _musicName == name) return;
         StopMusic();
-        if (!_music.TryGetValue(name, out var m)) return;
+        _musicName = name;
+        StartMusic();
+    }
+
+    private void StartMusic()
+    {
+        if (!_music.TryGetValue(_musicName, out var m)) return; // still rendering: Update starts it
         try
         {
             _musicInst = m.CreateInstance();
-            _musicInst.IsLooped = name != "fanfare";
+            _musicInst.IsLooped = _musicName != "fanfare";
             _musicInst.Volume = MusicVolume;
             _musicInst.Play();
-            _musicName = name;
         }
         catch
         {
@@ -90,7 +165,9 @@ public sealed class Audio
     public string CurrentMusic => _musicName;
 
     // ------------------------------------------------------------ helpers
-    private static SoundEffect ToSound(float[] data)
+    private static SoundEffect ToSound(float[] data) => new(ToPcm(data), Rate, AudioChannels.Mono);
+
+    private static byte[] ToPcm(float[] data)
     {
         float peak = 0.0001f;
         foreach (var f in data) peak = MathF.Max(peak, MathF.Abs(f));
@@ -102,16 +179,42 @@ public sealed class Audio
             bytes[i * 2] = (byte)(s & 0xFF);
             bytes[i * 2 + 1] = (byte)((s >> 8) & 0xFF);
         }
-        return new SoundEffect(bytes, Rate, AudioChannels.Mono);
+        return bytes;
     }
 
-    private static float Square(double phase, double duty = 0.5) => (phase % 1.0) < duty ? 1f : -1f;
+    // Square and saw are band-limited with PolyBLEP, which rounds off each jump in the wave so it
+    // doesn't alias into the harsh, buzzy overtones that made everything sound tinny. dt is the
+    // phase step per sample (frequency / Rate).
+    private static double Blep(double t, double dt)
+    {
+        if (t < dt) { t /= dt; return t + t - t * t - 1; }
+        if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+        return 0;
+    }
+
+    private static float Square(double phase, double dt, double duty = 0.5)
+    {
+        double p = phase % 1.0;
+        double v = p < duty ? 1 : -1;
+        v += Blep(p, dt);
+        v -= Blep((p + 1 - duty) % 1.0, dt);
+        return (float)v;
+    }
+
     private static float Tri(double phase)
     {
         double p = phase % 1.0;
         return (float)(p < 0.5 ? p * 4 - 1 : 3 - p * 4);
     }
-    private static float Saw(double phase) => (float)((phase % 1.0) * 2 - 1);
+
+    private static float Saw(double phase, double dt)
+    {
+        double p = phase % 1.0;
+        return (float)(p * 2 - 1 - Blep(p, dt));
+    }
+
+    /// <summary>The coefficient of a one-pole low-pass filter with the given cut-off.</summary>
+    private static double LowPass(double hz) => 1 - Math.Exp(-2 * Math.PI * hz / Rate);
 
     private float Noise() => (float)(_rng.NextDouble() * 2 - 1);
 
@@ -139,12 +242,13 @@ public sealed class Audio
             double t = i / (double)n;
             double f = f0 + (f1 - f0) * t;
             if (vibrato > 0) f *= 1 + Math.Sin(i / (double)Rate * 30) * vibrato;
-            phase += f / Rate;
+            double dt = f / Rate;
+            phase += dt;
             float s = wave switch
             {
-                0 => Square(phase, duty),
+                0 => Square(phase, dt, duty),
                 1 => Tri(phase),
-                2 => Saw(phase),
+                2 => Saw(phase, dt),
                 _ => (float)Math.Sin(phase * Math.PI * 2),
             };
             double env = Math.Min(1, i / (attack * Rate + 1)) * (1 - t);
@@ -158,10 +262,12 @@ public sealed class Audio
         int n = (int)(dur * Rate);
         var d = new float[n];
         float lp = 0;
+        // lowpass was tuned per sample at 22050 Hz; keep the same cut-off at the current rate
+        float a = (float)(1 - Math.Pow(1 - Math.Min(lowpass, 1), 22050.0 / Rate));
         for (int i = 0; i < n; i++)
         {
             double t = i / (double)n;
-            lp += (float)lowpass * (Noise() - lp);
+            lp += a * (Noise() - lp);
             d[i] = (float)(lp * vol * Math.Pow(1 - t, decay));
         }
         return d;
@@ -200,7 +306,21 @@ public sealed class Audio
         return d;
     }
 
-    private void Add(string name, float[] data) => _sfx[name] = ToSound(data);
+    /// <summary>Stores a sound effect, smoothed by a gentle two-pole low-pass at about 6 kHz to take the fizz off it.</summary>
+    private void Add(string name, float[] data) => Store(_sfx, name, Smooth(data, 6000));
+
+    private static float[] Smooth(float[] data, double hz)
+    {
+        double a = LowPass(hz), l1 = 0, l2 = 0;
+        var d = new float[data.Length];
+        for (int i = 0; i < data.Length; i++)
+        {
+            l1 += a * (data[i] - l1);
+            l2 += a * (l1 - l2);
+            d[i] = (float)l2;
+        }
+        return d;
+    }
 
     // ------------------------------------------------------------ sound effects
     private void BuildSfx()
@@ -265,11 +385,16 @@ public sealed class Audio
     }
 
     // ------------------------------------------------------------ music
-    private enum Voice { Lead, Soft, Bass, Arp, Drums }
+    /// <summary>
+    /// Flute: a soft, breathy sine lead for exploring. Lead: a warm, low-passed pulse for battles.
+    /// Soft: a mellow lead for quiet places. Bass: round and low. Arp: a ringing music-box pluck.
+    /// </summary>
+    private enum Voice { Lead, Flute, Soft, Bass, Arp, Drums }
 
     /// <summary>
     /// Renders a pattern. Each token is NOTE[:steps] (e.g. "E5:2"), "." for a rest, ".:4" for a long rest.
-    /// Drum tokens: k (kick), s (snare), h (hat).
+    /// Drum tokens: k (kick), s (brush snare), h (shaker). Notes that ring past the end wrap round to
+    /// the start, so a looping track's last bar flows into its first.
     /// </summary>
     private float[] Render(double bpm, int totalSteps, params (Voice v, string pattern)[] tracks)
     {
@@ -300,35 +425,55 @@ public sealed class Audio
         return mix;
     }
 
-    private void RenderNote(float[] mix, int start, int dur, double f, Voice v)
+    private static void RenderNote(float[] mix, int start, int dur, double f, Voice v)
     {
-        int len = (int)(dur * (v == Voice.Arp ? 0.6 : 0.92));
-        int rel = (int)(0.03 * Rate);
-        double phase = 0;
-        for (int i = 0; i < len + rel && start + i < mix.Length; i++)
+        double hold = dur * 0.95 / Rate; // seconds
+        double attack = v switch { Voice.Flute => 0.035, Voice.Soft => 0.05, Voice.Lead => 0.015, _ => 0.004 };
+        double release = v switch { Voice.Bass => 0.08, Voice.Lead => 0.12, _ => 0.2 };
+        double length = v == Voice.Arp ? 1.0 : hold + release;
+        int total = Math.Min((int)(length * Rate), mix.Length);
+        double cut = LowPass(Math.Min(f * 4, 3500)); // the battle lead's filter
+        double phase = 0, phase2 = 0, l1 = 0, l2 = 0;
+        for (int i = 0; i < total; i++)
         {
             double t = i / (double)Rate;
-            double env;
-            if (i < 0.01 * Rate) env = i / (0.01 * Rate);
-            else if (i < len) env = v switch
+            double env = Math.Min(1, t / attack);
+            if (v == Voice.Arp) env *= Math.Exp(-t * 4.5);
+            else
             {
-                Voice.Lead => 0.75 + 0.25 * Math.Exp(-t * 6),
-                Voice.Soft => 0.6 + 0.4 * Math.Exp(-t * 3),
-                Voice.Bass => 0.8 + 0.2 * Math.Exp(-t * 8),
-                _ => Math.Exp(-t * 10),
-            };
-            else env = (v == Voice.Arp ? Math.Exp(-t * 10) : 0.75) * (1 - (i - len) / (double)rel);
-            double vib = v == Voice.Lead && t > 0.2 ? 1 + Math.Sin(t * 34) * 0.004 : 1;
-            phase += f * vib / Rate;
-            float s = v switch
+                env *= v switch
+                {
+                    Voice.Bass => 0.75 + 0.25 * Math.Exp(-t * 6),
+                    Voice.Lead => 0.8 + 0.2 * Math.Exp(-t * 6),
+                    _ => 0.82 + 0.18 * Math.Exp(-t * 4),
+                };
+                if (t > hold) env *= Math.Max(0, 1 - (t - hold) / release);
+            }
+            // a gentle vibrato that eases in on held notes
+            double vib = v is Voice.Flute or Voice.Soft or Voice.Lead
+                ? 1 + Math.Sin(t * 2 * Math.PI * 5) * 0.0035 * Math.Clamp((t - 0.25) / 0.3, 0, 1)
+                : 1;
+            double dt = f * vib / Rate;
+            phase += dt;
+            phase2 += dt * 1.004; // a slightly detuned twin, for warmth
+            double x = phase % 1.0 * 2 * Math.PI;
+            double s = Math.Sin(x), s2 = 2 * s * Math.Cos(x), s3 = s * (3 - 4 * s * s);
+            double twin = Math.Sin(phase2 % 1.0 * 2 * Math.PI);
+            double o;
+            switch (v)
             {
-                Voice.Lead => Square(phase, 0.5) * 0.11f + Square(phase * 1.003, 0.25) * 0.05f,
-                Voice.Soft => Tri(phase) * 0.22f + Square(phase, 0.125) * 0.03f,
-                Voice.Bass => Tri(phase) * 0.34f,
-                Voice.Arp => Square(phase, 0.25) * 0.06f,
-                _ => 0,
-            };
-            mix[start + i] += (float)(s * env);
+                case Voice.Flute: o = ((s + 0.2 * s2 + 0.06 * s3) * 0.6 + twin * 0.4) * 0.16; break;
+                case Voice.Soft: o = ((s + 0.12 * s2) * 0.6 + twin * 0.4) * 0.17; break;
+                case Voice.Bass: o = (s + 0.3 * s2 + 0.1 * s3) * 0.26; break;
+                case Voice.Arp: o = (s + 0.4 * s2 * Math.Exp(-t * 6) + 0.15 * s3 * Math.Exp(-t * 12)) * 0.065; break;
+                default:
+                    double raw = 0.6 * Square(phase, dt) + 0.4 * Saw(phase2, dt);
+                    l1 += cut * (raw - l1);
+                    l2 += cut * (l1 - l2);
+                    o = l2 * 0.13;
+                    break;
+            }
+            mix[(start + i) % mix.Length] += (float)(o * env);
         }
     }
 
@@ -336,44 +481,100 @@ public sealed class Audio
     {
         switch (tok)
         {
-            case "k":
+            case "k": // a soft, round kick
             {
-                int n = (int)(0.15 * Rate);
+                int n = (int)(0.25 * Rate);
                 double phase = 0;
-                for (int i = 0; i < n && start + i < mix.Length; i++)
+                for (int i = 0; i < n; i++)
                 {
-                    double t = i / (double)n;
-                    phase += (110 - 70 * t) / Rate;
-                    mix[start + i] += (float)(Math.Sin(phase * Math.PI * 2) * (1 - t) * (1 - t) * 0.4);
+                    double t = i / (double)Rate;
+                    phase += (45 + 55 * Math.Exp(-t * 30)) / Rate;
+                    double env = Math.Min(1, t / 0.002) * Math.Exp(-t * 16);
+                    mix[(start + i) % mix.Length] += (float)(Math.Sin(phase * Math.PI * 2) * env * 0.36);
                 }
                 break;
             }
-            case "s":
+            case "s": // a brushed snare: band-passed noise
             {
-                int n = (int)(0.12 * Rate);
-                float lp = 0;
-                for (int i = 0; i < n && start + i < mix.Length; i++)
+                int n = (int)(0.2 * Rate);
+                double a1 = LowPass(2500), a2 = LowPass(300), l1 = 0, l2 = 0;
+                for (int i = 0; i < n; i++)
                 {
-                    double t = i / (double)n;
-                    lp += 0.6f * (Noise() - lp);
-                    mix[start + i] += (float)(lp * (1 - t) * (1 - t) * 0.22);
+                    double t = i / (double)Rate;
+                    l1 += a1 * (Noise() - l1);
+                    l2 += a2 * (l1 - l2);
+                    mix[(start + i) % mix.Length] += (float)((l1 - l2) * Math.Exp(-t * 20) * 0.3);
                 }
                 break;
             }
-            case "h":
+            case "h": // a light shaker
             {
-                int n = (int)(0.04 * Rate);
-                float prev = 0;
-                for (int i = 0; i < n && start + i < mix.Length; i++)
+                int n = (int)(0.07 * Rate);
+                double a1 = LowPass(9000), a2 = LowPass(4000), l1 = 0, l2 = 0;
+                for (int i = 0; i < n; i++)
                 {
-                    double t = i / (double)n;
-                    float x = Noise();
-                    float hp = x - prev; // crude high-pass
-                    prev = x;
-                    mix[start + i] += (float)(hp * (1 - t) * 0.05);
+                    double t = i / (double)Rate;
+                    l1 += a1 * (Noise() - l1);
+                    l2 += a2 * (l1 - l2);
+                    double env = Math.Min(1, t / 0.008) * Math.Exp(-t * 55);
+                    mix[(start + i) % mix.Length] += (float)((l1 - l2) * env * 0.1);
                 }
                 break;
             }
+        }
+    }
+
+    /// <summary>
+    /// The music bus: a low-pass to soften the top, a small room reverb, then a level to a common
+    /// loudness. A looping track runs through the reverb twice and keeps the second pass, so the
+    /// reverb tail from the end carries over the loop point instead of cutting off.
+    /// </summary>
+    private void Music(string name, float[] dry, bool loop = true)
+    {
+        if (!loop) dry = Concat(dry, new float[(int)(1.5 * Rate)]);
+        dry = Smooth(dry, 5000);
+        var verb = new Reverb();
+        var d = new float[dry.Length];
+        for (int pass = loop ? 0 : 1; pass < 2; pass++)
+            for (int i = 0; i < dry.Length; i++)
+                d[i] = dry[i] + verb.Process(dry[i]) * 0.22f;
+        double sum = 0, peak = 1e-6;
+        foreach (var x in d) { sum += x * x; peak = Math.Max(peak, Math.Abs(x)); }
+        float gain = (float)Math.Min(0.17 / Math.Sqrt(sum / d.Length + 1e-12), 0.93 / peak);
+        for (int i = 0; i < d.Length; i++) d[i] *= gain;
+        Store(_music, name, d);
+    }
+
+    /// <summary>A small Schroeder reverb: four damped combs in parallel, then two all-passes.</summary>
+    private sealed class Reverb
+    {
+        private readonly float[][] _comb = { new float[1116], new float[1188], new float[1277], new float[1356] };
+        private readonly float[] _combLp = new float[4];
+        private readonly int[] _combPos = new int[4];
+        private readonly float[][] _ap = { new float[556], new float[441] };
+        private readonly int[] _apPos = new int[2];
+
+        public float Process(float x)
+        {
+            float o = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                var b = _comb[k];
+                float y = b[_combPos[k]];
+                _combLp[k] = y * 0.65f + _combLp[k] * 0.35f; // damping: echoes lose their highs
+                b[_combPos[k]] = x * 0.25f + _combLp[k] * 0.8f;
+                _combPos[k] = (_combPos[k] + 1) % b.Length;
+                o += y;
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                var b = _ap[k];
+                float y = b[_apPos[k]];
+                b[_apPos[k]] = o + y * 0.5f;
+                o = y - o * 0.5f;
+                _apPos[k] = (_apPos[k] + 1) % b.Length;
+            }
+            return o;
         }
     }
 
@@ -381,7 +582,17 @@ public sealed class Audio
 
     private void BuildMusic()
     {
-        // --- Meadow theme (overworld): bright, C major, 126 BPM
+        // The title theme comes first: it's the one wanted straight away.
+        // --- Title / village: G major, gentle, 92 BPM
+        string ttLead =
+            "B4:2 D5:2 G5:4 | F#5:2 E5:2 B4:4 | C5:2 E5:2 A5:3 G5:1 | F#5:6 .:2 |" +
+            "B4:2 D5:2 G5:3 A5:1 | B5:2 A5:2 G5:2 E5:2 | E5:2 G5:2 F#5:2 A5:2 | G5:6 .:2";
+        string ttBass = "G2:4 D3:4 | E2:4 B2:4 | C3:4 G2:4 | D3:4 A2:4 | G2:4 D3:4 | E2:4 B2:4 | C3:4 D3:4 | G2:8";
+        string ttArp = string.Join(" | ", "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 C4 E4 G4 E4", "D4 F#4 A4 F#4 D4 F#4 A4 F#4",
+            "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 D4 F#4 A4 F#4", "G3 B3 D4 G4 D4 B3 G3 .");
+        Music("title", Render(92, 64, (Voice.Soft, ttLead), (Voice.Bass, ttBass), (Voice.Arp, ttArp)));
+
+        // --- Meadow theme (overworld): sunny and easy-going, C major, 112 BPM
         string owLead =
             "E5:2 G5:2 C6:3 B5:1 | A5:2 G5:2 E5:4 | F5:2 A5:2 G5:2 E5:2 | D5:6 .:2 |" +
             "E5:2 G5:2 C6:3 D6:1 | E6:2 D6:2 C6:2 A5:2 | G5:2 E5:2 F5:2 D5:2 | C5:6 .:2 |" +
@@ -395,8 +606,8 @@ public sealed class Audio
         string arpC = "C4 E4 G4 E4 C4 E4 G4 E4", arpAm = "A3 C4 E4 C4 A3 C4 E4 C4", arpFG = "F3 A3 C4 A3 G3 B3 D4 B3", arpG = "G3 B3 D4 B3 G3 B3 D4 B3";
         string arpF = "F3 A3 C4 A3 F3 A3 C4 A3", arpEm = "E3 G3 B3 G3 E3 G3 B3 G3";
         string owArp = string.Join(" | ", arpC, arpAm, arpFG, arpG, arpC, arpAm, arpFG, arpC, arpF, arpG, arpEm, arpAm, arpF, arpG, arpC, arpC);
-        string owDrums = Repeat("k h s h k k s h", 16);
-        _music["overworld"] = ToSound(Render(126, 128, (Voice.Lead, owLead), (Voice.Bass, owBass), (Voice.Arp, owArp), (Voice.Drums, owDrums)));
+        string owDrums = Repeat("k . h . s . h .", 16);
+        Music("overworld", Render(112, 128, (Voice.Flute, owLead), (Voice.Bass, owBass), (Voice.Arp, owArp), (Voice.Drums, owDrums)));
 
         // --- Sunken Ruin (dungeon): A minor, slow and mysterious
         string dnLead =
@@ -408,7 +619,7 @@ public sealed class Audio
         var dn = Render(92, 64, (Voice.Soft, dnLead), (Voice.Bass, dnBass), (Voice.Drums, dnDrums));
         var dn2 = Render(92, 64, (Voice.Bass, dnBass), (Voice.Arp, string.Join(" | ", "A4 C5 E5 C5 A4 C5 E5 C5", "A4 C5 E5 C5 A4 C5 E5 C5", "F4 A4 C5 A4 F4 A4 C5 A4", "E4 G#4 B4 G#4 E4 G#4 B4 G#4",
             "A4 C5 E5 C5 A4 C5 E5 C5", "A4 C5 E5 C5 A4 C5 E5 C5", "D4 F4 A4 F4 D4 F4 A4 F4", "E4 G#4 B4 G#4 E4 G#4 B4 G#4")), (Voice.Drums, dnDrums));
-        _music["dungeon"] = ToSound(Concat(dn, dn2));
+        Music("dungeon", Concat(dn, dn2));
 
         // --- Guardian battle: D minor, fast and driving
         string bsLead =
@@ -418,16 +629,8 @@ public sealed class Audio
             "D2 D3 D2 D3 D2 D3 D2 D3", "D2 D3 D2 D3 D2 D3 D2 D3", "Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 Bb1 Bb2", "C2 C3 C2 C3 C2 C3 C2 C3",
             "D2 D3 D2 D3 D2 D3 D2 D3", "D2 D3 D2 D3 D2 D3 D2 D3", "Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 Bb1 Bb2", "A1 A2 A1 A2 A1 A2 A1 A2");
         string bsDrums = Repeat("k h s h k k s h", 8);
-        _music["boss"] = ToSound(Render(150, 64, (Voice.Lead, bsLead), (Voice.Bass, bsBass), (Voice.Drums, bsDrums)));
+        Music("boss", Render(150, 64, (Voice.Lead, bsLead), (Voice.Bass, bsBass), (Voice.Drums, bsDrums)));
 
-        // --- Title / village: G major, gentle
-        string ttLead =
-            "B4:2 D5:2 G5:4 | F#5:2 E5:2 B4:4 | C5:2 E5:2 A5:3 G5:1 | F#5:6 .:2 |" +
-            "B4:2 D5:2 G5:3 A5:1 | B5:2 A5:2 G5:2 E5:2 | E5:2 G5:2 F#5:2 A5:2 | G5:6 .:2";
-        string ttBass = "G2:4 D3:4 | E2:4 B2:4 | C3:4 G2:4 | D3:4 A2:4 | G2:4 D3:4 | E2:4 B2:4 | C3:4 D3:4 | G2:8";
-        string ttArp = string.Join(" | ", "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 C4 E4 G4 E4", "D4 F#4 A4 F#4 D4 F#4 A4 F#4",
-            "G3 B3 D4 B3 G3 B3 D4 B3", "E3 G3 B3 G3 E3 G3 B3 G3", "C4 E4 G4 E4 D4 F#4 A4 F#4", "G3 B3 D4 G4 D4 B3 G3 .");
-        _music["title"] = ToSound(Render(100, 64, (Voice.Soft, ttLead), (Voice.Bass, ttBass), (Voice.Arp, ttArp)));
 
         // --- Frostpeak Pass: E minor, airy and wistful, 112 BPM
         string fpLead =
@@ -440,15 +643,15 @@ public sealed class Audio
             "E5 G5 B5 G5 E5 G5 B5 G5", "C5 E5 G5 E5 C5 E5 G5 E5", "A4 C5 E5 C5 A4 C5 E5 C5", "E5 G5 B5 G5 E5 . . .");
         var fp1 = Render(112, 64, (Voice.Soft, fpLead), (Voice.Bass, fpBass), (Voice.Arp, fpArp));
         var fp2 = Render(112, 64, (Voice.Bass, fpBass), (Voice.Arp, fpArp), (Voice.Drums, Repeat("k . h . . . h .", 8)));
-        _music["frostpeak"] = ToSound(Concat(fp1, fp2));
+        Music("frostpeak", Concat(fp1, fp2));
 
         // --- Glacier Temple: D minor, cold and sparse, 84 BPM
         string itLead =
-            ".:2 A5:2 D6:2 E6:2 | F6:4 E6:2 D6:2 | .:2 C6:2 F6:2 A6:2 | G6:6 E6:2 |" +
-            ".:2 A5:2 D6:2 E6:2 | F6:2 G6:2 A6:4 | Bb6:2 A6:2 G6:2 F6:2 | E6:4 C#6:4";
+            ".:2 A4:2 D5:2 E5:2 | F5:4 E5:2 D5:2 | .:2 C5:2 F5:2 A5:2 | G5:6 E5:2 |" +
+            ".:2 A4:2 D5:2 E5:2 | F5:2 G5:2 A5:4 | Bb5:2 A5:2 G5:2 F5:2 | E5:4 C#5:4";
         string d1 = "D2 . A2 . D3 . A2 .", bb1 = "Bb1 . F2 . Bb2 . F2 .", c1 = "C2 . G2 . C3 . G2 .", a1 = "A1 . E2 . A2 . C#3 .", g1 = "G1 . D2 . G2 . D2 .";
         string itBass = string.Join(" | ", d1, d1, bb1, c1, d1, d1, g1, a1);
-        _music["icetemple"] = ToSound(Concat(
+        Music("icetemple", Concat(
             Render(84, 64, (Voice.Soft, itLead), (Voice.Bass, itBass), (Voice.Drums, Repeat("k . . . . . h .", 8))),
             Render(84, 64, (Voice.Bass, itBass), (Voice.Arp, string.Join(" | ", "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "Bb4 D5 F5 D5 Bb4 D5 F5 D5", "C5 E5 G5 E5 C5 E5 G5 E5",
                 "D5 F5 A5 F5 D5 F5 A5 F5", "D5 F5 A5 F5 D5 F5 A5 F5", "G4 Bb4 D5 Bb4 G4 Bb4 D5 Bb4", "A4 C#5 E5 C#5 A4 C#5 E5 C#5")), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
@@ -460,14 +663,14 @@ public sealed class Audio
         string cpBass = string.Join(" | ",
             "A1 A1 A2 A1 E2 A1 G2 A1", "A1 A1 A2 A1 E2 A1 G2 A1", "F1 F1 F2 F1 C2 F1 E2 F1", "E1 E1 E2 E1 B1 E1 G#1 E1",
             "A1 A1 A2 A1 E2 A1 G2 A1", "C2 C2 C3 C2 G2 C2 B1 C2", "D2 D2 D3 D2 E2 E2 E3 E2", "A1 A1 A2 A1 E2 A1 A2 .");
-        _music["cinder"] = ToSound(Render(104, 64, (Voice.Lead, cpLead), (Voice.Bass, cpBass), (Voice.Drums, Repeat("k . h k s . h .", 8))));
+        Music("cinder", Render(104, 64, (Voice.Lead, cpLead), (Voice.Bass, cpBass), (Voice.Drums, Repeat("k . h k s . h .", 8))));
 
         // --- Ember Keep: E phrygian, tense, 96 BPM
         string ekLead =
             ".:2 E5:2 F5:2 E5:2 | B4:4 C5:2 B4:2 | .:2 E5:2 G5:2 F5:2 | E5:6 .:2 |" +
             ".:2 A5:2 G5:2 F5:2 | E5:2 F5:2 G5:4 | A5:2 G5:2 F5:2 E5:2 | F5:4 E5:4";
         string ekBass = string.Join(" | ", Repeat("E2 . E2 F2 E2 . B1 .", 4), Repeat("A1 . A1 Bb1 A1 . E2 .", 2), "D2 . D2 E2 F2 . E2 .", "E2 . E2 F2 E2 . E2 .");
-        _music["emberkeep"] = ToSound(Concat(
+        Music("emberkeep", Concat(
             Render(96, 64, (Voice.Soft, ekLead), (Voice.Bass, ekBass), (Voice.Drums, Repeat("k . . h s . h .", 8))),
             Render(96, 64, (Voice.Bass, ekBass), (Voice.Arp, Repeat("E4 G4 B4 G4 F4 A4 C5 A4", 8)), (Voice.Drums, Repeat("k . . h s . h .", 8)))));
 
@@ -478,9 +681,9 @@ public sealed class Audio
         string fbBass = string.Join(" | ",
             "C2 C3 C2 C3 C2 C3 C2 C3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "F1 F2 F1 F2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3",
             "Eb2 Eb3 Eb2 Eb3 Eb2 Eb3 Eb2 Eb3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 G1 G2 G1 G2");
-        _music["finalboss"] = ToSound(Render(160, 64, (Voice.Lead, fbLead), (Voice.Bass, fbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))));
+        Music("finalboss", Render(160, 64, (Voice.Lead, fbLead), (Voice.Bass, fbBass), (Voice.Drums, Repeat("k h s h k k s h", 8))));
 
-        // --- Gale Isles: D major, breezy and soaring, 120 BPM
+        // --- Gale Isles: D major, breezy and soaring, 112 BPM
         string giLead =
             "D5:2 F#5:2 A5:3 B5:1 | A5:2 F#5:2 E5:4 | G5:2 B5:2 D6:3 C#6:1 | B5:2 A5:2 F#5:4 |" +
             "E5:2 G5:2 B5:3 A5:1 | G5:2 F#5:2 E5:2 D5:2 | E5:2 F#5:2 G5:2 A5:2 | D5:6 .:2";
@@ -489,9 +692,9 @@ public sealed class Audio
             "E2 . B2 . E3 . B2 .", "G1 . D2 . G2 . D2 .", "A1 . E2 . A2 . C#3 .", "D2 . A2 . D3 . . .");
         string giArp = string.Join(" | ", "D5 F#5 A5 F#5 D5 F#5 A5 F#5", "C#5 E5 A5 E5 C#5 E5 A5 E5", "B4 D5 G5 D5 B4 D5 G5 D5", "D5 F#5 A5 F#5 D5 F#5 A5 F#5",
             "E5 G5 B5 G5 E5 G5 B5 G5", "D5 G5 B5 G5 D5 G5 B5 G5", "C#5 E5 A5 E5 C#5 E5 A5 E5", "D5 F#5 A5 D6 A5 F#5 D5 .");
-        _music["galeisles"] = ToSound(Concat(
-            Render(120, 64, (Voice.Lead, giLead), (Voice.Bass, giBass), (Voice.Drums, Repeat("k . h . s . h h", 8))),
-            Render(120, 64, (Voice.Bass, giBass), (Voice.Arp, giArp), (Voice.Drums, Repeat("k . h . s . h .", 8)))));
+        Music("galeisles", Concat(
+            Render(112, 64, (Voice.Flute, giLead), (Voice.Bass, giBass), (Voice.Drums, Repeat("k . h . s . h .", 8))),
+            Render(112, 64, (Voice.Bass, giBass), (Voice.Arp, giArp), (Voice.Drums, Repeat("k . h . s . h .", 8)))));
 
         // --- Windmill Spire: B dorian, clockwork and airy, 100 BPM
         string wsLead =
@@ -499,7 +702,7 @@ public sealed class Audio
             ".:2 D5:2 E5:2 F#5:2 | G#5:4 F#5:2 E5:2 | F#5:2 E5:2 D5:2 C#5:2 | B4:6 .:2";
         string wsBass = string.Join(" | ", Repeat("B1 . F#2 . B1 . F#2 .", 2), "A1 . E2 . A1 . E2 .", "F#1 . C#2 . F#1 . C#2 .",
             "B1 . F#2 . B1 . F#2 .", "E2 . B2 . E2 . B2 .", "F#1 . C#2 . F#1 . C#2 .", "B1 . F#2 . B1 . . .");
-        _music["windspire"] = ToSound(Concat(
+        Music("windspire", Concat(
             Render(100, 64, (Voice.Soft, wsLead), (Voice.Bass, wsBass), (Voice.Drums, Repeat("k . h h s . h .", 8))),
             Render(100, 64, (Voice.Bass, wsBass), (Voice.Arp, Repeat("B4 D5 F#5 D5 A4 C#5 E5 C#5", 8)), (Voice.Drums, Repeat("k . h h s . h .", 8)))));
 
@@ -510,13 +713,13 @@ public sealed class Audio
         string swBass = string.Join(" | ",
             "E2 E3 E2 E3 E2 E3 E2 E3", "C2 C3 C2 C3 C2 C3 C2 C3", "A1 A2 A1 A2 B1 B2 B1 B2", "E2 E3 E2 E3 E2 E3 E2 E3",
             "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3", "B1 B2 B1 B2 B1 B2 B1 B2", "E2 E3 E2 E3 B1 B2 B1 B2");
-        _music["stormwing"] = ToSound(Concat(
+        Music("stormwing", Concat(
             Render(152, 64, (Voice.Lead, swLead), (Voice.Bass, swBass), (Voice.Drums, Repeat("k h s h k k s h", 8))),
             Render(152, 64, (Voice.Bass, swBass), (Voice.Arp, Repeat("E5 G5 B5 G5 E5 G5 B5 G5", 4) + " " + Repeat("G5 B5 D6 B5 F#5 A5 B5 A5", 4)), (Voice.Drums, Repeat("k h s h k k s h", 8)))));
 
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";
         string fBass = "C3:4 C3:4 F2:4 F2:4 G2:4 G2:4 C3:6 .:2";
-        _music["fanfare"] = ToSound(Render(132, 32, (Voice.Lead, fLead), (Voice.Bass, fBass), (Voice.Drums, "k . . . k . . . k . . . k . . . k . k . k . k . k . . . . . . .")));
+        Music("fanfare", Render(132, 32, (Voice.Lead, fLead), (Voice.Bass, fBass), (Voice.Drums, "k . . . k . . . k . . . k . . . k . k . k . k . k . . . . . . .")), loop: false);
     }
 }

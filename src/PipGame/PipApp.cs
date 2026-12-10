@@ -164,6 +164,7 @@ public sealed class PipApp : Game
     protected override void Update(GameTime gameTime)
     {
         Frame++;
+        Audio.Update();
         float dt = _test != null ? 1 / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 1 / 20f);
 
         var k = Keyboard.GetState();
