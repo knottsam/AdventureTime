@@ -25,7 +25,7 @@ A stand-alone Windows build: `dotnet publish src/PipGame -c Release -r win-x64 -
 
 ## Tests
 
-The game plays itself from scripts in `src/PipGame/Testing/TestScripts.cs`, with virtual input at a fixed 60 fps, and saves screenshots:
+The game plays itself from scripts in `src/PipGame/Testing/TestScripts*.cs` (one file per chapter, plus Quests and Systems), with virtual input at a fixed 60 fps, and saves screenshots:
 
 ```
 dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-tests/menus" --mute
@@ -34,7 +34,7 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 - The exit code is 1 if any check failed; search the output for `FAIL`.
 - The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. A full run takes several minutes, so run it in the background.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
-- Helpers in TestScripts.cs: `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
+- Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
 - **The game's random numbers are one shared sequence** (`GameWorld.Rng`, seeded 1234). Changing how an enemy moves, or removing a single tree or boulder, can change drops and fights later in a long script. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
 - `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`).
@@ -52,9 +52,11 @@ src/PipGame/
               and Sunken Ruin are in Maps.cs), RoomBuilder (dungeon rooms), Npcs, Quests
   Entities/   Player, Enemies (base Enemy class and chapter-one foes), Frost, Fire, Wind, Boss1-4,
               Props, Pickups
-  Scenes/     PlayScene (HUD, dialogue, pause, Controls screen, inventory), MenuScenes (title,
+  Scenes/     PlayScene (life cycle, update, draw, saving) with .Dialogue, .Hud, .Items and .Menus
+              (pause, Controls screen, inventory, game over) as partial-class files, MenuScenes (title,
               chapter endings)
-  Testing/    TestRunner, TestScripts, TrapSearch
+  Testing/    TestRunner, TestScripts (list and helpers) with .Chapter1-.Chapter4, .Quests and
+              .Systems, TrapSearch
 ```
 
 Conventions worth knowing:

@@ -1,0 +1,413 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using PipGame.Core;
+using PipGame.Entities;
+using PipGame.World;
+
+namespace PipGame.Scenes;
+
+/// <summary>The play scene's overlays: pause menu, Controls screen, inventory and quest log, and game over.</summary>
+public sealed partial class PlayScene
+{
+    private int _invPage;
+
+    private static readonly string[] PauseItems = { "Resume", "Save game", "Music volume", "Sound volume", "Rumble", "Controls", "Return to entrance", "Quit to title" };
+
+    // ------------------------------------------------------------ controls screen
+    private int _ctrlSel;
+    private bool _capturing, _captureArmed;
+    private float _captureTime;
+    private string _ctrlNote = "";
+    private int CtrlRows => Bindings.Remappable.Length + 1; // the actions, then "Reset to defaults"
+
+    private void OpenControls()
+    {
+        _overlay = Overlay.Controls;
+        _ctrlSel = 0;
+        _capturing = false;
+        _ctrlNote = "";
+        In.Consume();
+    }
+
+    private void UpdateControls()
+    {
+        if (_capturing)
+        {
+            _captureTime += 1 / 60f;
+            // wait for every key to be let go first, so the press that started this isn't taken
+            if (!_captureArmed) { _captureArmed = !In.AnyHeld; return; }
+            var action = Bindings.Remappable[_ctrlSel];
+            string key = In.CapturedKey, pad = In.CapturedPad;
+            if (key == "Escape" || pad == "START" || _captureTime > 8)
+            {
+                _capturing = false;
+                _ctrlNote = "Cancelled.";
+                _app.Audio.Play("menu");
+                In.Consume();
+                return;
+            }
+            if (key != null)
+            {
+                if (!Enum.TryParse<Microsoft.Xna.Framework.Input.Keys>(key, out var k) || Bindings.Reserved(k))
+                {
+                    _ctrlNote = Bindings.KeyLabel(key) + " is kept for moving and menus. Try another.";
+                    _app.Audio.Play("menu");
+                    return;
+                }
+                Finish(Bindings.Assign(_app.Settings.KeyBindings, action, key, out bool sk), sk, Bindings.KeyLabel(key));
+            }
+            else if (pad != null)
+                Finish(Bindings.Assign(_app.Settings.PadBindings, action, pad, out bool sp), sp, Bindings.PadLabel(pad));
+            return;
+
+            void Finish(string loser, bool swapped, string label)
+            {
+                _capturing = false;
+                _ctrlNote = Bindings.ActionName(action) + ": " + label
+                    + (loser != null ? (swapped ? "  (swapped with " : "  (taken from ") + Bindings.ActionName(Enum.Parse<Btn>(loser)) + ")" : "");
+                _app.Settings.Write();
+                _app.Audio.Play("select");
+                In.Consume();
+            }
+        }
+
+        if (In.Pressed(Btn.Up)) { _ctrlSel = (_ctrlSel + CtrlRows - 1) % CtrlRows; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Down)) { _ctrlSel = (_ctrlSel + 1) % CtrlRows; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Back) || In.Pressed(Btn.Pause))
+        {
+            _overlay = Overlay.Pause;
+            _app.Audio.Play("menu");
+            In.Consume();
+            return;
+        }
+        if (!In.Pressed(Btn.Confirm)) return;
+        if (_ctrlSel == Bindings.Remappable.Length)
+        {
+            _app.Settings.ResetBindings();
+            _app.Settings.Write();
+            _ctrlNote = "Back to the usual controls.";
+            _app.Audio.Play("select");
+            return;
+        }
+        _capturing = true;
+        _captureArmed = false;
+        _captureTime = 0;
+        _ctrlNote = "";
+        _app.Audio.Play("select");
+    }
+
+    private void DrawControls(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 440, size.Y / 2 - 320, 880, 640);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var hi = new Color(240, 128, 46);
+        var soft = new Color(100, 68, 84);
+        ui.Font.DrawCentered(sb, "CONTROLS", new Vector2(size.X / 2f, r.Y + 46), hi, 5);
+        int c1 = r.X + 80, c2 = r.X + 380, c3 = r.X + 640;
+        ui.Font.Draw(sb, "KEYBOARD", new Vector2(c2, r.Y + 90), soft, 2, false);
+        ui.Font.Draw(sb, "GAMEPAD", new Vector2(c3, r.Y + 90), soft, 2, false);
+        for (int i = 0; i < CtrlRows; i++)
+        {
+            bool sel = i == _ctrlSel;
+            var c = sel ? hi : ink;
+            var pos = new Vector2(c1, r.Y + 120 + i * 44 + (i == Bindings.Remappable.Length ? 12 : 0));
+            if (sel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
+            if (i == Bindings.Remappable.Length)
+            {
+                ui.Font.Draw(sb, "Reset to defaults", pos, c, 3, false);
+                continue;
+            }
+            var b = Bindings.Remappable[i];
+            ui.Font.Draw(sb, Bindings.ActionName(b), pos, c, 3, false);
+            if (sel && _capturing)
+            {
+                ui.Font.Draw(sb, "press a key or button...", new Vector2(c2, pos.Y + 4), hi, 2, false);
+                continue;
+            }
+            ui.Font.Draw(sb, In.AllKeyLabels(b), new Vector2(c2, pos.Y + 4), c, 2, false);
+            ui.Font.Draw(sb, In.AllPadLabels(b), new Vector2(c3, pos.Y + 4), c, 2, false);
+        }
+        string hint = _capturing
+            ? "Press the new key or button for " + Bindings.ActionName(Bindings.Remappable[_ctrlSel]) + ".  ESC / START: cancel"
+            : (In.UsingGamepad ? "A: change    B" : "ENTER: change    ESC") + ": back";
+        if (_ctrlNote.Length > 0) ui.Font.DrawCentered(sb, _ctrlNote, new Vector2(size.X / 2f, r.Bottom - 96), hi, 2);
+        ui.Font.DrawCentered(sb, hint, new Vector2(size.X / 2f, r.Bottom - 66), ink, 2);
+        ui.Font.DrawCentered(sb, "Always: move WASD / arrows / stick, ENTER / A confirm, ESC / B back", new Vector2(size.X / 2f, r.Bottom - 36), soft, 2);
+    }
+    private bool _confirmReturn; // "Return to entrance" was pressed once: a second press goes
+
+    private void UpdatePause()
+    {
+        int before = _menuSel;
+        if (In.Pressed(Btn.Up)) { _menuSel = (_menuSel + PauseItems.Length - 1) % PauseItems.Length; _app.Audio.Play("menu"); }
+        if (In.Pressed(Btn.Down)) { _menuSel = (_menuSel + 1) % PauseItems.Length; _app.Audio.Play("menu"); }
+        if (_menuSel != before) _confirmReturn = false;
+        if (In.Pressed(Btn.Back) || In.Pressed(Btn.Pause))
+        {
+            _overlay = Overlay.None;
+            _app.Audio.Play("pause");
+            In.Consume();
+            return;
+        }
+        bool left = In.Pressed(Btn.Left), right = In.Pressed(Btn.Right);
+        if (_menuSel is 2 or 3 && (left || right || In.Pressed(Btn.Confirm)))
+        {
+            float[] levels = { 0f, 0.25f, 0.55f, 0.8f, 1f };
+            float cur = _menuSel == 2 ? _app.Audio.MusicVolume : _app.Audio.SfxVolume;
+            int i = Array.FindIndex(levels, l => MathF.Abs(l - cur) < 0.01f);
+            if (i < 0) i = 2;
+            i = left ? Math.Max(0, i - 1) : (i + 1) % levels.Length;
+            if (_menuSel == 2)
+            {
+                _app.Audio.SetMusicVolume(levels[i]);
+                _app.Settings.MusicVolume = levels[i];
+            }
+            else
+            {
+                _app.Audio.SfxVolume = levels[i];
+                _app.Settings.SfxVolume = levels[i];
+            }
+            _app.Settings.Write();
+            _app.Audio.Play("menu");
+            return;
+        }
+        if (_menuSel == 4 && (left || right || In.Pressed(Btn.Confirm)))
+        {
+            _app.Settings.Rumble = !_app.Settings.Rumble;
+            _app.Settings.Write();
+            _app.Audio.Play("menu");
+            if (_app.Settings.Rumble) _app.Rumble(0.5f, 0.15f);
+            return;
+        }
+        if (!In.Pressed(Btn.Confirm)) return;
+        _app.Audio.Play("select");
+        switch (_menuSel)
+        {
+            case 0:
+                _overlay = Overlay.None;
+                In.Consume();
+                break;
+            case 1:
+                bool saved = SaveGame();
+                _overlay = Overlay.None;
+                In.Consume();
+                Toast(saved ? "Game saved!" : "Couldn't save the game!");
+                _app.Audio.Play(saved ? "save" : "error");
+                break;
+            case 5:
+                OpenControls();
+                break;
+            case 6:
+                if (!_confirmReturn) { _confirmReturn = true; break; }
+                _confirmReturn = false;
+                _overlay = Overlay.None;
+                ReturnToEntrance();
+                break;
+            case 7:
+                _overlay = Overlay.None;
+                AutoSave();
+                StartFade(() => _app.ShowTitle());
+                break;
+        }
+    }
+
+    private void UpdateGameOver()
+    {
+        if (In.Pressed(Btn.Up) || In.Pressed(Btn.Down)) { _menuSel = 1 - _menuSel; _app.Audio.Play("menu"); }
+        if (!In.Pressed(Btn.Confirm)) return;
+        _app.Audio.Play("select");
+        if (_menuSel == 0)
+        {
+            _overlay = Overlay.None;
+            StartFade(() =>
+            {
+                S.Hp = Math.Min(S.MaxHp, 6);
+                var map = World.Map.Name;
+                LoadMap(map, Maps.RespawnPos(map, S), Maps.DefaultFacing(map));
+            });
+        }
+        else
+        {
+            _overlay = Overlay.None;
+            S.Hp = Math.Min(S.MaxHp, 6);
+            SaveGame();
+            StartFade(() => _app.ShowTitle());
+        }
+    }
+
+    private void DrawPause(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.55f);
+        var r = new Rectangle(size.X / 2 - 250, size.Y / 2 - 300, 500, 600);
+        ui.DrawPanel(sb, r);
+        ui.Font.DrawCentered(sb, "PAUSED", new Vector2(size.X / 2f, r.Y + 50), new Color(240, 128, 46), 5);
+        string Bars(float v) => v <= 0 ? "OFF" : new string('#', Math.Max(1, (int)MathF.Round(v / 0.2f)));
+        for (int i = 0; i < PauseItems.Length; i++)
+        {
+            string label = PauseItems[i];
+            if (i == 2) label += ": " + Bars(_app.Audio.MusicVolume);
+            if (i == 3) label += ": " + Bars(_app.Audio.SfxVolume);
+            if (i == 4) label += ": " + (_app.Settings.Rumble ? "ON" : "OFF");
+            if (i == 6 && _confirmReturn) label = "Sure? Press again";
+            var c = i == _menuSel ? new Color(240, 128, 46) : new Color(60, 40, 50);
+            var pos = new Vector2(r.X + 80, r.Y + 110 + i * 56);
+            if (i == _menuSel) ui.Font.Draw(sb, ">", pos - new Vector2(30, 0), c, 3, false);
+            ui.Font.Draw(sb, label, pos, c, 3, false);
+        }
+        ui.Font.DrawCentered(sb, In.Label(Btn.Inventory) + ": items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(100, 68, 84), 2);
+    }
+
+    private void DrawInventory(SpriteBatch sb, Point size)
+    {
+        if (_invPage == 1)
+        {
+            DrawQuests(sb, size);
+            return;
+        }
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        ui.Font.DrawCentered(sb, "PIP'S PACK", new Vector2(r.X + 280, r.Y + 46), new Color(240, 128, 46), 4);
+
+        int y = r.Y + 80;
+        void Row(Texture2D icon, string name, string detail, bool have)
+        {
+            var c = have ? Color.White : Color.Black * 0.25f;
+            sb.Draw(icon, new Rectangle(r.X + 44, y + 2, 38, 38 * icon.Height / icon.Width), c);
+            ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 2), have ? ink : ink * 0.4f, 3, false);
+            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(100, 68, 84), 2, false);
+            y += 42;
+        }
+        string here = World.Map.IsDungeon ? World.Map.Name : null;
+        int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
+        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire");
+        Row(ui.SwordIcon, "Rowan's Sword", "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
+        Row(ui.ShieldIcon, "Wooden Shield", "Hold " + In.AllKeyLabels(Btn.Shield) + " (" + In.AllPadLabels(Btn.Shield) + ")", S.HasShield);
+        Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
+        Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
+        Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
+        Row(ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves" + (S.ActiveItem == "fan" ? "  (equipped)" : ""), S.HasFan);
+        Row(ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
+        Row(ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
+        Row(ui.SunIcon, "Sunstone", "The meadow's light", S.Has("got:sunstone"));
+        Row(ui.SnowIcon, "Snowheart", "The mountain's frozen heart", S.Has("got:snowheart"));
+        Row(ui.EmberIcon, "Emberstone", "The volcano's fire", S.Has("got:emberstone"));
+        Row(ui.GaleIcon, "Galestone", "The isles' living wind", S.Has("got:galestone"));
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
+
+        // right column: quest + controls
+        int rx = r.X + 590;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "GOAL", new Vector2(rx, r.Y + 34), new Color(240, 128, 46), 3, false);
+        ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
+        ui.Font.Draw(sb, "CONTROLS   KEYBOARD / GAMEPAD", new Vector2(rx, r.Y + 196), new Color(240, 128, 46), 2, false);
+        var lines = new List<string> { "MOVE".PadRight(12) + "WASD, ARROWS".PadRight(14) + "/ STICK, D-PAD" };
+        foreach (var b in Bindings.Remappable)
+            lines.Add(Bindings.ActionName(b).ToUpperInvariant().PadRight(12) + In.AllKeyLabels(b).PadRight(14) + "/ " + In.AllPadLabels(b));
+        lines.Add("FULLSCREEN".PadRight(12) + "F11");
+        lines.Add("");
+        lines.Add("CHANGE THESE: PAUSE > CONTROLS");
+        string controls = string.Join("\n", lines);
+        ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
+    }
+
+    private void DrawQuests(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var accent = new Color(240, 128, 46);
+        ui.Font.DrawCentered(sb, "SIDE QUESTS", new Vector2(r.X + 330, r.Y + 46), accent, 4);
+        var log = Quests.Log(S);
+        int y = r.Y + 92;
+        if (log.Count == 0)
+            ui.Font.Draw(sb, ui.Font.Wrap("No requests yet. Villagers sometimes need a hand: talk to everyone you meet!", 2, 560), new Vector2(r.X + 50, y), ink, 2, false);
+        foreach (var q in log)
+        {
+            ui.Font.Draw(sb, (q.Done ? "* " : "- ") + q.Title, new Vector2(r.X + 50, y), q.Done ? new Color(70, 150, 80) : ink, 3, false);
+            ui.Font.Draw(sb, ui.Font.Wrap(q.Status, 2, 600), new Vector2(r.X + 80, y + 30), new Color(100, 68, 84), 2, false);
+            y += 84;
+        }
+
+        int rx = r.X + 720;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "PIECES OF HEART", new Vector2(rx, r.Y + 40), accent, 3, false);
+        int inCurrent = S.HeartPieces % 4;
+        // a big heart split into quarters
+        var hr = new Rectangle(rx + 70, r.Y + 90, 180, 160);
+        for (int q = 0; q < 4; q++)
+        {
+            var src = new Rectangle(q % 2 == 0 ? 0 : ui.HeartFull.Width / 2, q < 2 ? 0 : ui.HeartFull.Height / 2, ui.HeartFull.Width / 2 + (q % 2), ui.HeartFull.Height / 2 + (q < 2 ? 0 : 1));
+            var dst = new Rectangle(hr.X + (q % 2) * hr.Width / 2, hr.Y + (q / 2) * hr.Height / 2, hr.Width / 2, hr.Height / 2);
+            sb.Draw(q < inCurrent ? ui.HeartFull : ui.HeartEmpty, dst, src, Color.White);
+        }
+        ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
+        ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
+        ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(100, 68, 84), 2, false);
+        ui.Font.DrawCentered(sb, "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
+    }
+
+    private string QuestHint()
+    {
+        if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
+        if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
+        if (S.Has("got:galestone")) return "All four stones are safe. The winds blow kindly again.";
+        if (S.Has("chapter3_done"))
+        {
+            if (!S.Has("visited_isles")) return "A whirlwind has touched down by the village well. Step into it to ride up to the Gale Isles.";
+            if (World.Map.Name != "windspire" && !S.HasFan) return "Cross the Gale Isles to the Windmill Spire in the far north.";
+            if (!S.HasFan) return "Explore the Windmill Spire. A Gale Fan is hidden somewhere inside.";
+            if (!S.HasBigKey("windspire")) return "Gust pinwheels and blow foes off the edges. Find the spire's Big Key.";
+            if (!S.Has("stormwing_defeated")) return "Face Stormwing. Blow its cyclone away with the Gale Fan, then strike.";
+            return "Take back the Galestone!";
+        }
+        if (S.Has("got:emberstone")) return "All three stones are safe. The seasons turn as they should.";
+        if (S.Has("chapter2_done"))
+        {
+            if (!S.Has("visited_emberkeep") && World.Map.Name != "cinder") return "Take the west trail past the meadow's pond to Cinder Peak.";
+            if (!S.Has("visited_emberkeep")) return "Climb Cinder Peak to Ember Keep at the summit.";
+            if (!S.HasBombs) return "Explore Ember Keep. Dagny's bombs are hidden somewhere inside.";
+            if (!S.HasBigKey("emberkeep")) return "Blast cracked walls with bombs. Find the keep's Big Key.";
+            if (!S.Has("corvin_defeated")) return "Face Corvin Ashfeather. Bat his fireballs back with your sword. Break his fire shield with a bomb.";
+            return "Take back the Emberstone!";
+        }
+        if (S.Has("got:snowheart")) return "Spring has returned to Frostpeak and Whisperwind Meadow alike.";
+        if (S.Has("chapter1_done"))
+        {
+            if (!S.Has("ice_melted")) return "Take the Sunstone to the ice wall on the east trail, through the east woods of the meadow.";
+            if (World.Map.Name != "icetemple" && !S.HasHookshot) return "Climb Frostpeak Pass to the Glacier Temple at its summit.";
+            if (!S.HasHookshot) return "Explore the Glacier Temple. Slide blocks on the ice. A hookshot is hidden inside.";
+            if (!S.HasBigKey("icetemple")) return "Use the hookshot to cross chasms. Find the temple's Big Key.";
+            if (!S.Has("crab_defeated")) return "Face Shiverclaw. When it rears up, hookshot the ring under its shell.";
+            return "Claim the Snowheart!";
+        }
+        if (S.Has("got:sunstone")) return "Peace has returned to Whisperwind Meadow.";
+        if (!S.Has("visited_ruin") && World.Map.Name != "dungeon") return "Find the Sunken Ruin, north of the meadow.";
+        if (!S.HasBow) return "Explore the ruin. Find keys to open locked doors. A bow is hidden somewhere inside.";
+        if (!S.HasBigKey("dungeon")) return "Use the bow on the stone eyes. Find the Big Key.";
+        if (!S.Has("boss_defeated")) return "Open the great door and defeat the guardian, Gravelmaw.";
+        return "Claim the Sunstone!";
+    }
+
+    private void DrawGameOver(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(40, 0, 10) * 0.6f);
+        ui.Font.DrawCentered(sb, "PIP FAINTED...", new Vector2(size.X / 2f, size.Y / 2f - 90), new Color(255, 200, 200), 6);
+        string[] items = { "Try again", "Save & quit" };
+        for (int i = 0; i < 2; i++)
+        {
+            var c = i == _menuSel ? new Color(255, 200, 120) : Color.White;
+            ui.Font.DrawCentered(sb, (i == _menuSel ? "> " : "  ") + items[i], new Vector2(size.X / 2f, size.Y / 2f + 10 + i * 50), c, 3);
+        }
+    }
+}
