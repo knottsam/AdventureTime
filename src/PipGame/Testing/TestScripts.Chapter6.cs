@@ -56,6 +56,94 @@ public static partial class TestScripts
 
     private static Step NoFoes() => Do(a => { foreach (var e in W(a).All<Enemy>()) e.Dead = true; });
 
+    private static bool GateShut(PipApp a, string id) => W(a).All<Door>().First(d => d.Id == id).Solid;
+
+    /// <summary>The Bloom Gallery: shut the east eye, jump both pits, shut the west eye before the first wakes.</summary>
+    private static Step BloomGallery() => new Lambda2(new Step[]
+    {
+        Note("== the Bloom Gallery"),
+        PathTo(G(1, 2, 12.5f, 4), 1500, 0.12f),
+        NoFoes(),
+        Check(a => GateShut(a, "v_bloomgate"), "the gate to the Sunstone is shut"),
+        Equip("bow"), Shoot(North),
+        Check(a => W(a).All<EyeSwitch>().First(e => e.Id == "v_bloomE").Shut, "the east eye shuts"),
+        Until(a => !W(a).All<EyeSwitch>().First(e => e.Id == "v_bloomE").Shut, (int)(Vault.EyeTime * 60) + 30, "left alone, the eye wakes again"),
+        Check(a => !a.Save.Has(Vault.BloomFlag) && GateShut(a, "v_bloomgate"), "one eye isn't enough"),
+        Shoot(North),
+        Check(a => W(a).All<EyeSwitch>().First(e => e.Id == "v_bloomE").Shut, "the east eye shuts again"),
+        PathTo(G(1, 2, 11.35f, 5.5f), 300, 0.1f), Hop(new Vector2(-1, 0)),
+        Check(a => P(a).Pos.X > 16 + 6 && P(a).Pos.X < 16 + 10, "over the first pit"),
+        PathTo(G(1, 2, 6.35f, 5.5f), 300, 0.1f), Hop(new Vector2(-1, 0)),
+        Check(a => P(a).Pos.X > 16 + 1 && P(a).Pos.X < 16 + 5, "over the second pit"),
+        PathTo(G(1, 2, 2.5f, 4), 300, 0.12f),
+        Equip("bow"), Shoot(North),
+        Check(a => a.Save.Has(Vault.BloomFlag), "both eyes shut together"),
+        Until(a => !GateShut(a, "v_bloomgate"), 60, "the gate to the Sunstone opens"),
+        Wait(30), Drawn(2), Shot("v_bloom"),
+    });
+
+    /// <summary>Back east across the Bloom Gallery's two pits.</summary>
+    private static Step BloomBack() => new Lambda2(new Step[]
+    {
+        PathTo(G(1, 2, 4.65f, 5.5f), 1500, 0.1f), Hop(new Vector2(1, 0)),
+        PathTo(G(1, 2, 9.65f, 5.5f), 300, 0.1f), Hop(new Vector2(1, 0)),
+        Check(a => P(a).Pos.X > 16 + 11, "back across the Bloom Gallery"),
+    });
+
+    /// <summary>The Forge Gallery: bomb open both alcoves and press their switches.</summary>
+    private static Step ForgeGallery() => new Lambda2(new Step[]
+    {
+        Note("== the Forge Gallery"),
+        PathTo(G(3, 2, 4, 4.7f), 1500, 0.12f),
+        NoFoes(),
+        Check(a => GateShut(a, "v_forgegate"), "the gate to the Emberstone is shut"),
+        BombAt(North, new Vector2(0, 1)),
+        Check(a => a.Save.Has("crack:v_forgeW"), "the west alcove is blown open"),
+        PathTo(G(3, 2, 2.5f, 1.5f), 600, 0.15f),
+        Until(a => a.Save.Has("switch:v_forgeW"), 30, "the west switch"),
+        Check(a => GateShut(a, "v_forgegate"), "one switch isn't enough"),
+        PathTo(G(3, 2, 12, 4.7f), 900, 0.12f),
+        BombAt(North, new Vector2(0, 1)),
+        Check(a => a.Save.Has("crack:v_forgeE"), "the east alcove is blown open"),
+        PathTo(G(3, 2, 13.5f, 1.5f), 600, 0.15f),
+        Until(a => !GateShut(a, "v_forgegate"), 60, "the gate to the Emberstone opens"),
+        Drawn(2), Shot("v_forge"),
+    });
+
+    /// <summary>The Windloft: blow the west pinwheel, hook across, blow the east one while the first still turns.</summary>
+    private static Step Windloft() => new Lambda2(new Step[]
+    {
+        Note("== the Windloft"),
+        PathTo(G(3, 3, 4.5f, 2.5f), 1500, 0.12f),
+        NoFoes(),
+        Check(a => GateShut(a, "v_loftgate"), "the gate to the Galestone is shut"),
+        Equip("fan"), Gust(East),
+        Check(a => W(a).All<Pinwheel>().First(p => p.Id == "v_loftW").Spinning, "the west pinwheel turns"),
+        PathTo(G(3, 3, 4.6f, 6.5f), 300, 0.1f),
+        Equip("hookshot"), HookTo(East, a => P(a).Pos.X > 3 * 16 + 10, "hooked across the Windloft"),
+        PathTo(G(3, 3, 10.5f, 9.5f), 300, 0.12f),
+        Equip("fan"), Gust(West),
+        Check(a => a.Save.Has(Vault.LoftFlag), "both pinwheels turn together"),
+        Until(a => !GateShut(a, "v_loftgate"), 60, "the gate to the Galestone opens"),
+        Drawn(2), Shot("v_loft"),
+    });
+
+    /// <summary>The Frozen Cistern: the block north against one pillar, then west against the other onto the switch.</summary>
+    private static Step FrozenCistern() => new Lambda2(new Step[]
+    {
+        Note("== the Frozen Cistern"),
+        PathTo(G(1, 3, 10.5f, 9.6f), 1500, 0.12f),
+        NoFoes(),
+        Check(a => GateShut(a, "v_cisterngate"), "the gate to the Snowheart is shut"),
+        Push(new Vector2(0, -1), 1),
+        Until(a => Vector2.Distance(W(a).All<PushBlock>().First().Pos, G(1, 3, 10.5f, 5.5f)) < 0.05f, 120, "the block glides north to the pillar"),
+        PathTo(G(1, 3, 11.6f, 5.5f), 600, 0.1f),
+        Push(new Vector2(-1, 0), 1),
+        Until(a => a.Save.Has("switch:v_cistern"), 120, "the block glides west onto the switch"),
+        Until(a => !GateShut(a, "v_cisterngate"), 60, "the gate to the Snowheart opens"),
+        Drawn(2), Shot("v_cistern"),
+    });
+
     private static readonly Vector2 StairCrystal = G(2, 3, 11.5f, 4.7f), DialCrystal = G(2, 2, 6, 7.2f), ThresholdCrystal = G(2, 1, 4.5f, 9.7f);
 
     private static List<Step> Playthrough6()
@@ -104,7 +192,9 @@ public static partial class TestScripts
 
             // ---------------- spring: the Sunstone, then the vines
             Note("== spring"),
+            BloomGallery(),
             TakeStone(0, 2, "v_sunstone"),
+            BloomBack(),
             Check(a => W(a).All<SeasonSockets>().Any(), "the dial's sockets are there"),
             StrikeSeason(DialCrystal, Season.Spring),
             Check(a => VT(a, 2, 2, 12, 5) == Tile.Vines && VT(a, 2, 2, 12, 6) == Tile.Vines && VT(a, 2, 2, 3, 10) == Tile.Vines, "spring grows the vine bridge and the trellis"),
@@ -116,6 +206,7 @@ public static partial class TestScripts
 
             // ---------------- summer: the Emberstone, then the ice melts
             Note("== summer"),
+            ForgeGallery(),
             TakeStone(4, 2, "v_emberstone"),
             StrikeSeason(DialCrystal, Season.Summer),
             Check(a => VT(a, 2, 2, 3, 10) == Tile.Pit && VT(a, 2, 2, 12, 5) == Tile.Vines, "the trellis withers but the bridge stays"),
@@ -125,13 +216,17 @@ public static partial class TestScripts
 
             // ---------------- autumn: the Galestone, then the great sails
             Note("== autumn"),
+            Windloft(),
             TakeStone(4, 3, "v_galestone"),
+            PathTo(G(3, 3, 10.4f, 5.5f), 1500, 0.12f),
+            Equip("hookshot"), HookTo(West, a => P(a).Pos.X < 3 * 16 + 5, "hooked back across the Windloft"),
             StrikeSeason(StairCrystal, Season.Autumn),
             Until(a => !W(a).All<Door>().First(d => d.Id == "v_wintergate").Solid, 60, "the great sails turn and the winter gate opens"),
             Wait(60), Drawn(2), Shot("v_autumn_sails"),
 
             // ---------------- winter: the Snowheart, then ice and crust
             Note("== winter"),
+            FrozenCistern(),
             TakeStone(0, 3, "v_snowheart"),
             Check(a => Vault.AllRecovered(a.Save), "all four season stones are back"),
             StrikeSeason(StairCrystal, Season.Winter),

@@ -16,7 +16,8 @@ public enum Season { Grey, Spring, Summer, Autumn, Winter }
 ///   crust over in winter.
 /// The wings open in the order of the year, each by the season before it, and stay open once they have:
 /// spring grows the vine bridge to the summer wing, summer melts the ice before the autumn wing, and
-/// autumn's wind turns the great sails that open the winter wing. Fourteen rooms:
+/// autumn's wind turns the great sails that open the winter wing. In each wing a puzzle gallery, solved
+/// with the items that wing calls for, guards the gate to its stone. Fourteen rooms:
 ///
 ///                     (2,0) the Turning Core
 ///                            | Big Key door
@@ -241,35 +242,102 @@ public static class Vault
         d.Add(new SignPost(d.LT(2, 2, 9, 9), "THE DIAL HALL\nFour sockets, four seasons. Strike the crystal to turn the year."));
 
         // ---------------- the spring wing: (1,2) the Bloom Gallery, (0,2) the Sunstone
+        // Bow and feather. Two pits, each one jump wide, split the gallery in three, and an eye watches
+        // from the north wall at each end. A shut eye opens again after a few seconds: shut the far one,
+        // jump both pits and shut the near one before it wakes, and the gate to the Sunstone opens.
         d.OpenEW(0, 2);
-        foreach (var (lx, ly) in new[] { (5, 3), (6, 3), (10, 8), (10, 9), (3, 8) }) d.Add(new Breakable(d.LT(1, 2, lx, ly), false));
-        d.Add(new Slime(d.LT(1, 2, 4, 6)));
-        d.Add(new Slime(d.LT(1, 2, 11, 3)));
-        d.Add(new Goblin(d.LT(1, 2, 8, 8)));
+        d.Fill(1, 2, 10, 1, 10, 10, Tile.Pit);
+        d.Fill(1, 2, 5, 1, 5, 10, Tile.Pit);
+        EyeSwitch eyeE = null, eyeW = null;
+        void BloomShut(GameWorld w)
+        {
+            if (!eyeE.Shut || !eyeW.Shut) return;
+            foreach (var f in new[] { BloomFlag, "eye:" + eyeE.Id, "eye:" + eyeW.Id }) w.Save.Set(f);
+            w.App.Audio.Play("secret");
+        }
+        eyeE = new EyeSwitch("v_bloomE", d.L(1, 2, 12.5f, 1.4f), 0) { ReopenAfter = EyeTime, Solved = w => w.Save.Has(BloomFlag), OnShut = BloomShut };
+        eyeW = new EyeSwitch("v_bloomW", d.L(1, 2, 2.5f, 1.4f), 0) { ReopenAfter = EyeTime, Solved = w => w.Save.Has(BloomFlag), OnShut = BloomShut };
+        d.Add(eyeE);
+        d.Add(eyeW);
+        d.Add(WingGate("v_bloomgate", d.L(1, 2, 0.5f, 6), w => w.Save.Has(BloomFlag)));
+        foreach (var (lx, ly) in new[] { (13, 10), (1, 10), (7, 10) }) d.Add(new Breakable(d.LT(1, 2, lx, ly), false));
+        d.Add(new Breakable(d.LT(1, 2, 8, 1), true, ItemKind.Arrows));
+        d.Add(new Slime(d.LT(1, 2, 12, 8)));
+        d.Add(new Slime(d.LT(1, 2, 3, 8)));
+        d.Add(new Goblin(d.LT(1, 2, 7, 7)));
+        d.Add(new SignPost(d.LT(1, 2, 14, 8), "THE BLOOM GALLERY\nTwo eyes keep watch here, and neither sleeps for long."));
         Altar(d, 0, 2);
 
         // ---------------- the summer wing: (3,2) the Forge Gallery, (4,2) the Emberstone
+        // Bombs. Two alcoves behind cracked walls along the north side, each with a floor switch;
+        // press both and the gate to the Emberstone opens. A fire bar sweeps the south of the hall.
         d.OpenEW(3, 2);
-        d.Add(new Slime(d.LT(3, 2, 5, 4)) { Fire = true });
-        d.Add(new Slime(d.LT(3, 2, 10, 8)) { Fire = true });
-        d.Add(new Goblin(d.LT(3, 2, 11, 3)) { Fire = true });
-        d.Add(new Fire(d.LT(3, 2, 1, 1), true));
+        d.Fill(3, 2, 1, 3, 14, 3, Tile.Wall);
+        d.Fill(3, 2, 8, 1, 8, 2, Tile.Wall);
+        foreach (var (id, lx, sx) in new[] { ("v_forgeW", 3, 2), ("v_forgeE", 11, 13) })
+        {
+            d.Fill(3, 2, lx, 3, lx + 1, 3, Tile.Floor);
+            d.Add(new CrackedWall(id, d.L(3, 2, lx + 1, 3.5f), false));
+            d.Add(new FloorSwitch(id, d.LT(3, 2, sx, 1)));
+        }
+        d.Add(WingGate("v_forgegate", d.L(3, 2, 15.5f, 6), w => w.Save.Has("switch:v_forgeW") && w.Save.Has("switch:v_forgeE")));
+        d.Add(new FireBar(d.LT(3, 2, 8, 8), 4, 1.4f));
+        d.Add(new Slime(d.LT(3, 2, 3, 7)) { Fire = true });
+        d.Add(new Slime(d.LT(3, 2, 12, 8)) { Fire = true });
+        d.Add(new Goblin(d.LT(3, 2, 10, 5)) { Fire = true });
+        d.Add(new Fire(d.LT(3, 2, 1, 10), true));
         d.Add(new Fire(d.LT(3, 2, 14, 10), true));
+        d.Add(new Breakable(d.LT(3, 2, 1, 4), true, ItemKind.Bombs));
+        d.Add(new SignPost(d.LT(3, 2, 2, 8), "THE FORGE GALLERY\nThe old forge-keepers walled up their bellows. Cracked walls never did keep much in."));
         Altar(d, 4, 2);
 
         // ---------------- the autumn wing: (3,3) the Windloft, (4,3) the Galestone
+        // Fan and hookshot. A chasm too wide to jump splits the loft, with a hook post on each side.
+        // A pinwheel stands on a ledge in the chasm at each end, each walled off from one side: blow
+        // the west one from the west, hook across and blow the east one from the east while the
+        // first still turns, and the gate to the Galestone opens.
         d.OpenEW(3, 3);
-        d.Add(new Slime(d.LT(3, 3, 5, 3)) { Sky = true });
-        d.Add(new Slime(d.LT(3, 3, 9, 8)) { Sky = true });
-        d.Add(new Goblin(d.LT(3, 3, 11, 5)) { Sky = true });
+        d.Fill(3, 3, 5, 1, 9, 10, Tile.Pit);
+        d.T(3, 3, 6, 2, Tile.Floor); d.T(3, 3, 7, 2, Tile.Wall);
+        d.T(3, 3, 8, 9, Tile.Floor); d.T(3, 3, 7, 9, Tile.Wall);
+        Pinwheel pinW = null, pinE = null;
+        void LoftSpin(GameWorld w)
+        {
+            if (!pinW.Spinning || !pinE.Spinning || w.Save.Has(LoftFlag)) return;
+            w.Save.Set(LoftFlag);
+            pinW.Sticky = pinE.Sticky = true;
+            w.App.Audio.Play("secret");
+        }
+        pinW = new Pinwheel("v_loftW", d.LT(3, 3, 6, 2)) { Sticky = false, RunFor = EyeTime, OnSpin = LoftSpin };
+        pinE = new Pinwheel("v_loftE", d.LT(3, 3, 8, 9)) { Sticky = false, RunFor = EyeTime, OnSpin = LoftSpin };
+        d.Add(pinW);
+        d.Add(pinE);
+        d.Add(new HookPost(d.LT(3, 3, 3, 5)));
+        d.Add(new HookPost(d.LT(3, 3, 11, 6)));
+        d.Add(WingGate("v_loftgate", d.L(3, 3, 15.5f, 6), w => w.Save.Has(LoftFlag)));
+        d.Add(new Slime(d.LT(3, 3, 2, 8)) { Sky = true });
+        d.Add(new Slime(d.LT(3, 3, 13, 9)) { Sky = true });
+        d.Add(new Goblin(d.LT(3, 3, 12, 3)) { Sky = true });
+        d.Add(new SignPost(d.LT(3, 3, 1, 8), "THE WINDLOFT\nWhen both wheels turn together, the loft remembers the wind."));
         Altar(d, 4, 3);
 
         // ---------------- the winter wing: (1,3) the Frozen Cistern, (0,3) the Snowheart
+        // A push block on ice: it glides until something stops it. North from the south edge it stops
+        // against one pillar, then west from the east edge against the other, right on the switch.
+        // Two ice turrets watch the floor round the ice, for the shield.
         d.OpenEW(0, 3);
-        d.Fill(1, 3, 4, 3, 11, 8, Tile.Ice);
+        d.Fill(1, 3, 4, 3, 10, 8, Tile.Ice);
+        d.T(1, 3, 10, 4, Tile.Wall);
+        d.T(1, 3, 6, 5, Tile.Wall);
+        d.Add(new PushBlock(d.LT(1, 3, 10, 8)));
+        d.Add(new FloorSwitch("v_cistern", d.LT(1, 3, 7, 5)) { BlockOnly = true });
+        d.Add(WingGate("v_cisterngate", d.L(1, 3, 0.5f, 6), w => w.Save.Has("switch:v_cistern")));
+        d.Add(new Turret(d.LT(1, 3, 2, 9)));
+        d.Add(new Turret(d.LT(1, 3, 13, 2)));
         d.Add(new Slime(d.LT(1, 3, 3, 2), frost: true));
         d.Add(new Slime(d.LT(1, 3, 12, 9), frost: true));
-        d.Add(new Bat(d.LT(1, 3, 8, 5)));
+        d.Add(new Bat(d.LT(1, 3, 8, 6)));
+        d.Add(new SignPost(d.LT(1, 3, 14, 8), "THE FROZEN CISTERN\nWhat slides on the ice keeps sliding, till something stands in its way."));
         Altar(d, 0, 3);
 
         // ---------------- (2,1) the Threshold: the great door, the sealed Turning Room, a lava channel
@@ -303,6 +371,15 @@ public static class Vault
         };
         return def;
     }
+
+    /// <summary>Set once each wing's gallery puzzle is solved (the forge and cistern use their switches' own flags).</summary>
+    public const string BloomFlag = "v_bloom_solved", LoftFlag = "v_loft_solved";
+    /// <summary>How long a shut eye stays shut, and a pinwheel turns, before the pair must be done again.</summary>
+    public const float EyeTime = 9f;
+
+    /// <summary>The shutter between a wing's gallery and its stone room: shut until the gallery's puzzle is solved, then open for good.</summary>
+    private static Door WingGate(string id, Vector2 pos, Func<GameWorld, bool> solved) =>
+        new(DoorKind.Shutter, id, pos, true) { StartsOpen = false, OpenCondition = solved };
 
     /// <summary>A wing's last room: its season stone on a dais in the middle, unless Pip has taken it back.</summary>
     private static void Altar(RoomBuilder d, int cx, int cy)
