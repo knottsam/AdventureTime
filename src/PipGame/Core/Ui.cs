@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon;
     public readonly PixelFont Font;
     private readonly GraphicsDevice _gd;
 
@@ -112,6 +112,18 @@ public sealed class Ui
             ".B..Y...",
         }, new() { ['O'] = new Color(40, 40, 50), ['S'] = new Color(220, 230, 240), ['Y'] = new Color(250, 200, 60), ['B'] = new Color(120, 80, 50) });
 
+        BladeIcon = Icon(new[]
+        {
+            ".......O",
+            "......OE",
+            ".....OEO",
+            "....OEO.",
+            ".Y.OEO..",
+            "..YEO...",
+            "..BY....",
+            ".B..Y...",
+        }, new() { ['O'] = new Color(90, 30, 30), ['E'] = new Color(255, 150, 80), ['Y'] = new Color(250, 200, 60), ['B'] = new Color(60, 44, 50) });
+
         ShieldIcon = Icon(new[]
         {
             ".OOOOOO.",
@@ -199,6 +211,20 @@ public sealed class Ui
             "....C....",
             "...OCO...",
         }, new() { ['O'] = new Color(30, 40, 70), ['B'] = new Color(120, 180, 240), ['W'] = new Color(250, 244, 226), ['G'] = new Color(250, 198, 60), ['C'] = new Color(112, 72, 44) });
+
+        FeatherIcon = Icon(new[]
+        {
+            "......OOO.",
+            ".....OWWBO",
+            "....OWWQBO",
+            "...OWWQWBO",
+            "..OWWQWBO.",
+            ".OWWQWBO..",
+            ".OWQOOO...",
+            "..QO......",
+            ".Q........",
+            "Q.........",
+        }, new() { ['O'] = new Color(40, 50, 60), ['W'] = new Color(250, 248, 236), ['B'] = new Color(110, 190, 200), ['Q'] = new Color(160, 120, 70) });
 
         GaleIcon = Icon(new[]
         {

@@ -36,6 +36,11 @@ public static partial class Gale
             float d = dx * dx + dy * dy;
             if (d < 0.82f || (d < 1.08f && Hash(x, y, 31) < 0.55f)) m[x, y] = Tile.Grass;
         }
+        // no lone tufts of ground off the edge: they read as specks and a jump could land on one for nothing
+        for (int y = (int)(cy - ry - 1); y <= cy + ry + 1; y++)
+        for (int x = (int)(cx - rx - 1); x <= cx + rx + 1; x++)
+            if (m[x, y] == Tile.Grass && m[x - 1, y] == Tile.Sky && m[x + 1, y] == Tile.Sky && m[x, y - 1] == Tile.Sky && m[x, y + 1] == Tile.Sky)
+                m[x, y] = Tile.Sky;
     }
 
     private static void Bridge(Map m, int x0, int y0, int x1, int y1)
@@ -85,6 +90,11 @@ public static partial class Gale
         m.Fill(41, 10, 43, 13, Tile.Grass);    // firm ground where the hookshot lands you
         m.Fill(40, 16, 43, 19, Tile.Grass);    // ...and on the way back
 
+        // a little rock off the east side of Landing Isle, one jump across the gap (gem hoard)
+        for (int y = 34; y <= 37; y++) m[31, y] = Tile.Sky;
+        m.Fill(30, 35, 30, 36, Tile.Grass);
+        m.Fill(32, 35, 33, 36, Tile.Grass);
+
         // ---- rope bridges
         Bridge(m, 24, 26, 25, 31);  // landing -> harvest
         Bridge(m, 12, 21, 17, 21);  // harvest -> west
@@ -109,6 +119,7 @@ public static partial class Gale
         }
         m[18, 36] = Tile.Solid;
         m.AddProp(Models.Barrel, Matrix.CreateTranslation(18.5f, 0, 36.5f));
+        E.Add(new Chest("gi_jump", C(33, 35), ItemKind.GemHoard));
         E.Add(new SignPost(C(26, 36), "THE GALE ISLES\nMind the edges. It's a long way down."));
 
         // ---- Harvest Isle: an orchard stuck at the end of summer

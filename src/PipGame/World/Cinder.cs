@@ -95,6 +95,19 @@ public static class Cinder
         E.Add(new CrackedWall("cp_cave", C(6, 30), false, true));
         E.Add(new Chest("cp_cave", C(6, 33), ItemKind.FireOpal));
 
+        // Dagny's old mine shaft south of her camp, caved in (bombs): ember ore for the Ember Blade
+        for (int x = 34; x <= 40; x++) { m[x, 32] = Tile.Boulder; m[x, 37] = Tile.Boulder; }
+        for (int y = 32; y <= 37; y++) { m[34, y] = Tile.Boulder; m[40, y] = Tile.Boulder; }
+        m[37, 32] = Tile.Ash;
+        E.Add(new CrackedWall("cp_shaft", C(37, 32), false, true));
+        E.Add(new Pickup(ItemKind.EmberOre, C(37, 35), "emberore"));
+
+        // a rock in a ring of lava, south of the middle: a jump across (heart piece)
+        for (int y = 31; y <= 35; y++)
+            for (int x = 22; x <= 26; x++)
+                m[x, y] = x == 22 || x == 26 || y == 31 || y == 35 ? Tile.Lava : Tile.Ash;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(24, 33), "hp_lavaring"));
+
         // paths: entry -> camp -> bridge -> zigzag up to the keep
         m.Fill(28, 25, 43, 26, Tile.Path);
         m.Fill(30, 22, 31, 26, Tile.Path);
@@ -142,6 +155,8 @@ public static class Cinder
             if (spawnTiles.Contains(new Point(x, y))) continue;
             if (x >= 2 && x <= 10 && y >= 29 && y <= 36) continue; // cave
             if (x >= 33 && x <= 40 && y >= 24 && y <= 31) continue; // camp
+            if (x >= 33 && x <= 41 && y >= 31 && y <= 37) continue; // mine shaft
+            if (x >= 20 && x <= 28 && y >= 29 && y <= 37) continue; // the lava ring
             if (x >= 15 && x <= 19 && y >= 24 && y <= 28) continue; // hook approach
             bool near = false;
             for (int dy = -1; dy <= 1; dy++)

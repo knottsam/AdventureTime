@@ -23,12 +23,12 @@ public sealed class RoomBuilder
     public readonly Map M;
     public readonly MapDef Def;
 
-    /// <summary>Starts a dungeon map: every standard room gets walls, a low south wall and a floor.</summary>
-    public RoomBuilder(Map m)
+    /// <summary>Starts a dungeon map: every room (the standard ten unless others are given) gets walls, a low south wall and a floor.</summary>
+    public RoomBuilder(Map m, (int cx, int cy)[] rooms = null)
     {
         M = m;
         Def = new MapDef { Map = m };
-        foreach (var (cx, cy) in StandardRooms)
+        foreach (var (cx, cy) in rooms ?? StandardRooms)
         {
             Fill(cx, cy, 0, 0, 15, 11, Tile.Wall);
             Fill(cx, cy, 0, 11, 15, 11, Tile.WallLow);

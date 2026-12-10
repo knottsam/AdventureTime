@@ -12,6 +12,7 @@ public struct Hit
     public Vector2 From;      // world XZ of the attacker
     public Entity Source;
     public float Chill;       // seconds of frostbite (slow walking) it gives Pip if it lands
+    public bool Blade;        // struck with the Ember Blade: one extra damage to anything but a boss
 }
 
 public abstract class Entity

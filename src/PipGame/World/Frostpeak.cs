@@ -106,6 +106,12 @@ public static class Frostpeak
         E.Add(Pell(C(12, 30) + new Vector2(0.4f, 0.3f)));
         E.Add(new SignPost(C(5, 27), "FROSTPEAK PASS\nThe Glacier Temple lies at the summit. Mind the ice!"));
 
+        // a snowy patch ringed by a crack in the ice (south, below the lake): a jump across (heart piece)
+        for (int y = 31; y <= 35; y++)
+            for (int x = 27; x <= 31; x++)
+                m[x, y] = x == 27 || x == 31 || y == 31 || y == 35 ? Tile.Pit : Tile.Snow;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(29, 33), "hp_crevasse"));
+
         // east ridge
         for (int y = 12; y <= 24; y++)
             for (int x = 39; x <= 41; x++)
@@ -132,6 +138,7 @@ public static class Frostpeak
             if (y >= 27 && y <= 30 && x <= 15) continue;
             if (x >= 8 && x <= 14 && y >= 29 && y <= 35) continue; // camp
             if (x >= 2 && x <= 12 && y >= 9 && y <= 17) continue;  // ledge & crevasse approach
+            if (x >= 25 && x <= 33 && y >= 29 && y <= 37) continue; // the ringed patch
             bool nearPath = false;
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)

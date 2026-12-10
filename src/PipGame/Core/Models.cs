@@ -43,7 +43,7 @@ public static class Pal
 public static partial class Models
 {
     // Hero
-    public static Mesh PipBody, PipHead, PipTail, PipLeg, PipArm, Sword, Shield, Bow, ArrowMesh;
+    public static Mesh PipBody, PipHead, PipTail, PipLeg, PipArm, Sword, EmberBlade, Shield, Bow, ArrowMesh;
     // NPCs
     public static Mesh Elder, Shopkeeper, Fisher, Kid;
     // Enemies
@@ -63,12 +63,15 @@ public static partial class Models
         CrabBody, CrabRing, CrabLeg, CrabClaw, CrabFlipped;
 
     // Cinder Peak & Ember Keep
-    public static Mesh Bomb, BombBag, CrackedWall, CrackedBoulder, FireBarHub, Fireball, Vent, FireSlime, Imp, ImpArcher, MagmaBeetle, MagmaBeetleFlipped,
+    /// <summary>Breakable rock: the stone itself, and its cracks, which are drawn without outlines so they read as fissures, not sticks.</summary>
+    public readonly record struct Cracked(Mesh Body, Mesh Cracks);
+    public static Cracked CrackedWall, CrackedWallIce, CrackedWallFire, CrackedWallWind, CrackedBoulder, CrackedBoulderObsidian;
+    public static Mesh Bomb, BombBag, FireBarHub, Fireball, Vent, FireSlime, Imp, ImpArcher, MagmaBeetle, MagmaBeetleFlipped,
         FireBatBody, FireBatWing, FireTurret, CorvinBody, CorvinWing, CorvinHead, CorvinStaff, Emberstone, Mole, CharredTree, ObsidianRock, ObsidianArch,
         ObsidianPillar, Crystal;
 
     // Side quests
-    public static Mesh HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal;
+    public static Mesh HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, EmberOre;
 
     public static void Build()
     {
@@ -81,6 +84,7 @@ public static partial class Models
         BuildFrost();
         BuildFire();
         BuildGale();
+        BuildVale();
         BuildQuestItems();
     }
 
@@ -137,6 +141,15 @@ public static partial class Models
         b.SetColor(new Color(120, 230, 210)).Box(V(0.04f, 0.04f, 0.08f), V(0.05f, 0.06f, 0.03f));
         b.SetColor(new Color(255, 230, 140)).Box(V(-0.05f, -0.02f, 0.09f), V(0.04f, 0.05f, 0.02f));
         FireOpal = b.Build();
+
+        b = new MeshBuilder();
+        b.SetColor(new Color(70, 58, 66)).Sphere(V(0, 0, 0), V(0.2f, 0.15f, 0.17f), 7, 5);
+        b.SetColor(new Color(255, 150, 70));
+        b.Push(Ry(0.5f)).Box(V(0, 0.02f, 0.15f), V(0.2f, 0.035f, 0.04f)).Pop();
+        b.Push(Ry(-0.9f)).Box(V(0.02f, -0.03f, 0.14f), V(0.14f, 0.03f, 0.05f)).Pop();
+        b.SetColor(new Color(255, 214, 120)).Pyramid(V(0.03f, 0.1f, 0.02f), new Vector2(0.08f, 0.08f), V(0.05f, 0.24f, 0.03f));
+        b.SetColor(new Color(255, 214, 120)).Pyramid(V(-0.07f, 0.08f, -0.03f), new Vector2(0.06f, 0.06f), V(-0.11f, 0.19f, -0.04f));
+        EmberOre = b.Build();
     }
 
     private static void BuildFire()
@@ -154,25 +167,14 @@ public static partial class Models
         b.SetColor(new Color(50, 50, 70)).Sphere(V(0, 0.32f, 0), 0.1f, 6, 4);
         BombBag = b.Build();
 
-        var crackDark = new Color(40, 24, 26);
-        b = new MeshBuilder();
-        b.SetColor(new Color(120, 80, 78)).Box(V(0, 0.62f, 0), V(2f, 1.24f, 0.9f));
-        b.SetColor(crackDark);
-        b.Box(V(-0.3f, 0.7f, 0.46f), V(0.06f, 0.7f, 0.02f));
-        b.Box(V(-0.12f, 0.95f, 0.46f), V(0.4f, 0.06f, 0.02f));
-        b.Box(V(0.25f, 0.5f, 0.46f), V(0.06f, 0.5f, 0.02f));
-        b.Box(V(0.45f, 0.3f, 0.46f), V(0.4f, 0.06f, 0.02f));
-        b.Box(V(-0.3f, 0.7f, -0.46f), V(0.06f, 0.7f, 0.02f));
-        b.Box(V(0.25f, 0.5f, -0.46f), V(0.06f, 0.5f, 0.02f));
-        CrackedWall = b.Build();
+        // cracked walls in each dungeon's own stone (Map.cs gives the walls these colours)
+        CrackedWall = CrackedMasonry(new Color(198, 178, 144), new Color(160, 132, 108), new Color(136, 110, 92), new Color(110, 88, 76), new Color(40, 30, 30));
+        CrackedWallIce = CrackedMasonry(new Color(216, 232, 248), new Color(150, 186, 222), new Color(126, 164, 206), new Color(100, 130, 170), new Color(40, 50, 80));
+        CrackedWallFire = CrackedMasonry(new Color(114, 80, 75), new Color(88, 60, 60), new Color(72, 48, 50), new Color(58, 38, 40), new Color(190, 80, 42));
+        CrackedWallWind = CrackedMasonry(new Color(234, 228, 216), new Color(150, 168, 190), new Color(130, 148, 172), new Color(108, 118, 138), new Color(40, 40, 50));
 
-        b = new MeshBuilder();
-        b.SetColor(new Color(90, 80, 90)).Sphere(V(0, 0.45f, 0), V(0.55f, 0.48f, 0.52f), 7, 5);
-        b.SetColor(crackDark);
-        b.Box(V(0, 0.55f, 0.5f), V(0.05f, 0.55f, 0.04f));
-        b.Box(V(0.15f, 0.7f, 0.46f), V(0.35f, 0.05f, 0.04f));
-        b.Box(V(0.5f, 0.5f, 0), V(0.04f, 0.5f, 0.05f));
-        CrackedBoulder = b.Build();
+        CrackedBoulder = SplitBoulder(Pal.Rock, Pal.RockDark, new Color(166, 166, 178), Pal.Moss, false, new Color(30, 24, 28));
+        CrackedBoulderObsidian = SplitBoulder(new Color(56, 48, 66), new Color(40, 34, 48), new Color(72, 62, 84), new Color(110, 84, 150), true, new Color(190, 80, 42)); // a dim ember glow in the split marks it out from the plain rocks
 
         b = new MeshBuilder();
         b.SetColor(new Color(70, 60, 70)).Box(V(0, 0.35f, 0), V(0.7f, 0.7f, 0.7f));
@@ -493,6 +495,102 @@ public static partial class Models
         CrabFlipped = b.Build();
     }
 
+    /// <summary>
+    /// A two-tile stretch of dungeon wall a bomb could break, front face towards +Z: two courses of blocks with mortar
+    /// between, some shoved out, split or sunk, a jagged fissure through them and across the top, and rubble at the foot.
+    /// </summary>
+    private static Cracked CrackedMasonry(Color top, Color side, Color sideDark, Color mortar, Color fissure)
+    {
+        var b = new MeshBuilder();
+        var c = new MeshBuilder();
+        const float h = 1.25f, d = 0.92f, g = 0.025f;
+        // the mortar core everything sits in
+        b.SetColor(mortar).Box(V(0, (h - 0.02f) / 2, 0), V(1.98f, h - 0.02f, d - 0.06f));
+        void Block(float x0, float x1, float y0, float y1, Color c, float out_ = 0, float tilt = 0)
+        {
+            var size = V(x1 - x0 - g * 2, y1 - y0 - g * 2, d);
+            b.SetColor(c).Push(Rz(tilt) * T((x0 + x1) / 2, (y0 + y1) / 2, out_)).Box(V(0, 0, 0), size).Pop();
+        }
+        void Crack(float x0, float y0, float x1, float y1, float z, float w = 0.04f)
+        {
+            float len = MathF.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            c.SetColor(fissure).Push(Rz(MathF.Atan2(y1 - y0, x1 - x0)) * T((x0 + x1) / 2, (y0 + y1) / 2, z)).Box(V(0, 0, 0), V(len + w, w, 0.03f)).Pop();
+        }
+        void TopCrack(float x0, float z0, float x1, float z1, float w = 0.045f)
+        {
+            float len = MathF.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+            c.SetColor(fissure).Push(Ry(-MathF.Atan2(z1 - z0, x1 - x0)) * T((x0 + x1) / 2, h + 0.005f, (z0 + z1) / 2)).Box(V(0, 0, 0), V(len + w, 0.012f, w)).Pop();
+        }
+
+        // lower course: a sound block, a block split in two with its right half sunk back, a block with its corner gone
+        Block(-1.0f, -0.42f, 0, 0.6f, side);
+        Block(-0.42f, -0.06f, 0, 0.6f, sideDark, 0.02f, 0.03f);
+        Block(-0.06f, 0.32f, 0, 0.6f, side, -0.07f, -0.05f);
+        Block(0.32f, 1.0f, 0, 0.38f, sideDark);
+        Block(0.32f, 0.74f, 0.38f, 0.6f, sideDark);
+        b.SetColor(fissure).Box(V(0.87f, 0.49f, 0.12f), V(0.22f, 0.18f, 0.7f)); // the dark hole where the corner fell out
+        // upper course, staggered: the middle block shoved forward and twisted
+        Block(-1.0f, -0.2f, 0.6f, h - 0.13f, sideDark);
+        Block(-0.2f, 0.5f, 0.6f, h - 0.13f, side, 0.05f, 0.06f);
+        Block(0.5f, 1.0f, 0.6f, h - 0.13f, side);
+        // the capstones, cracked through
+        b.SetColor(top).Box(V(-0.5f, h - 0.065f, 0), V(0.97f, 0.13f, d + 0.02f));
+        b.SetColor(top).Push(Rz(-0.04f) * T(0.5f, h - 0.065f, 0.02f)).Box(V(0, 0, 0), V(0.95f, 0.13f, d)).Pop();
+        TopCrack(-0.02f, 0.47f, -0.12f, 0.15f, 0.07f);
+        TopCrack(-0.12f, 0.15f, 0.06f, -0.2f, 0.04f);
+        TopCrack(-0.12f, 0.15f, -0.4f, 0.05f, 0.025f);
+        // the fissure zig-zagging down the face
+        float zf = d / 2 + 0.02f;
+        Crack(-0.05f, h - 0.13f, -0.22f, 0.92f, zf + 0.04f, 0.07f);
+        Crack(-0.22f, 0.92f, -0.08f, 0.66f, zf + 0.04f, 0.06f);
+        Crack(-0.08f, 0.66f, -0.3f, 0.36f, zf, 0.05f);
+        Crack(-0.3f, 0.36f, -0.14f, 0.0f, zf, 0.035f);
+        Crack(-0.22f, 0.92f, -0.55f, 0.8f, zf, 0.025f);
+        Crack(-0.3f, 0.36f, -0.7f, 0.22f, zf, 0.025f);
+        Crack(0.62f, 0.38f, 0.5f, 0.12f, zf, 0.025f);
+        // rubble that has dropped out at the foot
+        b.SetColor(sideDark).Push(Ry(0.4f) * T(0.86f, 0.06f, d / 2 + 0.16f)).Sphere(V(0, 0, 0), V(0.11f, 0.08f, 0.09f), 5, 3).Pop();
+        b.SetColor(side).Push(Ry(1.2f) * T(0.62f, 0.04f, d / 2 + 0.26f)).Sphere(V(0, 0, 0), V(0.07f, 0.05f, 0.06f), 5, 3).Pop();
+        b.SetColor(side).Push(Ry(0.2f) * T(-0.24f, 0.04f, d / 2 + 0.14f)).Sphere(V(0, 0, 0), V(0.08f, 0.05f, 0.07f), 5, 3).Pop();
+        b.SetColor(sideDark).Push(Ry(0.9f) * T(-0.5f, 0.03f, d / 2 + 0.24f)).Sphere(V(0, 0, 0), V(0.05f, 0.04f, 0.05f), 5, 3).Pop();
+        return new Cracked(b.Build(), c.Build());
+    }
+
+    /// <summary>
+    /// A boulder a bomb could break: two faceted halves leaning apart round a dark core, so the split shows as a real
+    /// fissure, with a chunk broken off the front, rubble at its foot and a hairline crack across the left half.
+    /// </summary>
+    private static Cracked SplitBoulder(Color rock, Color dark, Color light, Color accent, bool crystal, Color fissure)
+    {
+        var b = new MeshBuilder();
+        void Lump(Color c, Vector3 at, Vector3 radii, float yaw, float tilt, int slices = 6, int stacks = 4) =>
+            b.SetColor(c).Push(Rz(tilt) * Ry(yaw) * Matrix.CreateTranslation(at)).Sphere(V(0, 0, 0), radii, slices, stacks).Pop();
+
+        // the dark heart of the split, seen through the gap between the halves
+        Lump(fissure, V(0.02f, 0.4f, 0.02f), V(0.3f, 0.36f, 0.34f), 0.3f, 0, 6, 4);
+        // the two halves, leaning away from each other
+        Lump(rock, V(-0.23f, 0.42f, -0.02f), V(0.33f, 0.43f, 0.44f), 0.5f, 0.14f);
+        Lump(dark, V(0.26f, 0.37f, 0.03f), V(0.3f, 0.38f, 0.42f), -0.35f, -0.16f);
+        // a lighter cap on the left half where the light catches, and a chunk split off the front right
+        Lump(light, V(-0.27f, 0.7f, -0.06f), V(0.22f, 0.12f, 0.26f), 0.9f, 0.12f, 5, 3);
+        Lump(rock, V(0.2f, 0.2f, 0.36f), V(0.17f, 0.15f, 0.13f), 1.1f, 0.2f, 5, 3);
+        // rubble knocked loose at its foot
+        Lump(dark, V(-0.42f, 0.06f, 0.4f), V(0.09f, 0.07f, 0.08f), 0.4f, 0, 5, 3);
+        Lump(rock, V(0.48f, 0.05f, 0.3f), V(0.07f, 0.05f, 0.07f), 1.3f, 0, 5, 3);
+        Lump(light, V(-0.05f, 0.04f, 0.5f), V(0.06f, 0.04f, 0.05f), 0.2f, 0, 5, 3);
+        // a jagged hairline across the front of the left half
+        var c = new MeshBuilder();
+        c.SetColor(fissure);
+        c.Push(Rz(0.9f) * Ry(-0.5f) * T(-0.36f, 0.55f, 0.33f)).Box(V(0, 0, 0), V(0.14f, 0.03f, 0.06f)).Pop();
+        c.Push(Rz(-0.5f) * Ry(-0.3f) * T(-0.27f, 0.45f, 0.39f)).Box(V(0, 0, 0), V(0.12f, 0.03f, 0.06f)).Pop();
+        c.Push(Rz(1.1f) * Ry(-0.15f) * T(-0.2f, 0.34f, 0.41f)).Box(V(0, 0, 0), V(0.1f, 0.03f, 0.06f)).Pop();
+        if (crystal)
+            b.SetColor(accent).Pyramid(V(0.03f, 0.55f, 0.05f), new Vector2(0.12f, 0.12f), V(0.06f, 0.92f, 0.08f));
+        else
+            Lump(accent, V(-0.2f, 0.82f, -0.12f), V(0.16f, 0.05f, 0.14f), 0.3f, 0.1f, 6, 3); // moss on the top
+        return new Cracked(b.Build(), c.Build());
+    }
+
     private static Matrix T(float x, float y, float z) => Matrix.CreateTranslation(x, y, z);
     private static Matrix S(float x, float y, float z) => Matrix.CreateScale(x, y, z);
     private static Matrix Rx(float a) => Matrix.CreateRotationX(a);
@@ -564,6 +662,17 @@ public static partial class Models
         b.SetColor(Pal.Steel).Box(V(0, 0.38f, 0), V(0.08f, 0.52f, 0.025f));
         b.SetColor(Pal.Steel).Pyramid(V(0, 0.64f, 0), new Vector2(0.08f, 0.025f), V(0, 0.74f, 0));
         Sword = b.Build();
+
+        b = new MeshBuilder();
+        // the Ember Blade: Dagny's forging of Rowan's sword with ember ore, a little longer, with a glowing edge
+        b.SetColor(new Color(60, 44, 50)).Cylinder(V(0, -0.08f, 0), 0.032f, 0.032f, 0.16f, 6);
+        b.SetColor(Pal.Gold).Box(V(0, 0.1f, 0), V(0.24f, 0.05f, 0.07f));
+        b.SetColor(new Color(232, 96, 60)).Sphere(V(0, 0.1f, 0.035f), 0.035f, 5, 3);
+        b.SetColor(Pal.Gold).Sphere(V(0, -0.1f, 0), 0.045f, 6, 4);
+        b.SetColor(new Color(214, 92, 58)).Box(V(0, 0.4f, 0), V(0.09f, 0.56f, 0.03f));
+        b.SetColor(new Color(255, 204, 120)).Box(V(0, 0.4f, 0), V(0.035f, 0.5f, 0.034f));
+        b.SetColor(new Color(214, 92, 58)).Pyramid(V(0, 0.68f, 0), new Vector2(0.09f, 0.03f), V(0, 0.8f, 0));
+        EmberBlade = b.Build();
 
         b = new MeshBuilder();
         b.Push(Rx(MathHelper.PiOver2));

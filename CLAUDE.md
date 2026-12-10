@@ -35,12 +35,12 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
 - `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count. About one full run in five takes about three minutes instead of 20 seconds: a few of the first scripts to start run very slowly while the rest run normally, and every check still passes. The cause is unknown (perhaps Windows throttling some game windows); it costs only time.
-- The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. One after another they take about 75 seconds.
+- The 20 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving vale. One after another they take about 95 seconds.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
 - Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
 - **The game's random numbers are one shared sequence** (`GameWorld.Rng`, seeded 1234). Changing how an enemy moves, or removing a single tree or boulder, can change drops and fights later in a long script. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
-- `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`).
+- `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`), and with jump edges checks the Jump Feather opens nothing new on the older maps but the listed jump secrets (`JumpSecrets` in TestScripts.Systems.cs: add any new one there).
 - `audio` builds every sound offline and checks it (silence, clipping, loop clicks, stereo), then checks live playback. It always runs with real audio at zero volume, even with `--mute`; `--silent` does the same for any other script. Every script fails if the game asks for a music track missing from `Audio.Tracks`. `--dump-audio <dir>` writes all sounds to WAV for listening.
 
 ## Code map
@@ -51,15 +51,15 @@ src/PipGame/
   Core/       Renderer3D (CPU cel-shading, inverted-hull outlines), Mesh, Models*, PixelFont, Ui,
               Input + Bindings (remappable controls), Audio (synthesised), SaveData, Settings
   World/      Map (tiles), GameWorld (entities, camera, collision), Maps (which map is which),
-              one file per later chapter (Frostpeak, Cinder, Gale, GaleSpire; chapter one's meadow
-              and Sunken Ruin are in Maps.cs), RoomBuilder (dungeon rooms), Npcs, Quests
-  Entities/   Player, Enemies (base Enemy class and chapter-one foes), Frost, Fire, Wind, Boss1-4,
+              one file per later chapter (Frostpeak, Cinder, Gale, GaleSpire, Mossbrook; chapter one's
+              meadow and Sunken Ruin are in Maps.cs, and Maps.All lists every map), RoomBuilder (dungeon rooms), Npcs, Quests
+  Entities/   Player, Enemies (base Enemy class and chapter-one foes), Frost, Fire, Wind, Vale (Gulper), Boss1-4,
               Props, Pickups
   Scenes/     PlayScene (life cycle, update, draw, saving) with .Dialogue, .Hud, .Items and .Menus
               (pause, Controls screen, inventory, game over) as partial-class files, MenuScenes (title,
               chapter endings)
   Testing/    TestRunner, TestScripts (list and helpers) with .Chapter1-.Chapter4, .Quests and
-              .Systems, TrapSearch
+              .Systems, .Vale, TrapSearch
 ```
 
 Conventions worth knowing:
@@ -76,8 +76,8 @@ Conventions worth knowing:
 
 ## Where things stand
 
-- Sam has play-tested chapters one to three since the recent audio, saving and HUD changes and is happy with them; chapter four hasn't been played since.
-- Recent work, newest first: the parallel test runner, splitting PlayScene and TestScripts into partial-class files, tests starting from an empty save folder, boss banners placed clear of Pip, autosave with safe save files, positional sound effects, the `audio` test script, stereo music, music fades, and a warmer, softer sound overall. `git log` has the details.
+- Sam has play-tested chapters one to three since the recent audio, saving and HUD changes and is happy with them; chapter four and Mossbrook Vale haven't been played yet.
+- Recent work, newest first: Mossbrook Vale (the south road, Reedholm, the Rootwood Burrow, the Jump Feather, Gulper, Hazel's moonpetal, jump secrets in the older maps), rebuilt cracked walls and boulders, the Ember Blade, the parallel test runner, splitting PlayScene and TestScripts into partial-class files, tests starting from an empty save folder, boss banners placed clear of Pip, autosave with safe save files, positional sound effects, the `audio` test script, stereo music, music fades, and a warmer, softer sound overall. `git log` has the details.
 
 ## Files and git
 

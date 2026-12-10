@@ -9,6 +9,8 @@ namespace PipGame.Testing;
 /// walking between open tiles, and the hookshot, which pulls Pip one-way to the tile in front
 /// of a post. A trap is a tile Pip can reach from the map's start but from which Pip can't
 /// get back to the start. (Walking is two-way, so only the hookshot can make one.)
+/// With <c>jump</c>, Pip can also hop with the Jump Feather to any tile up to two away (straight or
+/// diagonal) over water and holes but not over anything solid; a jump is two-way too.
 /// Things Pip can clear or open eventually (doors, cracked walls, push blocks, pots, leaf
 /// piles, ice barriers, ordinary enemies) count as passable; everything else solid blocks.
 /// </summary>
@@ -25,6 +27,9 @@ public static class TrapSearch
     /// <summary>How much of the map the last search covered, for the log.</summary>
     public static string LastStats = "";
 
+    /// <summary>Every tile the last search found Pip could reach from the start.</summary>
+    public static HashSet<Point> LastReach = new();
+
     private static readonly Point[] Dirs = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
 
     /// <summary>Things that stay put for good: Pip can neither walk through them nor clear them.</summary>
@@ -36,7 +41,7 @@ public static class TrapSearch
         _ => false,
     };
 
-    public static List<Trap> Find(GameWorld w, Vector2 startPos)
+    public static List<Trap> Find(GameWorld w, Vector2 startPos, bool jump = false)
     {
         var m = w.Map;
         var blocked = new HashSet<Point>();
@@ -89,6 +94,33 @@ public static class TrapSearch
                     if (Map.BlocksProjectiles(m[t.X, t.Y]) || blocked.Contains(t)) break;
                 }
             }
+            if (jump)
+                for (int dy = -2; dy <= 2; dy++)
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) < 2) continue;   // next door: walking covers it
+                    var q = new Point(x + dx, y + dy);
+                    if (!Stand(q) || (m.IsDungeon && m.RoomOf(new Vector2(q.X + 0.5f, q.Y + 0.5f)) != m.RoomOf(new Vector2(x + 0.5f, y + 0.5f)))) continue;
+                    if (JumpClear(x, y, dx, dy)) Edge(p, q, false);
+                }
+        }
+
+        // a hop passes over water and holes, never over walls, trees, fences or anything that stays put;
+        // Pip's whole body sweeps along it, so he can't slip between two things that only touch at a corner
+        bool JumpClear(int x, int y, int dx, int dy)
+        {
+            const float r = 0.29f;
+            for (int i = 1; i < 16; i++)
+            {
+                float cx = x + 0.5f + dx * i / 16f, cy = y + 0.5f + dy * i / 16f;
+                foreach (var (ox, oy) in new[] { (-r, -r), (r, -r), (-r, r), (r, r) })
+                {
+                    int tx = (int)MathF.Floor(cx + ox), ty = (int)MathF.Floor(cy + oy);
+                    var t = m[tx, ty];
+                    if ((Map.IsSolid(t) && t != Tile.Water) || t == Tile.Void || blocked.Contains(new Point(tx, ty))) return false;
+                }
+            }
+            return true;
         }
 
         var start = new Point((int)startPos.X, (int)startPos.Y);
@@ -108,6 +140,7 @@ public static class TrapSearch
             }
         var home = Flood(start, p => backward.TryGetValue(p, out var l) ? l : (IEnumerable<Point>)Array.Empty<Point>());
 
+        LastReach = reach;
         LastStats = $"{reach.Count} tiles reachable, {hookFrom.Count} hookshot moves";
 
         // trapped tiles, grouped into walkable pockets

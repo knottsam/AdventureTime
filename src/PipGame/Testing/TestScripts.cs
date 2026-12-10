@@ -32,6 +32,7 @@ public static partial class TestScripts
         "traps" => Traps(),
         "audio" => AudioCheck(),
         "saving" => Saving(),
+        "vale" => Vale(),
         _ => Smoke(),
     };
 

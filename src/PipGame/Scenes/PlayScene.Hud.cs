@@ -111,7 +111,7 @@ public sealed partial class PlayScene
         int sx = size.X - 24 - slot;
         if (active != null)
         {
-            Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : it == "fan" ? ui.FanIcon : ui.BombIcon;
+            Texture2D IconOf(string it) => it == "bow" ? ui.BowIcon : it == "hookshot" ? ui.HookIcon : it == "fan" ? ui.FanIcon : it == "feather" ? ui.FeatherIcon : ui.BombIcon;
             var icon = IconOf(active);
             bool usable = active switch { "bow" => S.Arrows > 0, "bombs" => S.Bombs > 0, _ => true };
             DrawSlot(sb, new Rectangle(sx, 18, slot, slot), icon, In.Label(Btn.Item), usable, sa);
@@ -127,7 +127,7 @@ public sealed partial class PlayScene
             }
             sx -= slot + 12;
         }
-        if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), ui.SwordIcon, In.Label(Btn.Sword), true, sa);
+        if (S.HasSword) DrawSlot(sb, new Rectangle(sx, 18, slot, slot), S.HasBlade ? ui.BladeIcon : ui.SwordIcon, In.Label(Btn.Sword), true, sa);
 
         if (World.Map.IsDungeon) DrawMinimap(sb, size);
 

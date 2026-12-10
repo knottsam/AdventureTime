@@ -6,6 +6,8 @@ The ground under Bramblewick Village has been rumbling for three nights, and the
 
 In **chapter two**, a bitter frost creeps down from Frostpeak. The Sunstone melts the ice sealing the east trail, and Pip climbs to the Glacier Temple to face Shiverclaw and claim the Snowheart.
 
+Once chapter one is over, the ford on the south road goes down, and Pip can explore **Mossbrook Vale**, its reed village and the Rootwood Burrow, where an old toad keeps the burrowers' Jump Feather.
+
 In **chapter three**, an earthquake opens the west trail to Cinder Peak, where the crow sorcerer **Corvin Ashfeather**, the one who woke the guardians in the first place, waits in Ember Keep for the Emberstone.
 
 In the **final chapter**, autumn never comes. The old songs speak of a fourth stone, and a whirlwind by the village well carries Pip up to the **Gale Isles** above the clouds, where the storm owl **Stormwing** guards the Galestone at the top of the Windmill Spire.
@@ -55,7 +57,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 |---|---|---|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Sword | J or Space | X |
-| Use item (bow / hookshot / bombs / Gale Fan) | K | Y |
+| Use item (bow / hookshot / bombs / Gale Fan / Jump Feather) | K | Y |
 | Swap item | Q | RB |
 | Spin attack | Hold J / Space after a swing, then release | Hold X, release |
 | Roll (invulnerable) | L or Left Shift | B |
@@ -67,7 +69,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 
 These are the defaults. **Pause > Controls** changes any of them: pick an action, then press the new key or button (Esc or Start cancels). A key another action was using moves over, and the two swap if that one is left with none. Moving, Enter / A to confirm, and Esc / B to back out always work, so the menus can be reached whatever the bindings. The game's hints and prompts show whichever keys or buttons are bound, for the keyboard or the gamepad, whichever was used last.
 
-Facing an NPC, sign, chest or door and pressing the sword button also talks to it or opens it.
+Facing an NPC, chest or door and pressing the sword button also talks to it or opens it. Signs are read only with the talk button, so swinging near one doesn't open it.
 
 The HUD keeps to the corners: hearts in one row at the top left, the sword and item slots at the top right, gems, arrows, bombs, the tonic and dungeon keys at the bottom left, and the dungeon map at the bottom right. Any of them fades when Pip, an enemy or a pickup is underneath it. Area and boss name banners place themselves where they don't cover Pip.
 
@@ -95,10 +97,21 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 - **Shiverclaw**: a giant frost crab. Its crystal shell turns swords and arrows. When it rears up, hookshot the iron ring under its shell to flip it, then strike its belly. At half health it scuttles faster, sprays more shards and shakes icicles from the ceiling.
 - Press **Q / RB** to swap between the bow and the hookshot. Each dungeon keeps its own small keys and Big Key.
 
+### Mossbrook Vale (from chapter two)
+
+- **The south road**: the ford south of Bramblewick floods every spring, and it goes down once chapter one is over. The road leads to Mossbrook Vale, a river valley with a brook crossed by a boardwalk.
+- **Reedholm**: a reed-thatched village with Ottilie the otter (she runs the ferry), Hazel the hedgehog herbalist and Pim the young beaver, who knows a few secrets once you can jump.
+- **The marsh**: stepping stones out to a little islet, too far apart to walk. A frog could manage it.
+- **The Rootwood Burrow**: a small cave dungeon of five rooms under the vale's cliff, with holes in the floor where it has fallen in:
+  - a goblins' den that seals until it's cleared, guarding the **Jump Feather**: Pip hops over a one-tile gap (straight or diagonally), or straight up when standing still. Use it on the stepping stones, over ditches and pits, and to get past things on the ground. Water won't hold him: a jump into it is a splash, a little damage and back to the bank.
+  - a sunken gallery crossed root to root for the small key, and a root gallery with two ditches and a gem hoard
+- **Gulper**: the burrow's grumpy old toad. He leaps at Pip (watch his shadow) and lands with a thump that sends a ripple of earth rolling across the floor. The shield is no help: jump as the ripple reaches you. After each landing he's winded with his tongue out, and that's when to strike. At half health two slimes join in and he leaps twice in a row. Beating him gives a **Heart Container**.
+- **Jump secrets**: the feather opens up a few spots in the older lands too: a rock in the middle of Bramblewick's pond, a snowy patch ringed by a crack in the ice below Frostpeak's frozen lake, a rock in a ring of lava on Cinder Peak, and a little rock off the Gale Isles' landing. Pim has tips.
+
 ### Chapter three: Cinder Peak
 
 - **The west trail**: past the meadow's pond. A rockfall blocks it until the chapter-three earthquake shakes it loose.
-- **Cinder Peak**: a volcano slope of ash and lava rivers, with fire vents, fire slimes, imps, fire bats and a magma beetle. Dagny the mole miner camps near the trail. Optional extras: a lava island reached with the hookshot, and a boulder you can bomb open to find a hidden cave.
+- **Cinder Peak**: a volcano slope of ash and lava rivers, with fire vents, fire slimes, imps, fire bats and a magma beetle. Dagny the mole miner camps near the trail. Optional extras: a lava island reached with the hookshot, a boulder you can bomb open to find a hidden cave, and Dagny's caved-in mine shaft south of her camp, where the ember ore lies.
 - **Ember Keep**: the third 10-room dungeon. It has:
   - lava that burns (fall in and it costs two hearts)
   - rotating fire bars, flame vents and fire turrets
@@ -130,9 +143,11 @@ Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab
 | Pell's Lost Purse | Old Pell (Frostpeak) | needs the hookshot | Heart Piece |
 | Dagny's Pickaxe | Dagny (Cinder Peak) | needs the hookshot | Heart Piece |
 | Mira's Fire Opal | Mira (shop) | chapter three, needs bombs | Big Quiver (50 arrows) and Big Bomb Bag (30 bombs) |
+| Dagny's Ember Blade | Dagny (Cinder Peak) | needs bombs; bring her the ember ore and 100 gems | the **Ember Blade**: one more damage a hit to every foe but the bosses |
+| Hazel's Moonpetal | Hazel (Reedholm, Mossbrook Vale) | chapter two, needs the Jump Feather | Heart Piece |
 | Bryn's Runaway Kite | Bryn (Gale Isles) | chapter four, needs the Gale Fan | Heart Piece |
 
-There are **12 Heart Pieces** in all: five from quests and seven hidden in the world (one needs bombs, three need the hookshot, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, and one waits on the Gale Isles' pinwheel islet). Every four pieces make a new heart.
+There are **16 Heart Pieces** in all: six from quests and ten hidden in the world (one needs bombs, three need the hookshot, three need the Jump Feather, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, and one waits on the Gale Isles' pinwheel islet). Every four pieces make a new heart.
 
 ![Quest log](docs/quests.png)
 
@@ -158,6 +173,7 @@ There are **12 Heart Pieces** in all: five from quests and seven hidden in the w
 - Set a bomb down and walk away: the blast reaches about two tiles. Press E on a cracked wall to check it's breakable.
 - The Gale Fan's gust only travels about six tiles, and only one can be out at a time. Stand back from a ledge and gust foes towards it.
 - When the wind is blowing you towards an edge, hold the shield: Pip braces and barely moves.
+- A running jump carries Pip about a tile and three-quarters: start it right at the edge. While he's in the air, ground foes can't touch him.
 
 ## How it's built
 
@@ -172,7 +188,7 @@ src/PipGame/
 ```
 
 - **No shaders to compile.** Lighting is quantised into three cel-shade bands on the CPU and written into vertex colours, so the stock `BasicEffect` is enough. Outlines use the inverted-hull trick: the back faces of a slightly inflated copy of each mesh, drawn in dark ink. Static scenery is pre-lit into vertex buffers, one per dungeon room.
-- **No audio files.** Sound effects come from oscillators and filtered noise. Sounds from enemies, bosses, props and pickups pan by where they are on screen and fade towards and past its edges; Pip's own sounds, tunes and interface sounds stay in the middle. Twelve music tracks (the title, a theme for each land and each dungeon, and three boss themes) and a victory fanfare are rendered at start-up, in the background, by a small step sequencer: a soft flute lead for exploring and a warm filtered pulse for battles, a round bass, a music-box arpeggio and brushed drums, in stereo, through a low-pass filter and a small room reverb. Changes of track fade. To hear them on their own, `--dump-audio <folder>` writes every sound and track to WAV files, prints each one's level, brightness and (for music) stereo width, and exits.
+- **No audio files.** Sound effects come from oscillators and filtered noise. Sounds from enemies, bosses, props and pickups pan by where they are on screen and fade towards and past its edges; Pip's own sounds, tunes and interface sounds stay in the middle. Fourteen music tracks (the title, a theme for each land and each dungeon, and three boss themes) and a victory fanfare are rendered at start-up, in the background, by a small step sequencer: a soft flute lead for exploring and a warm filtered pulse for battles, a round bass, a music-box arpeggio and brushed drums, in stereo, through a low-pass filter and a small room reverb. Changes of track fade. To hear them on their own, `--dump-audio <folder>` writes every sound and track to WAV files, prints each one's level, brightness and (for music) stereo width, and exits.
 
 ### Automated play-testing
 
@@ -183,7 +199,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

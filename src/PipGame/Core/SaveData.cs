@@ -6,8 +6,8 @@ namespace PipGame.Core;
 public sealed class SaveData
 {
     public int MaxHp { get; set; } = 6;       // in half hearts (6 = 3 hearts)
-    /// <summary>The most life Pip can ever have, in half hearts: 14 hearts (3 to start, 8 containers, 12 pieces), two rows on the HUD.</summary>
-    public const int HpCap = 28;
+    /// <summary>The most life Pip can ever have, in half hearts: 16 hearts (3 to start, 9 containers, 16 pieces), one row on the HUD.</summary>
+    public const int HpCap = 32;
     public int Hp { get; set; } = 6;
     public int Gems { get; set; }
     public int Arrows { get; set; }
@@ -18,10 +18,14 @@ public sealed class SaveData
     public bool HasHookshot { get; set; }
     public bool HasBombs { get; set; }
     public bool HasFan { get; set; }            // the Gale Fan (chapter four)
+    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
     public int HeartPieces { get; set; }
     public bool HasTonic { get; set; }          // Mira's Healing Tonic: drunk automatically instead of falling
+    /// <summary>Dagny forged the Ember Blade (chapter three side quest): the sword does one more damage to ordinary foes.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool HasBlade => Has("q:blade:done");
+    public const int BladeCost = 100;
     public string Equipped { get; set; } = "bow";
     public Dictionary<string, int> KeyRing { get; set; } = new();
     public int Chapter { get; set; } = 1;
@@ -53,6 +57,7 @@ public sealed class SaveData
             if (HasHookshot) l.Add("hookshot");
             if (HasBombs) l.Add("bombs");
             if (HasFan) l.Add("fan");
+            if (HasFeather) l.Add("feather");
             return l;
         }
     }

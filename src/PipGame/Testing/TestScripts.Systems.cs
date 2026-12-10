@@ -184,6 +184,16 @@ public static partial class TestScripts
             Wait(40),
             Press(Btn.Back), Wait(4),
             Check(a => answer == 1, "Back picks the last answer"),
+            // the sword button swings at a sign rather than reading it (fighting next to one mustn't open it)
+            Do(a => a.Save.HasSword = true),
+            Teleport(25.5f, 37.4f, North), Wait(30),
+            Check(a => P(a).FindInteractable() is SignPost, "facing the village sign"),
+            Press(Btn.Sword), Wait(4),
+            Check(a => !a.Play.HasDialogue && P(a).State == Player.St.Swing, "the sword button swings at a sign instead of reading it"),
+            Wait(40),
+            Press(Btn.Interact), Wait(10),
+            Check(a => a.Play.HasDialogue, "the talk button still reads it"),
+            SkipDialogue(),
         });
         return s;
     }
@@ -268,7 +278,7 @@ public static partial class TestScripts
     private static List<Step> Spawns()
     {
         var s = new List<Step> { Wait(30), Chapter3Start("overworld", Maps.NewGameStart, North), Wait(20) };
-        foreach (var map in new[] { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire" })
+        foreach (var map in Maps.All)
         {
             s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
             s.Add(Wait(70));
@@ -341,8 +351,18 @@ public static partial class TestScripts
 
     /// <summary>
     /// No map has a pocket Pip can get into but not out of (see <see cref="TrapSearch"/>), with
-    /// every puzzle untouched and again with every puzzle solved (bridges raised, switches held).
+    /// every puzzle untouched and again with every puzzle solved (bridges raised, switches held), and
+    /// with the Jump Feather it reaches nothing new on the older maps except the jump secrets.
     /// </summary>
+    /// <summary>The only places on the older maps that the Jump Feather is meant to open up.</summary>
+    private static readonly (string map, Rectangle area)[] JumpSecrets =
+    {
+        ("overworld", new Rectangle(33, 39, 1, 1)),     // the village-pond islet
+        ("frostpeak", new Rectangle(28, 32, 3, 3)),     // the snowy patch inside the crack
+        ("cinder", new Rectangle(23, 32, 3, 3)),        // the rock inside the lava ring
+        ("galeisles", new Rectangle(32, 35, 2, 2)),     // the little rock east of Landing Isle
+    };
+
     private static List<Step> Traps()
     {
         var solved = new[] { "eye:d_eyeBridge", "eye:e_eye", "leaves:fp_drift", "pinwheel:gi_islet", "pinwheel:w_hub", "reveal:d_bow", "reveal:e_bombs",
@@ -353,7 +373,7 @@ public static partial class TestScripts
             s.Add(Chapter4Start("overworld", Maps.NewGameStart, North, fan: true));
             if (done) s.Add(Do(a => { foreach (var f in solved) a.Save.Set(f); }));
             s.Add(Wait(20));
-            foreach (var map in new[] { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire" })
+            foreach (var map in Maps.All)
             {
                 string label = $"{map}{(done ? " (puzzles solved)" : "")}";
                 s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
@@ -365,6 +385,24 @@ public static partial class TestScripts
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}: {t}");
                     return traps.Count == 0;
                 }, $"no traps in {label}"));
+                s.Add(Check(a =>
+                {
+                    var walk = TrapSearch.LastReach;
+                    var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
+                    foreach (var t in traps) Console.WriteLine($"[traps] {label}, jumping: {t}");
+                    if (map is "mossbrook" or "burrow") return traps.Count == 0;
+                    var extra = TrapSearch.LastReach.Where(p => !walk.Contains(p) && !JumpSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
+                    if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the feather reaches {extra.Count} tile(s) it shouldn't: {string.Join(" ", extra.Take(12))}");
+                    bool secretsOk = true;
+                    foreach (var (_, area) in JumpSecrets.Where(j => j.map == map))
+                    {
+                        var p = area.Location;
+                        bool ok = TrapSearch.LastReach.Contains(p) && !walk.Contains(p);
+                        if (!ok) Console.WriteLine($"[traps] {label}: the jump secret at {p} should need the feather (walk {walk.Contains(p)}, jump {TrapSearch.LastReach.Contains(p)})");
+                        secretsOk &= ok;
+                    }
+                    return traps.Count == 0 && extra.Count == 0 && secretsOk;
+                }, $"the Jump Feather opens no traps or shortcuts in {label}"));
             }
         }
         return s;
@@ -450,7 +488,7 @@ public static partial class TestScripts
         s.Add(Wait(90));
         s.Add(Check(a => a.Audio.CurrentMusic == "overworld" && a.Audio.MusicPlaying && a.Audio.TracksFading == 0, "the meadow theme plays and the title has faded out"));
         s.Add(Chapter4Start("overworld", Maps.NewGameStart, North));
-        foreach (var map in new[] { "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "overworld" })
+        foreach (var map in Maps.All.Skip(1).Append("overworld"))
         {
             s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
             s.Add(Wait(60));

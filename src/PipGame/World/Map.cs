@@ -28,6 +28,8 @@ public enum Tile : byte
     Lava,       // like a pit, but it burns
     Sky,        // the edge of a floating island: a long drop to the clouds (a pit)
     Bridge,     // rope-bridge planks over the sky
+    Stone,      // a stepping stone standing in water
+    Boardwalk,  // wooden planks over water
 }
 
 public sealed class Warp
@@ -66,6 +68,7 @@ public sealed class Map
     public bool Skyward;   // overworld ground is autumn grass on floating islands
     public bool Autumnal;  // the meadow after the Galestone: grass turning golden-green
     public bool WindTheme; // dungeon in pale stone and timber
+    public bool CaveTheme; // dungeon in packed earth and roots
 
     // Dungeon rooms: the map is a grid of RoomW x RoomH rooms.
     public const int RoomW = 16, RoomH = 12;
@@ -89,6 +92,9 @@ public sealed class Map
             if (In(x, y)) Tiles[y * W + x] = value;
         }
     }
+
+    /// <summary>Water, or something standing in it: banks are drawn where wet meets dry.</summary>
+    public static bool IsWet(Tile t) => t is Tile.Water or Tile.Stone or Tile.Boardwalk;
 
     public static bool IsSolid(Tile t) => t switch
     {
@@ -261,6 +267,12 @@ public sealed class Map
                     ground = Lerp(ground, new Color(170, 164, 152), v * 0.4f);
                     if (Hash(x * 5, y * 9) > 0.95f) ground = new Color(150, 120, 86);
                 }
+                else if (CaveTheme)
+                {
+                    ground = ((x + y) & 1) == 0 ? new Color(118, 92, 70) : new Color(108, 84, 64);
+                    ground = Lerp(ground, new Color(96, 74, 56), v * 0.4f);
+                    if (Hash(x * 5, y * 9) > 0.93f) ground = Lerp(ground, new Color(100, 112, 62), 0.5f); // a soft patch of moss
+                }
                 else if (IceTheme)
                 {
                     ground = ((x + y) & 1) == 0 ? new Color(120, 150, 190) : new Color(108, 138, 178);
@@ -283,9 +295,45 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] != Tile.Water) SideFace(tb, x, y, d, -0.3f, 0.0f, new Color(150, 120, 80));
+                    if (!IsWet(this[x + dx, y + dy])) SideFace(tb, x, y, d, -0.3f, 0.0f, new Color(150, 120, 80));
                 }
                 break;
+            case Tile.Stone:
+            case Tile.Boardwalk:
+            {
+                // water underneath, as for a water tile
+                TopQuad(tb, x, y, -0.28f, Lerp(Pal.Water, new Color(70, 150, 220), v * 0.5f));
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (!IsWet(this[x + dx, y + dy])) SideFace(tb, x, y, d, -0.3f, 0.0f, new Color(150, 120, 80));
+                }
+                if (t == Tile.Stone)
+                {
+                    // a flat-topped mossy stone standing up out of the water
+                    float r0 = 0.42f + Hash(x, y) * 0.04f;
+                    tb.SetColor(Lerp(Pal.Rock, Pal.RockDark, Hash(x * 3, y) * 0.6f)).Cylinder(new Vector3(x + 0.5f, -0.3f, y + 0.5f), r0 + 0.04f, r0, 0.33f, 7, true, Hash(x, y * 7) * 3f);
+                    tb.SetColor(Pal.Moss).Cylinder(new Vector3(x + 0.45f, 0.03f, y + 0.42f), r0 * 0.45f, r0 * 0.3f, 0.015f, 6);
+                    break;
+                }
+                // planks on posts
+                bool walkX = this[x - 1, y] == Tile.Boardwalk || this[x + 1, y] == Tile.Boardwalk, walkZ = this[x, y - 1] == Tile.Boardwalk || this[x, y + 1] == Tile.Boardwalk;
+                bool alongX = walkX || !walkZ && (!IsWet(this[x - 1, y]) || !IsWet(this[x + 1, y]));
+                var plank = Lerp(new Color(176, 124, 74), new Color(150, 102, 60), v);
+                for (int i = 0; i < 3; i++)
+                {
+                    float a0 = i / 3f + 0.02f, a1 = (i + 1) / 3f - 0.02f;
+                    tb.SetColor(i % 2 == 0 ? plank : Lerp(plank, new Color(120, 82, 50), 0.3f));
+                    if (alongX)
+                        tb.Box(new Vector3(x + (a0 + a1) / 2, -0.02f, y + 0.5f), new Vector3(a1 - a0, 0.08f, 0.96f));
+                    else
+                        tb.Box(new Vector3(x + 0.5f, -0.02f, y + (a0 + a1) / 2), new Vector3(0.96f, 0.08f, a1 - a0));
+                }
+                tb.SetColor(new Color(110, 74, 46));
+                foreach (var (px, pz) in new[] { (0.1f, 0.1f), (0.9f, 0.1f), (0.1f, 0.9f), (0.9f, 0.9f) })
+                    tb.Box(new Vector3(x + px, -0.18f, y + pz), new Vector3(0.08f, 0.3f, 0.08f));
+                break;
+            }
             case Tile.Sky:
                 SkyBelow(tb, x, y, v);
                 for (int d = 0; d < 4; d++)
@@ -349,7 +397,7 @@ public sealed class Map
             case Tile.WallLow:
             {
                 float h = t == Tile.Wall ? 1.25f : 0.35f;
-                var top = WindTheme ? Lerp(new Color(240, 236, 226), new Color(226, 220, 208), v) : FireTheme ? Lerp(new Color(122, 86, 80), new Color(106, 74, 70), v) : IceTheme ? Lerp(new Color(226, 240, 252), new Color(206, 226, 246), v) : Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
+                var top = CaveTheme ? Lerp(new Color(98, 110, 64), new Color(86, 98, 58), v) : WindTheme ? Lerp(new Color(240, 236, 226), new Color(226, 220, 208), v) : FireTheme ? Lerp(new Color(122, 86, 80), new Color(106, 74, 70), v) : IceTheme ? Lerp(new Color(226, 240, 252), new Color(206, 226, 246), v) : Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
                 TopQuad(tb, x, y, h, top);
                 for (int d = 0; d < 4; d++)
                 {
@@ -357,7 +405,7 @@ public sealed class Map
                     var n = this[x + dx, y + dy];
                     if (n != Tile.Wall && n != Tile.WallLow && n != Tile.Void || (n == Tile.WallLow && t == Tile.Wall))
                     {
-                        var side = WindTheme ? Lerp(new Color(150, 168, 190), new Color(130, 148, 172), ((x * 7 + y * 3) % 4) / 4f) : FireTheme ? Lerp(new Color(88, 60, 60), new Color(72, 48, 50), ((x * 7 + y * 3) % 4) / 4f) : IceTheme ? Lerp(new Color(150, 186, 222), new Color(126, 164, 206), ((x * 7 + y * 3) % 4) / 4f) : Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
+                        var side = CaveTheme ? Lerp(new Color(132, 100, 72), new Color(116, 86, 62), ((x * 7 + y * 3) % 4) / 4f) : WindTheme ? Lerp(new Color(150, 168, 190), new Color(130, 148, 172), ((x * 7 + y * 3) % 4) / 4f) : FireTheme ? Lerp(new Color(88, 60, 60), new Color(72, 48, 50), ((x * 7 + y * 3) % 4) / 4f) : IceTheme ? Lerp(new Color(150, 186, 222), new Color(126, 164, 206), ((x * 7 + y * 3) % 4) / 4f) : Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
                         SideFace(tb, x, y, d, 0, h, side);
                         // dark trim along the top edge and a mortar line gives the blocks some definition
                         SideFace(tb, x, y, d, h - 0.06f, h, new Color(70, 52, 50), 0.004f);

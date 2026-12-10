@@ -102,7 +102,8 @@ public abstract class Enemy : Entity
             OnDeflect(hit);
             return false;
         }
-        Hp -= hit.Damage;
+        // the Ember Blade bites harder, but the guardians keep their tuned number of hits
+        Hp -= hit.Damage + (hit.Blade && this is not IBoss ? 1 : 0);
         Flash = 1;
         Invuln = 0.3f;
         HurtTime = 0.22f;
@@ -148,7 +149,7 @@ public abstract class Enemy : Entity
                 return true;
             }
         }
-        if (ContactDamage > 0 && P.State != Player.St.Dead && Vector2.Distance(P.Pos, Pos) < Radius + P.Radius - 0.05f && HurtTime <= 0)
+        if (ContactDamage > 0 && P.State != Player.St.Dead && P.Y < 0.35f && Vector2.Distance(P.Pos, Pos) < Radius + P.Radius - 0.05f && HurtTime <= 0)
             P.TakeHit(new Hit { Damage = ContactDamage, Kind = HitKind.Contact, From = Pos, Source = this, Chill = ContactChill });
         if (HurtTime > 0)
         {

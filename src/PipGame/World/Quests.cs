@@ -9,7 +9,7 @@ namespace PipGame.World;
 /// </summary>
 public static class Quests
 {
-    public const int TotalHeartPieces = 12;
+    public const int TotalHeartPieces = 16;
 
     public sealed class Entry
     {
@@ -96,7 +96,7 @@ public static class Quests
                     }, () => { s.Set("q:pick:done"); play.GiveItem(ItemKind.HeartPiece, true); });
                     return true;
                 }
-                return false;
+                return BladeTalk(w);
 
             case "Bryn":
                 if (!s.HasFan) return false;
@@ -118,6 +118,29 @@ public static class Quests
                         "When the storm hit, my best kite, the COMET, snapped her string and fell clean through the clouds.",
                         "I watched her go down over that old ruin hollow, north of your meadow. The trees down there are shedding like mad in this wind.",
                         "She'll be buried in leaves by now. But a fan like that would blow them clear in no time!",
+                    });
+                    return true;
+                }
+                return false;
+
+            case "Hazel":
+                if (s.Has("got:moonpetal") && !s.Has("q:petal:done"))
+                {
+                    play.Say("Hazel", new[]
+                    {
+                        "Is that... a MOONPETAL? Still glowing, and not a petal bruised! You must have hopped like a frog.",
+                        "One cup of moonpetal tea and the whole village will sleep sound for a month. Here, take this. It came up with my turnips.",
+                    }, () => { s.Set("q:petal:done"); play.GiveItem(ItemKind.HeartPiece, true); });
+                    return true;
+                }
+                if (!s.Has("q:petal:start") && !s.Has("q:petal:done"))
+                {
+                    s.Set("q:petal:start");
+                    play.Say("Hazel", new[]
+                    {
+                        "Feverfew, nettle, a pinch of mint... oh! Hello, dear. I'm Hazel. Mind the herbs.",
+                        "I'm one thing short of my sleeping tea: a MOONPETAL. They only grow out on the little island in the marsh.",
+                        "The frogs get there on the stepping stones, but they're too far apart for my short legs. And I can't swim a stroke.",
                     });
                     return true;
                 }
@@ -158,6 +181,47 @@ public static class Quests
         return false;
     }
 
+    /// <summary>Dagny's Ember Blade: once Pip has bombs she asks for ember ore from her caved-in shaft, then forges it for gems.</summary>
+    private static bool BladeTalk(GameWorld w)
+    {
+        var s = w.Save;
+        var play = w.App.Play;
+        if (!s.HasBombs || s.HasBlade) return false;
+        if (s.Has("got:emberore"))
+        {
+            play.Ask("Dagny", $"EMBER ORE! That'll make a blade that bites. Give me the old sword and {SaveData.BladeCost} gems for the coal, and I'll forge it now.", new[] { "Forge it", "Not yet" }, choice =>
+            {
+                if (choice != 0)
+                {
+                    play.Say("Dagny", new[] { "Suit yourself. The ore keeps. So do I." });
+                    return;
+                }
+                if (s.Gems < SaveData.BladeCost)
+                {
+                    w.App.Audio.Play("error");
+                    play.Say("Dagny", new[] { $"That's not {SaveData.BladeCost} gems, fox. Coal doesn't grow on trees. Well, it did once. Come back when your purse is heavier." });
+                    return;
+                }
+                s.Gems -= SaveData.BladeCost;
+                w.App.Audio.Play("gem");
+                play.Say("Dagny", new[] { "Right. Stand back from the fire...", "*CLANG* *CLANG* *hisss*", "There. Same old sword in your paw, but with a fire in its heart now. Mind how you swing it." }, play.GiveBlade);
+            });
+            return true;
+        }
+        if (!s.Has("q:blade:start"))
+        {
+            s.Set("q:blade:start");
+            play.Say("Dagny", new[]
+            {
+                "That sword of yours... let me see. Good steel, but it's been chipping at stone guardians, hasn't it? It's gone soft.",
+                "My old shaft south of camp runs into a seam of EMBER ORE. Best metal there is. The entrance caved in years back, mind.",
+                "Blast it open, bring me a lump of ore and some gems for coal, and I'll forge you a proper blade.",
+            });
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>The quest log shown in the pack.</summary>
     public static List<Entry> Log(SaveData s)
     {
@@ -177,6 +241,10 @@ public static class Quests
             "Dagny's pickaxe is on an island in Cinder Peak's lava pool.", "Bring the pickaxe back to Dagny.", s.Has("got:pickaxe"));
         Add("Mira's Fire Opal", s.Has("q:opal:start") || s.Has("got:fireopal"), s.Has("q:opal:done"),
             "Find a fire opal on Cinder Peak. Something sealed with rock?", "Bring the fire opal to Mira's shop.", s.Has("got:fireopal"));
+        Add("Dagny's Ember Blade", s.Has("q:blade:start") || s.Has("got:emberore"), s.HasBlade,
+            "Dagny's old shaft south of her camp is caved in. Blast it open and find the ember ore.", $"Take the ore and {SaveData.BladeCost} gems to Dagny.", s.Has("got:emberore"));
+        Add("Hazel's Moonpetal", s.Has("q:petal:start") || s.Has("got:moonpetal"), s.Has("q:petal:done"),
+            "A moonpetal grows on the islet in Mossbrook's marsh. The stones are far apart.", "Take the moonpetal to Hazel in Reedholm.", s.Has("got:moonpetal"));
         Add("Bryn's Runaway Kite", s.Has("q:kite:start") || s.Has("got:kite"), s.Has("q:kite:done"),
             "Bryn's kite fell into the ruin hollow, under the leaves. Blow them clear with the Gale Fan.", "Take the Comet back to Bryn on the Gale Isles.", s.Has("got:kite"));
         return l;

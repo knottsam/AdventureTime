@@ -21,6 +21,8 @@ public static class Maps
         "emberkeep" => Cinder.Keep(),
         "galeisles" => Gale.Build(),
         "windspire" => Gale.Spire(),
+        "mossbrook" => Mossbrook.Build(),
+        "burrow" => Mossbrook.Burrow(),
         _ => Overworld(),
     };
 
@@ -33,6 +35,8 @@ public static class Maps
         "emberkeep" => Cinder.KeepEntryPos,
         "galeisles" => Gale.EntryPos,
         "windspire" => Gale.SpireEntryPos,
+        "mossbrook" => Mossbrook.EntryPos,
+        "burrow" => Mossbrook.BurrowEntryPos,
         _ => NewGameStart,
     };
 
@@ -40,10 +44,14 @@ public static class Maps
     {
         "frostpeak" => MathHelper.PiOver2,
         "cinder" => -MathHelper.PiOver2,
+        "mossbrook" => 0,
         _ => MathHelper.Pi,
     };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire";
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow";
+
+    /// <summary>Every map in the game, for the tests that visit them all.</summary>
+    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -73,6 +81,10 @@ public static class Maps
     }
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
+    /// <summary>Arriving back from Mossbrook Vale, at the south edge of the village.</summary>
+    public static readonly Vector2 SouthTrailPos = new(27.0f, 42.2f);
+    /// <summary>The ford on the south road, flooded until chapter one is over.</summary>
+    public static readonly Rectangle SouthFord = new(26, 40, 2, 2);
 
     private static float Hash(int x, int y, int salt = 0)
     {
@@ -256,6 +268,14 @@ public static class Maps
         foreach (var (px, py) in new[] { (35, 36), (36, 36) })
             E.Add(new Breakable(C(px, py), true));
 
+        // the south road to Mossbrook Vale (its ford floods until chapter one is over)
+        m.Fill(26, 36, 27, 43, Tile.Path);
+        m.Warps.Add(new Warp { Area = new Rectangle(26, 43, 2, 1), TargetMap = "mossbrook", TargetPos = Mossbrook.EntryPos, TargetFacing = 0 });
+        E.Add(new SignPost(C(25, 39), "SOUTH: Mossbrook Vale\nThe ford floods every spring. Wait for it to go down."));
+        // a rock in the middle of the village pond, a jump from the bank (heart piece)
+        m[33, 39] = Tile.Grass;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(33, 39), "hp_vpond"));
+
         E.Add(new SignPost(C(26, 30) + new Vector2(0.2f, 0.3f), "Path north blocked by brambles.\nSomeone with a blade could cut through..."));
         E.Add(new SignPost(C(25, 36), "BRAMBLEWICK VILLAGE\nPop. 5 (and one fox)"));
 
@@ -318,6 +338,14 @@ public static class Maps
                 int i = 0;
                 foreach (var p in w.Map.Props)
                     if (p.Mesh == Models.Tree) p.Mesh = i++ % 3 == 0 ? Models.AutumnTreeRed : Models.AutumnTree;
+                w.RebuildStatic();
+            }
+            // the spring flood fills the ford on the south road until chapter one is over
+            if (!w.Save.Has("chapter1_done"))
+            {
+                for (int y = SouthFord.Top; y < SouthFord.Bottom; y++)
+                    for (int x = SouthFord.Left; x < SouthFord.Right; x++)
+                        w.Map[x, y] = Tile.Water;
                 w.RebuildStatic();
             }
             // brambles stay cut once Pip has the sword and has cleared them before

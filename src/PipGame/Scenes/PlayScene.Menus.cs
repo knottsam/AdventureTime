@@ -287,18 +287,26 @@ public sealed partial class PlayScene
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
         bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire");
-        Row(ui.SwordIcon, "Rowan's Sword", "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
+        Row(S.HasBlade ? ui.BladeIcon : ui.SwordIcon, S.HasBlade ? "Ember Blade" : "Rowan's Sword", (S.HasBlade ? "Hits harder. " : "") + "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
         Row(ui.ShieldIcon, "Wooden Shield", "Hold " + In.AllKeyLabels(Btn.Shield) + " (" + In.AllPadLabels(Btn.Shield) + ")", S.HasShield);
         Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
         Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
         Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
         Row(ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves" + (S.ActiveItem == "fan" ? "  (equipped)" : ""), S.HasFan);
+        Row(ui.FeatherIcon, "Jump Feather", "Hop over a one-tile gap" + (S.ActiveItem == "feather" ? "  (equipped)" : ""), S.HasFeather);
         Row(ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
         Row(ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
-        Row(ui.SunIcon, "Sunstone", "The meadow's light", S.Has("got:sunstone"));
-        Row(ui.SnowIcon, "Snowheart", "The mountain's frozen heart", S.Has("got:snowheart"));
-        Row(ui.EmberIcon, "Emberstone", "The volcano's fire", S.Has("got:emberstone"));
-        Row(ui.GaleIcon, "Galestone", "The isles' living wind", S.Has("got:galestone"));
+        // the four stones share a row: an icon for each, dim until it's safe
+        var stones = new[] { (ui.SunIcon, "got:sunstone"), (ui.SnowIcon, "got:snowheart"), (ui.EmberIcon, "got:emberstone"), (ui.GaleIcon, "got:galestone") };
+        for (int i = 0; i < stones.Length; i++)
+        {
+            var (icon, flag) = stones[i];
+            sb.Draw(icon, new Rectangle(r.X + 44 + i * 36, y + 4, 32, 32 * icon.Height / icon.Width), S.Has(flag) ? Color.White : Color.Black * 0.25f);
+        }
+        int safe = stones.Count(st => S.Has(st.Item2));
+        ui.Font.Draw(sb, safe > 0 ? "The Stones" : "???", new Vector2(r.X + 196, y + 2), safe > 0 ? ink : ink * 0.4f, 3, false);
+        if (safe > 0) ui.Font.Draw(sb, $"{safe} of 4 safe", new Vector2(r.X + 196, y + 27), new Color(100, 68, 84), 2, false);
+        y += 42;
         ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
 
         // right column: quest + controls
@@ -331,11 +339,18 @@ public sealed partial class PlayScene
         int y = r.Y + 92;
         if (log.Count == 0)
             ui.Font.Draw(sb, ui.Font.Wrap("No requests yet. Villagers sometimes need a hand: talk to everyone you meet!", 2, 560), new Vector2(r.X + 50, y), ink, 2, false);
-        foreach (var q in log)
+        // finished quests take one line; the gaps shrink so seven or more still fit above the footer
+        var wrapped = log.Select(q => q.Done ? null : ui.Font.Wrap(q.Status, 2, 600)).ToList();
+        var heights = wrapped.Select(w => w == null ? 26 : 32 + w.Split('\n').Length * 20).ToList();
+        int gap = log.Count == 0 ? 0 : Math.Clamp((r.Bottom - 50 - y - heights.Sum()) / log.Count, 4, 30);
+        for (int i = 0; i < log.Count; i++)
         {
-            ui.Font.Draw(sb, (q.Done ? "* " : "- ") + q.Title, new Vector2(r.X + 50, y), q.Done ? new Color(70, 150, 80) : ink, 3, false);
-            ui.Font.Draw(sb, ui.Font.Wrap(q.Status, 2, 600), new Vector2(r.X + 80, y + 30), new Color(100, 68, 84), 2, false);
-            y += 84;
+            var q = log[i];
+            var title = (q.Done ? "* " : "- ") + q.Title;
+            ui.Font.Draw(sb, title, new Vector2(r.X + 50, y), q.Done ? new Color(70, 150, 80) : ink, 3, false);
+            if (q.Done) ui.Font.Draw(sb, "Done!", new Vector2(r.X + 50 + ui.Font.Measure(title, 3).X + 18, y + 6), new Color(100, 68, 84), 2, false);
+            else ui.Font.Draw(sb, wrapped[i], new Vector2(r.X + 80, y + 30), new Color(100, 68, 84), 2, false);
+            y += heights[i] + gap;
         }
 
         int rx = r.X + 720;

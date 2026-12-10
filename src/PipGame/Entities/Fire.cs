@@ -149,10 +149,17 @@ public sealed class CrackedWall : Entity, IBlastable
     {
         if (_boulder)
         {
-            r.Draw(Models.CrackedBoulder, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+            DrawCracked(r, W.Map.Volcanic ? Models.CrackedBoulderObsidian : Models.CrackedBoulder, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
             return;
         }
-        r.Draw(Models.CrackedWall, Matrix.CreateRotationY(_vertical ? MathHelper.PiOver2 : 0) * Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+        var wall = W.Map.FireTheme ? Models.CrackedWallFire : W.Map.IceTheme ? Models.CrackedWallIce : W.Map.WindTheme ? Models.CrackedWallWind : Models.CrackedWall;
+        DrawCracked(r, wall, Matrix.CreateRotationY(_vertical ? MathHelper.PiOver2 : 0) * Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+    }
+
+    private static void DrawCracked(Renderer3D r, Models.Cracked m, Matrix world)
+    {
+        r.Draw(m.Body, world);
+        r.Draw(m.Cracks, world, outline: false);
     }
 }
 

@@ -171,7 +171,7 @@ public sealed class PipApp : Game
     {
         Save = save;
         if (Save.Hp <= 0) Save.Hp = Math.Min(Save.MaxHp, 6);
-        var map = Save.Map is "dungeon" or "frostpeak" or "icetemple" or "cinder" or "emberkeep" or "galeisles" or "windspire" ? Save.Map : "overworld";
+        var map = Array.IndexOf(Maps.All, Save.Map) >= 0 ? Save.Map : "overworld";
         var pos = Save.X >= 0 ? new Vector2(Save.X, Save.Z) : Maps.DefaultSpawn(map);
         Scene = Play;
         Play.Begin(map, pos, Maps.DefaultFacing(map), false);

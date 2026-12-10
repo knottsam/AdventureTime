@@ -22,6 +22,17 @@ public sealed partial class PlayScene
         });
     }
 
+    /// <summary>Dagny hands back Rowan's sword, reforged with ember ore.</summary>
+    public void GiveBlade()
+    {
+        S.Set("q:blade:done");
+        ItemSequence(Models.EmberBlade, new[]
+        {
+            "You got the EMBER BLADE!",
+            "Grandpa Rowan's sword, reforged with ember ore. It strikes harder than before: most foes fall in fewer blows.",
+        });
+    }
+
     public void GiveItem(ItemKind kind, bool hold)
     {
         string[] text;
@@ -114,6 +125,19 @@ public sealed partial class PlayScene
             case ItemKind.FireOpal:
                 S.Set("got:fireopal");
                 text = new[] { "You found a FIRE OPAL!", "It glows with a warm, swirling light. Mira at the village shop would adore this." };
+                break;
+            case ItemKind.JumpFeather:
+                S.HasFeather = true;
+                S.Equipped = "feather";
+                text = new[] { "You got the JUMP FEATHER!", "Press {Item} to leap. Run and jump to clear a one-tile gap: a pit, a ditch or a stretch of water.\nJump in place to hop over things that sweep along the ground.\nPress {Swap} to switch items." };
+                break;
+            case ItemKind.Moonpetal:
+                S.Set("got:moonpetal");
+                text = new[] { "You picked a MOONPETAL!", "It glows a soft blue, even in daylight. Hazel the herbalist will be thrilled." };
+                break;
+            case ItemKind.EmberOre:
+                S.Set("got:emberore");
+                text = new[] { "You found EMBER ORE!", "It's warm to the touch, and something glows deep inside it. Dagny would know what to do with this." };
                 break;
             case ItemKind.Emberstone:
                 S.Set("got:emberstone");

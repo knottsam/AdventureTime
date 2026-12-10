@@ -21,6 +21,37 @@ public static partial class TestScripts
         AdvanceUntil(a => !a.Play.HasDialogue && got(a), 600, what),
     });
 
+    private static int _bossHpAfterBlade;
+    private static HashSet<string> _flagsBefore;
+
+    /// <summary>Talks to Dagny with the ember ore and waits for her forging offer to finish typing.</summary>
+    private static Step DagnyOffer(string what) => new Lambda2(new Step[]
+    {
+        Do(a => { foreach (var e in W(a).All<Enemy>().Where(e => Vector2.Distance(e.Pos, new Vector2(36.5f, 28.7f)) < 12).ToList()) e.Dead = true; }), // a fire bat would interrupt
+        Teleport(35.3f, 28.7f, East), Wait(30),
+        Press(Btn.Interact),
+        Until(a => a.Play.HasDialogue, 60, what + " opened"),
+        Until(a => !a.Play.DialogueTyping, 300, what + " typed out"),
+    });
+
+    /// <summary>Swings once at a held-still fire slime in Dagny's mine shaft and checks how much the sword took off.</summary>
+    private static Step SwordHit(int damage, string what)
+    {
+        Slime target = null;
+        int before = 0;
+        return new Lambda2(new Step[]
+        {
+            Teleport(37.5f, 35.4f, North),
+            Do(a => { target = new Slime(new Vector2(37.5f, 34.5f)) { Fire = true }; W(a).Add(target); }),
+            Wait(2),
+            Do(a => { target.Stun = 10; before = target.Hp; }),
+            Press(Btn.Sword), Wait(8),
+            Check(a => before - target.Hp == damage, what),
+            Wait(20),
+            Do(a => target.Dead = true),
+        });
+    }
+
     private static List<Step> Quests4()
     {
         int maxHp = 0;
@@ -41,6 +72,13 @@ public static partial class TestScripts
             Check(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.Kite), "the Comet under the leaves"),
             Shot("q4_kite_found"),
             Collect(ItemKind.Kite, a => a.Save.Has("got:kite"), "picked up the Comet"),
+            // a full quest log: every quest started, most unfinished, must still fit the page
+            Do(a => { _flagsBefore = a.Save.Flags.ToHashSet(); foreach (var f in new[] { "q:lure:start", "q:lily:start", "q:lily:done", "q:purse:start", "q:pick:start", "got:pickaxe", "q:opal:start", "q:blade:start" }) a.Save.Set(f); }),
+            Check(a => Quests.Log(a.Save).Count == 7, "seven quests in the log"),
+            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10),
+            Shot("q4_full_quest_log"),
+            Press(Btn.Inventory), Wait(10),
+            Do(a => a.Save.Flags = _flagsBefore),
             Do(a => a.Play.WarpTo("galeisles", new Vector2(20.5f, 36.6f), North)), Wait(80),
             Do(a => maxHp = a.Save.MaxHp),
             Talk(new Vector2(20.5f, 36.6f), North),
@@ -104,6 +142,7 @@ public static partial class TestScripts
             PathTo(new Vector2(8.5f, 19.5f), 200, 0.1f),
             HookTo(South, a => P(a).Pos.Y > 21.5f, "hooked back to shore"),
             Note("== East woods nook"),
+            Teleport(40.5f, 18.4f, North), Wait(90), Shot("s_nook_boulder"),
             Teleport(42.5f, 18.4f, North), Wait(5),
             BombAt(North, new Vector2(0, 1)),
             Check(a => a.Save.Has("crack:ow_nook"), "nook boulder blown up"),
@@ -146,6 +185,41 @@ public static partial class TestScripts
             Check(a => a.Save.Has("crack:cp_cave"), "cave boulder blown up"),
             OpenChest(new Vector2(6.5f, 32.4f), South),
             Check(a => a.Save.Has("got:fireopal"), "found the fire opal"),
+
+            Note("== Dagny's Ember Blade"),
+            Talk(new Vector2(35.3f, 28.7f), East), AdvanceUntil(a => a.Save.Has("q:blade:start") && !a.Play.HasDialogue, 900, "Dagny asked for ember ore"),
+            Teleport(35.5f, 30.4f, South), Wait(90), Shot("s_shaft_boulder"),
+            Teleport(37.5f, 31.2f, South), Wait(5),
+            BombAt(South, new Vector2(0, -1)),
+            Check(a => a.Save.Has("crack:cp_shaft"), "mine shaft blown open"),
+            Collect(ItemKind.EmberOre, a => a.Save.Has("got:emberore"), "ember ore"),
+            SwordHit(1, "the old sword takes one off a fire slime"),
+            // too few gems: she keeps the ore and Pip keeps the old sword
+            Do(a => a.Save.Gems = 40),
+            DagnyOffer("Dagny's offer"),
+            Press(Btn.Confirm), Wait(20), SkipDialogue(),
+            Check(a => !a.Save.HasBlade && a.Save.Gems == 40, "no blade without the gems"),
+            Do(a => a.Save.Gems = 130),
+            DagnyOffer("Dagny's offer again"),
+            Shot("s_blade_offer"),
+            Press(Btn.Confirm), Wait(20),
+            AdvanceUntil(a => a.Save.HasBlade && a.Play.HasDialogue && !a.Play.DialogueTyping, 900, "the blade forged"),
+            Shot("s_ember_blade"),
+            AdvanceUntil(a => !a.Play.HasDialogue, 300, "blade text closed"),
+            Check(a => a.Save.Gems == 130 - SaveData.BladeCost, "the forging cost its gems"),
+            SwordHit(2, "the Ember Blade takes two off a fire slime"),
+            Do(a =>
+            {
+                // a guardian, stunned and open to the sword, loses only one from a blade hit
+                var g = new Golem(new Vector2(20.5f, 36.5f));
+                W(a).Add(g);
+                g.State = Golem.S.Stunned;
+                g.TakeHit(new Hit { Damage = 1, Kind = HitKind.Sword, Blade = true, From = g.Pos + Vector2.UnitY, Source = P(a) });
+                _bossHpAfterBlade = g.Hp;
+                g.Dead = true;
+            }),
+            Check(a => _bossHpAfterBlade == 7, "bosses take no extra damage from the blade"),
+            Shot("s_blade_swing"),
 
             Note("== Back to the village"),
             Do(a => a.Play.WarpTo("overworld", Maps.NewGameStart, North)), Wait(80),
