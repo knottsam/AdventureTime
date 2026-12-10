@@ -69,7 +69,7 @@ These are the defaults. **Pause > Controls** changes any of them: pick an action
 
 Facing an NPC, sign, chest or door and pressing the sword button also talks to it or opens it.
 
-The HUD keeps to the corners: hearts in one row at the top left, the sword and item slots at the top right, gems, arrows, bombs, the tonic and dungeon keys at the bottom left, and the dungeon map at the bottom right. Any of them fades when Pip or an enemy is underneath it.
+The HUD keeps to the corners: hearts in one row at the top left, the sword and item slots at the top right, gems, arrows, bombs, the tonic and dungeon keys at the bottom left, and the dungeon map at the bottom right. Any of them fades when Pip, an enemy or a pickup is underneath it. Area and boss name banners place themselves where they don't cover Pip.
 
 ## What's in the game
 

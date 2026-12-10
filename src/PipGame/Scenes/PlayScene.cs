@@ -175,12 +175,14 @@ public sealed class PlayScene : IScene
         _dlg.Shown = 0;
     }
 
-    private int _bannerY = 120;
+    private int _bannerY = -1; // chosen when the banner is first drawn
+    private bool _bannerLow;
 
     public void Banner(string title, string sub, bool low = false)
     {
         if (string.IsNullOrEmpty(title)) return;
-        _bannerY = low ? 440 : 120;
+        _bannerY = -1;
+        _bannerLow = low;
         _bannerTitle = title;
         _bannerSub = sub;
         _bannerTime = 3.2f;
@@ -770,6 +772,7 @@ public sealed class PlayScene : IScene
 
         sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
         DrawHud(sb, size);
+        BannerArea = null;
         if (_bannerTime > 0) DrawBanner(sb, size);
         if (_toastTime > 0) DrawToast(sb, size);
         if (_dlg != null) DrawDialogue(sb, size);
@@ -784,11 +787,18 @@ public sealed class PlayScene : IScene
         sb.End();
     }
 
-    // HUD blocks fade out while Pip or an enemy is underneath, so they never hide the action
+    // HUD blocks fade out while Pip, an enemy or a pickup is underneath, so they never hide the action
     private readonly float[] _hudAlpha = { 1, 1, 1, 1 }; // hearts, counters, item slots, minimap
     private readonly List<Rectangle> _hudCovers = new();
 
-    /// <summary>Screen boxes around Pip and the enemies in view, for fading the HUD.</summary>
+    // for the tests: what was last drawn where
+    public float HudAlpha(int block) => _hudAlpha[block];
+    public Rectangle PlayerOnScreen => _hudCovers.Count > 0 ? _hudCovers[0] : Rectangle.Empty;
+    public Rectangle? BannerArea { get; private set; }
+    public bool BannerShowing => _bannerTime > 0;
+    public bool BossNameShown { get; private set; }
+
+    /// <summary>Screen boxes around Pip, the enemies and the pickups in view (Pip first), for fading the HUD and placing banners.</summary>
     private void FindHudCovers(Point size)
     {
         _hudCovers.Clear();
@@ -812,6 +822,8 @@ public sealed class PlayScene : IScene
         Add(World.Player, 1.5f);
         foreach (var e in World.All<Enemy>())
             if (!World.Map.IsDungeon || World.InCurrentRoom(e.Pos)) Add(e, 1.5f);
+        foreach (var p in World.All<Pickup>())
+            if (!World.Map.IsDungeon || World.InCurrentRoom(p.Pos)) Add(p, 0.8f);
     }
 
     /// <summary>Eases a HUD block's alpha towards faint when something is under <paramref name="r"/>.</summary>
@@ -910,12 +922,17 @@ public sealed class PlayScene : IScene
 
         // boss health
         var boss = World.All<Enemy>().FirstOrDefault(e => e is IBoss b && b.Awake && !b.Dying && World.InCurrentRoom(e.Pos)) as IBoss;
+        BossNameShown = false;
         if (boss != null)
         {
             float frac = boss.HpFraction;
             int w = 520, h = 22;
             var r = new Rectangle(size.X / 2 - w / 2, size.Y - 54, w, h);
-            ui.TextCentered(sb, boss.BossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
+            if (_bannerTime <= 0) // the banner already names it
+            {
+                ui.TextCentered(sb, boss.BossName, new Vector2(size.X / 2f, r.Y - 20), new Color(255, 220, 200), 3);
+                BossNameShown = true;
+            }
             ui.Rect(sb, new Rectangle(r.X - 4, r.Y - 4, r.Width + 8, r.Height + 8), new Color(30, 20, 30));
             ui.Rect(sb, r, new Color(80, 40, 50));
             ui.Rect(sb, new Rectangle(r.X, r.Y, (int)(r.Width * frac), r.Height), boss.BarColour);
@@ -986,13 +1003,31 @@ public sealed class PlayScene : IScene
         ui.Text(sb, key, new Vector2(kr.X + (bw - tw) / 2, kr.Y + 9), Color.White * a, 2);
     }
 
+    /// <summary>
+    /// Where a banner goes: the first of a few heights (a boss's name prefers low, an area's high) that
+    /// covers nothing in view; failing that, the first that at least leaves Pip clear. It stays there.
+    /// </summary>
+    private int BannerHeight(Point size, int w, int h)
+    {
+        var heights = _bannerLow ? new[] { 440, 300, 120 } : new[] { 120, 440, 300 };
+        Rectangle At(int y) => new(size.X / 2 - w / 2, y, w, h);
+        foreach (var y in heights)
+            if (!_hudCovers.Any(c => c.Intersects(At(y)))) return y;
+        foreach (var y in heights)
+            if (_hudCovers.Count == 0 || !_hudCovers[0].Intersects(At(y))) return y;
+        return heights[0];
+    }
+
     private void DrawBanner(SpriteBatch sb, Point size)
     {
         float a = MathHelper.Clamp(MathF.Min(_bannerTime, 3.2f - _bannerTime) * 2.5f, 0, 1);
         var ui = _app.Ui;
         var m = ui.Font.Measure(_bannerTitle, 5);
         int w = (int)m.X + 80;
-        var r = new Rectangle(size.X / 2 - w / 2, _bannerY, w, string.IsNullOrEmpty(_bannerSub) ? 70 : 104);
+        int h = string.IsNullOrEmpty(_bannerSub) ? 70 : 104;
+        if (_bannerY < 0) _bannerY = BannerHeight(size, w, h);
+        var r = new Rectangle(size.X / 2 - w / 2, _bannerY, w, h);
+        BannerArea = r;
         ui.DrawPanel(sb, r, new Color(40, 30, 50) * (0.85f * a), new Color(255, 230, 170) * a);
         ui.Font.DrawCentered(sb, _bannerTitle, new Vector2(size.X / 2f, r.Y + 38), new Color(255, 236, 190) * a, 5);
         if (!string.IsNullOrEmpty(_bannerSub))

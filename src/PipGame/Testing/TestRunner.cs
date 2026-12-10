@@ -36,7 +36,9 @@ public sealed class TestRunner
     }
 
     public PipApp App => _app;
-    public bool WantsFrame => _shot != null;
+    /// <summary>Frames still to draw for a <see cref="Drawn"/> step (test mode otherwise draws only for screenshots).</summary>
+    public int DrawFrames;
+    public bool WantsFrame => _shot != null || DrawFrames > 0;
 
     public void Log(string s) => Console.WriteLine($"[test {_app.Frame,6}] {s}");
 
@@ -109,6 +111,16 @@ public sealed class TestRunner
     public static Step Do(Action<PipApp> a) => new Lambda { F = (t, f) => { a(t._app); return true; } };
 
     public static Step Wait(int frames) => new Lambda { F = (t, f) => f >= frames };
+
+    /// <summary>Waits, drawing every frame: for checks on what's drawn (HUD fades, banners), since test mode normally draws only for screenshots.</summary>
+    public static Step Drawn(int frames) => new Lambda
+    {
+        F = (t, f) =>
+        {
+            t.DrawFrames = f < frames ? 2 : 0;
+            return f >= frames;
+        },
+    };
 
     public static Step Shot(string name) => new Lambda
     {
