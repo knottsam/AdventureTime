@@ -111,27 +111,27 @@ public sealed class Pickup : Entity
         {
             case ItemKind.Heart:
                 s.Hp = Math.Min(s.MaxHp, s.Hp + 2);
-                W.App.Audio.Play("heart");
+                PlaySound("heart");
                 break;
             case ItemKind.GemGreen:
                 s.Gems = Math.Min(999, s.Gems + 1);
-                W.App.Audio.Play("gem");
+                PlaySound("gem");
                 break;
             case ItemKind.GemBlue:
                 s.Gems = Math.Min(999, s.Gems + 5);
-                W.App.Audio.Play("gem");
+                PlaySound("gem");
                 break;
             case ItemKind.GemRed:
                 s.Gems = Math.Min(999, s.Gems + 20);
-                W.App.Audio.Play("gem");
+                PlaySound("gem");
                 break;
             case ItemKind.Arrows:
                 s.Arrows = Math.Min(s.MaxArrows, s.Arrows + 5);
-                W.App.Audio.Play("gem");
+                PlaySound("gem");
                 break;
             case ItemKind.Bombs:
                 s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 4);
-                W.App.Audio.Play("gem");
+                PlaySound("gem");
                 break;
             default:
                 // big items go through the item-get sequence
@@ -189,7 +189,7 @@ public abstract class Projectile : Entity
     {
         Dead = true;
         W.Burst(new Vector3(Pos.X, Height, Pos.Y), new Color(200, 190, 170), 4, 1.5f, 0.07f);
-        W.App.Audio.Play("thunk");
+        PlaySound("thunk");
     }
 }
 
@@ -256,7 +256,7 @@ public sealed class EnemyShot : Projectile
         if (dir.LengthSquared() < 0.001f) dir = -Vel;
         Vel = Vector2.Normalize(dir) * Vel.Length() * 1.35f;
         Life = 3f;
-        W.App.Audio.Play("reflect");
+        PlaySound("reflect");
         W.Burst(new Vector3(Pos.X, Height, Pos.Y), Color.White, 8, 3, 0.08f, true);
         return true;
     }
@@ -269,7 +269,7 @@ public sealed class EnemyShot : Projectile
         if (dir.LengthSquared() < 0.001f) dir = -Vel;
         Vel = Vector2.Normalize(dir) * MathF.Min(13f, Vel.Length() * 1.1f);
         Life = 3f;
-        W.App.Audio.Play("reflect");
+        PlaySound("reflect");
     }
 
     public EnemyShot(Entity owner, Vector2 dir, float speed, Kind kind, int damage)
@@ -312,7 +312,7 @@ public sealed class EnemyShot : Projectile
         if (K == Kind.Rock)
         {
             W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
-            W.App.Audio.Play("smash");
+            PlaySound("smash");
         }
     }
 

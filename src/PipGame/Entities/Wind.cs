@@ -153,7 +153,7 @@ public sealed class Pinwheel : Entity
         _timer = RunFor;
         if (Spinning) return;
         Spinning = true;
-        W.App.Audio.Play("switch");
+        PlaySound("switch");
         W.Burst(new Vector3(Pos.X, 1.1f, Pos.Y), new Color(255, 240, 160), 8, 2f, 0.08f, true);
         if (Sticky) W.Save.Set("pinwheel:" + Id);
         OnSpin?.Invoke(W);
@@ -167,7 +167,7 @@ public sealed class Pinwheel : Entity
             if (_timer <= 0)
             {
                 Spinning = false;
-                W.App.Audio.Play("tick");
+                PlaySound("tick");
                 OnStop?.Invoke(W);
             }
         }
@@ -221,7 +221,7 @@ public sealed class LeafPile : Entity
         {
             // the blade just stirs them about
             W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), Snow ? Color.White : new Color(220, 130, 50), 4, 1.5f, 0.08f);
-            W.App.Audio.Play("cut");
+            PlaySound("cut");
         }
         return false;
     }
@@ -230,7 +230,7 @@ public sealed class LeafPile : Entity
     {
         if (Dead) return;
         Dead = true;
-        W.App.Audio.Play(Snow ? "roll" : "cut");
+        PlaySound(Snow ? "roll" : "cut");
         var colours = Snow ? new[] { Color.White, new Color(230, 240, 252), new Color(210, 226, 246), Color.White } : new[] { new Color(230, 120, 40), new Color(210, 70, 40), new Color(240, 190, 70), new Color(170, 110, 50) };
         foreach (var c in colours)
             for (int i = 0; i < 5; i++)

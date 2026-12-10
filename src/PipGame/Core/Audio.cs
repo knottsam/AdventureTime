@@ -178,15 +178,52 @@ public sealed class Audio
 
     public void Tick(double dt) => _clock += dt;
 
-    public void Play(string name, float vol = 1f, float pitch = 0f)
+    // ------------------------------------------------------------ where sounds are
+    private Microsoft.Xna.Framework.Vector2 _view;
+    private Microsoft.Xna.Framework.Vector2 _viewHalf = new(9, 6);
+
+    /// <summary>
+    /// Where the camera is looking on the ground (world X, Z) and half the width and height of what's
+    /// on screen there, in world units. The world sets this every frame; placed sounds pan and fade by it.
+    /// </summary>
+    public void SetView(Microsoft.Xna.Framework.Vector2 centre, Microsoft.Xna.Framework.Vector2 halfSize)
+    {
+        _view = centre;
+        _viewHalf = halfSize;
+    }
+
+    /// <summary>Tunes and interface sounds: about the game rather than a place, so they always play in the middle.</summary>
+    private static readonly HashSet<string> Unplaced = new()
+    {
+        "secret", "clear", "itemget", "save", "talk", "text", "menu", "select", "pause", "error", "lowhp",
+    };
+
+    /// <summary>
+    /// How loud (0 to 1) and where (-1 left to 1 right) a sound at a world point plays. Pan follows its
+    /// place across the screen, never quite to one side; it fades a little towards the edge of the
+    /// screen and more beyond it, to no less than a third. Tunes and interface sounds stay put.
+    /// </summary>
+    public (float vol, float pan) Placement(string name, Microsoft.Xna.Framework.Vector2? at)
+    {
+        if (at == null || Unplaced.Contains(name)) return (1, 0);
+        float x = (at.Value.X - _view.X) / _viewHalf.X, y = (at.Value.Y - _view.Y) / _viewHalf.Y;
+        float pan = Math.Clamp(x, -1, 1) * 0.75f;
+        float off = MathF.Sqrt(x * x + y * y); // 1 at the edge of the screen
+        float vol = off <= 1 ? 1 - 0.2f * off : MathF.Max(0.35f, 0.8f - 0.45f * (off - 1));
+        return (vol, pan);
+    }
+
+    /// <summary>Plays a sound effect; given a world point, it pans and fades by where that is on screen (see <see cref="Placement"/>).</summary>
+    public void Play(string name, float vol = 1f, float pitch = 0f, Microsoft.Xna.Framework.Vector2? at = null)
     {
         if (!Enabled || !_sfx.TryGetValue(name, out var s)) return;
         // avoid machine-gunning the same sound in one frame
         if (_lastPlayed.TryGetValue(name, out var last) && _clock - last < 0.04) return;
         _lastPlayed[name] = _clock;
+        var (placeVol, pan) = Placement(name, at);
         try
         {
-            s.Play(Silent ? 0 : MathF.Min(1, vol * SfxVolume), pitch, 0);
+            s.Play(Silent ? 0 : MathF.Min(1, vol * placeVol * SfxVolume), pitch, pan);
         }
         catch
         {

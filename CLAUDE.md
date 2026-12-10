@@ -63,6 +63,7 @@ Conventions worth knowing:
 - Dungeons are grids of rooms 16 by 12 tiles (`Map.RoomW`, `Map.RoomH`). Enemies can't leave their room.
 - Collision is `GameWorld.BoxBlocked` / `GameWorld.Move` (axis-separated, sub-stepped). Bats fly over holes; ground enemies use `SteerMove` to get round things.
 - Overworld trees and boulders are scattered with `Hash(x, y, seed)`, not the shared random sequence. The scatter skips paths, special areas and enemy spawn tiles.
+- Entities play sounds with `PlaySound(name)`, which pans and fades them by their place on screen; `Audio.Play(name)` without a position plays in the middle (Pip, tunes, menus).
 - Player-facing text uses action tokens such as `{Sword}`, `{Item}` and `{Swap}`; `Input.Expand` swaps in the key or button bound to that action on the device last used. Never hard-code a key name in game text.
 - Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`.
 - The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it.

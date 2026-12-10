@@ -43,7 +43,7 @@ public abstract class Enemy : Entity
         Flash = 0.6f;
         var toward = hit.From - Pos;
         if (toward.LengthSquared() > 0.001f) Knock = Vector2.Normalize(toward) * 7f;
-        W.App.Audio.Play("bonk");
+        PlaySound("bonk");
         return true;
     }
 
@@ -80,12 +80,12 @@ public abstract class Enemy : Entity
         if (W.TileAt(Pos) == Tile.Lava)
         {
             W.Burst(at, Pal.Flame, 14, 3f, 0.12f, true);
-            W.App.Audio.Play("burn");
+            PlaySound("burn");
         }
         else
         {
             W.Burst(at, new Color(240, 246, 255), 12, 2.5f, 0.16f);
-            W.App.Audio.Play("fall");
+            PlaySound("fall");
         }
     }
 
@@ -97,7 +97,7 @@ public abstract class Enemy : Entity
         if (hit.Kind == HitKind.Hook && OnHooked(hit)) return true;
         if (!Vulnerable(hit))
         {
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
             W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Color.White, 4, 2, 0.06f, true);
             OnDeflect(hit);
             return false;
@@ -108,7 +108,7 @@ public abstract class Enemy : Entity
         HurtTime = 0.22f;
         var away = Pos - hit.From;
         if (away.LengthSquared() > 0.0001f) Knock = Vector2.Normalize(away) * 8f;
-        W.App.Audio.Play("hit");
+        PlaySound("hit");
         OnHurt(hit);
         if (Hp <= 0) Die();
         return true;
@@ -121,7 +121,7 @@ public abstract class Enemy : Entity
     {
         Dead = true;
         W.Poof(new Vector3(Pos.X, 0.4f, Pos.Y));
-        W.App.Audio.Play("enemydie");
+        PlaySound("enemydie");
         Pickup.DropRandom(W, Pos, null, DropChance);
     }
 
@@ -337,7 +337,7 @@ public sealed class Goblin : Enemy
             var away = Pos - hit.From;
             if (away.LengthSquared() < 0.0001f) away = Vector2.UnitY;
             W.Add(new LostShield(Pos, Vector2.Normalize(away)));
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
         }
         return base.OnGust(hit);
     }
@@ -376,7 +376,7 @@ public sealed class Goblin : Enemy
                 {
                     _s = S.Windup;
                     T = WindupTime;
-                    W.App.Audio.Play("growl");
+                    PlaySound("growl");
                 }
                 if (d > 9f) _s = S.Wander;
                 break;
@@ -474,7 +474,7 @@ public sealed class Archer : Enemy
                 var dir = Vector2.Normalize(ToPlayer);
                 var shot = new EnemyShot(this, dir, 8f, Fire ? EnemyShot.Kind.Fireball : Frost ? EnemyShot.Kind.IceShard : EnemyShot.Kind.Arrow, 1) { Pos = Pos + dir * 0.5f };
                 W.Add(shot);
-                W.App.Audio.Play("arrow");
+                PlaySound("arrow");
                 _shootTimer = 2.0f + (float)W.Rng.NextDouble() * 0.8f;
             }
             return;
@@ -493,7 +493,7 @@ public sealed class Archer : Enemy
         if (_shootTimer <= 0)
         {
             _windup = 0.55f;
-            W.App.Audio.Play("draw");
+            PlaySound("draw");
         }
     }
 
@@ -564,7 +564,7 @@ public sealed class Beetle : Enemy
     {
         _s = S.Dizzy;
         T = time;
-        W.App.Audio.Play("bonk");
+        PlaySound("bonk");
         W.Shake(0.15f);
     }
 
@@ -593,7 +593,7 @@ public sealed class Beetle : Enemy
                     _s = S.Aim;
                     T = 0.5f;
                     _chargeDir = MathF.Abs(to.X) < 0.7f ? new Vector2(0, MathF.Sign(to.Y)) : new Vector2(MathF.Sign(to.X), 0);
-                    W.App.Audio.Play("growl");
+                    PlaySound("growl");
                 }
                 break;
             case S.Aim:

@@ -55,10 +55,10 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
         if (!_shield && State is S.Float or S.Cast)
         {
             KnockDown(2.2f);
-            W.App.Audio.Play("latch");
+            PlaySound("latch");
             return true;
         }
-        W.App.Audio.Play("clink");
+        PlaySound("clink");
         return true;
     }
 
@@ -70,7 +70,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
             State = S.Float;
             T = 1.0f;
             Flash = 0.6f;
-            W.App.Audio.Play("bonk");
+            PlaySound("bonk");
             return true;
         }
         return base.TakeHit(hit);
@@ -83,7 +83,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
         if (_shield)
         {
             _shield = false;
-            w.App.Audio.Play("bosshurt");
+            PlaySound("bosshurt");
             w.Burst(new Vector3(Pos.X, _height + 0.6f, Pos.Y), Pal.Flame, 20, 4, 0.12f, true);
             KnockDown(3.2f);
         }
@@ -96,7 +96,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
         if (State is S.Stunned or S.Dying) return true;
         if (_shield)
         {
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
             W.Burst(new Vector3(Pos.X, _height + 0.6f, Pos.Y), Pal.Flame, 8, 3, 0.1f, true);
             return true;
         }
@@ -107,7 +107,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
             return false;
         }
         KnockDown(_phase2 ? 3.0f : 3.6f);
-        W.App.Audio.Play("bosshurt");
+        PlaySound("bosshurt");
         W.Burst(new Vector3(Pos.X, _height + 0.6f, Pos.Y), new Color(200, 230, 255), 16, 4, 0.12f, true);
         return true;
     }
@@ -132,7 +132,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
             _phase2 = true;
             State = S.Recover;
             T = 1.2f;
-            W.App.Audio.Play("roar");
+            PlaySound("roar");
             W.Shake(0.5f);
             var o = RoomOrigin;
             W.Add(new Bat(o + new Vector2(3, 5)) { Fire = true, CountsForClear = false, DropChance = 0.8f });
@@ -152,7 +152,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
         T = 3f;
         Hp = 0;
         _shield = false;
-        W.App.Audio.Play("roar");
+        PlaySound("roar");
         W.App.Audio.StopMusic();
         foreach (var e in W.All<Enemy>()) if (e != this && W.InCurrentRoom(e.Pos)) e.Dead = true;
         foreach (var s in W.All<EnemyShot>()) s.Dead = true;
@@ -163,7 +163,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
         if (State != S.Dormant) return;
         State = S.Descend;
         T = 2.4f;
-        W.App.Audio.Play("rumble");
+        PlaySound("rumble");
         OnAwake?.Invoke(W);
     }
 
@@ -192,7 +192,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
                 Defeated = true;
                 W.Burst(new Vector3(Pos.X, 0.6f, Pos.Y), new Color(40, 30, 50), 40, 4, 0.16f);
                 W.Poof(new Vector3(Pos.X, 0.6f, Pos.Y));
-                W.App.Audio.Play("enemydie");
+                PlaySound("enemydie");
                 OnDefeated?.Invoke(W);
             }
             return;
@@ -221,7 +221,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
                     State = S.Float;
                     T = 1.2f;
                     NextAnchor();
-                    W.App.Audio.Play("roar");
+                    PlaySound("roar");
                     W.App.Audio.PlayMusic("finalboss");
                 }
                 break;
@@ -237,13 +237,13 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
                     {
                         State = S.Chant;
                         T = 3.2f;
-                        W.App.Audio.Play("eyeopen");
+                        PlaySound("eyeopen");
                     }
                     else
                     {
                         State = S.Cast;
                         T = _phase2 ? 0.75f : 0.95f;
-                        W.App.Audio.Play("charge");
+                        PlaySound("charge");
                     }
                 }
                 break;
@@ -258,7 +258,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
                     shot.Radius = 0.35f;
                     shot.Height = 0.9f;
                     W.Add(shot);
-                    W.App.Audio.Play("flame");
+                    PlaySound("flame");
                     _rallied = false;
                     State = S.Float;
                     T = 1.6f + (float)W.Rng.NextDouble();
@@ -274,7 +274,7 @@ public sealed class Corvin : Enemy, IBlastable, IBoss
                 {
                     State = S.Cast;
                     T = 0.6f;
-                    W.App.Audio.Play("charge");
+                    PlaySound("charge");
                 }
                 break;
             case S.Stunned:

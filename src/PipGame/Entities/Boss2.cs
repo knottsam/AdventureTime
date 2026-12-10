@@ -52,14 +52,14 @@ public sealed class Crab : Enemy, IBoss
             T = _phase2 ? 3.2f : 3.8f;
             _hitsThisFlip = 0;
             ContactDamage = 0;
-            W.App.Audio.Play("bosshurt");
+            PlaySound("bosshurt");
             W.Shake(0.45f);
             W.Burst(new Vector3(Pos.X, 1f, Pos.Y), new Color(200, 235, 255), 18, 4, 0.12f, true);
             // the yank drags it a little towards Pip
             Knock = Vector2.Normalize(from) * 4f;
             return true;
         }
-        W.App.Audio.Play("clink");
+        PlaySound("clink");
         W.Burst(new Vector3(Pos.X, 0.7f, Pos.Y), Color.White, 4, 2, 0.06f, true);
         return true;
     }
@@ -86,7 +86,7 @@ public sealed class Crab : Enemy, IBoss
             State = S.Recover;
             T = 1.0f;
             ContactDamage = 2;
-            W.App.Audio.Play("roar");
+            PlaySound("roar");
             W.Shake(0.6f);
         }
         else if (_hitsThisFlip >= 3 && Hp > 0)
@@ -103,7 +103,7 @@ public sealed class Crab : Enemy, IBoss
         T = 2.4f;
         Hp = 0;
         ContactDamage = 0;
-        W.App.Audio.Play("roar");
+        PlaySound("roar");
         W.App.Audio.StopMusic();
         foreach (var e in W.All<Enemy>())
             if (e != this && W.InCurrentRoom(e.Pos)) e.Dead = true;
@@ -114,7 +114,7 @@ public sealed class Crab : Enemy, IBoss
         if (State != S.Dormant) return;
         State = S.Emerge;
         T = 2.2f;
-        W.App.Audio.Play("rumble");
+        PlaySound("rumble");
         OnAwake?.Invoke(W);
     }
 
@@ -129,7 +129,7 @@ public sealed class Crab : Enemy, IBoss
             {
                 var at = new Vector3(Pos.X + (float)W.Rng.NextDouble() * 2.4f - 1.2f, 0.4f + (float)W.Rng.NextDouble(), Pos.Y + (float)W.Rng.NextDouble() * 2.4f - 1.2f);
                 W.Burst(at, W.Rng.NextDouble() < 0.5 ? new Color(160, 220, 255) : Color.White, 6, 3, 0.14f, true);
-                if (W.Rng.NextDouble() < 0.3) W.App.Audio.Play("smash");
+                if (W.Rng.NextDouble() < 0.3) PlaySound("smash");
             }
             if (T <= 0)
             {
@@ -137,7 +137,7 @@ public sealed class Crab : Enemy, IBoss
                 Defeated = true;
                 W.Poof(new Vector3(Pos.X, 0.8f, Pos.Y));
                 W.Burst(new Vector3(Pos.X, 0.8f, Pos.Y), new Color(170, 225, 255), 30, 5, 0.22f, true);
-                W.App.Audio.Play("enemydie");
+                PlaySound("enemydie");
                 OnDefeated?.Invoke(W);
             }
             return;
@@ -177,7 +177,7 @@ public sealed class Crab : Enemy, IBoss
                     _rise = 1;
                     State = S.Scuttle;
                     T = 2.2f;
-                    W.App.Audio.Play("roar");
+                    PlaySound("roar");
                     W.App.Audio.PlayMusic("boss");
                 }
                 break;
@@ -191,12 +191,12 @@ public sealed class Crab : Enemy, IBoss
                 if (DistToPlayer > 3.2f) move += FacingDir * 1.2f * spd;
                 W.Move(this, move * dt);
                 _walk += dt * 10 * spd;
-                if ((int)(_walk / 2.5f) != (int)((_walk - dt * 10 * spd) / 2.5f)) W.App.Audio.Play("tick", 0.6f);
+                if ((int)(_walk / 2.5f) != (int)((_walk - dt * 10 * spd) / 2.5f)) PlaySound("tick", 0.6f);
                 if (T <= 0 || DistToPlayer < 2.6f)
                 {
                     _cycle++;
-                    if (DistToPlayer < 2.8f) { State = S.Snap; T = 0.85f; W.App.Audio.Play("growl"); }
-                    else if (_cycle % 2 == 0) { State = S.Rear; T = _phase2 ? 1.4f : 2.0f; W.App.Audio.Play("eyeopen"); }
+                    if (DistToPlayer < 2.8f) { State = S.Snap; T = 0.85f; PlaySound("growl"); }
+                    else if (_cycle % 2 == 0) { State = S.Rear; T = _phase2 ? 1.4f : 2.0f; PlaySound("eyeopen"); }
                     else { State = S.Spray; T = 0.7f; }
                 }
                 break;
@@ -205,14 +205,14 @@ public sealed class Crab : Enemy, IBoss
                 TurnTowards(ToPlayer, dt, 2);
                 if (T <= 0.35f && T + dt > 0.35f)
                 {
-                    W.App.Audio.Play("slam");
+                    PlaySound("slam");
                     W.Shake(0.25f);
                     var hit = Pos + FacingDir * 1.7f;
                     W.Burst(new Vector3(hit.X, 0.3f, hit.Y), Color.White, 10, 3, 0.1f);
                     if (Vector2.Distance(P.Pos, hit) < 1.5f)
                         P.TakeHit(new Hit { Damage = 2, Kind = HitKind.Contact, From = Pos, Source = this });
                 }
-                if (T <= 0) { State = S.Rear; T = _phase2 ? 1.2f : 1.6f; W.App.Audio.Play("eyeopen"); }
+                if (T <= 0) { State = S.Rear; T = _phase2 ? 1.2f : 1.6f; PlaySound("eyeopen"); }
                 break;
             case S.Spray:
                 TurnTowards(ToPlayer, dt, 4);
@@ -226,7 +226,7 @@ public sealed class Crab : Enemy, IBoss
                         var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));
                         W.Add(new EnemyShot(this, dir, 6.5f, EnemyShot.Kind.IceShard, 1) { Pos = Pos + dir * 1.3f });
                     }
-                    W.App.Audio.Play("shard");
+                    PlaySound("shard");
                     State = S.Scuttle;
                     T = 1.6f;
                 }

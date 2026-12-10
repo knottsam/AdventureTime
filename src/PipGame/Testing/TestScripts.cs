@@ -2241,6 +2241,23 @@ public static class TestScripts
             s.Add(Wait(60));
             s.Add(Check(a => a.Audio.CurrentMusic == W(a).Map.Music && a.Audio.MusicPlaying, $"{map} plays its own music"));
         }
+        s.Add(Check(a =>
+        {
+            var cam = W(a).Camera;
+            var c = new Vector2(cam.Target.X, cam.Target.Z);
+            var h = cam.GroundHalfSize;
+            var (vMid, pMid) = a.Audio.Placement("hit", c);
+            var (vLeft, pLeft) = a.Audio.Placement("hit", c - new Vector2(h.X * 0.8f, 0));
+            var (vRight, pRight) = a.Audio.Placement("hit", c + new Vector2(h.X * 0.8f, 0));
+            var (vFar, pFar) = a.Audio.Placement("hit", c + new Vector2(h.X * 4, 0));
+            var (vTune, pTune) = a.Audio.Placement("secret", c - new Vector2(h.X * 0.8f, 0));
+            var (vPip, pPip) = a.Audio.Placement("hit", null);
+            Console.WriteLine($"[audio] middle {vMid:0.00}/{pMid:0.00}, left {vLeft:0.00}/{pLeft:0.00}, right {vRight:0.00}/{pRight:0.00}, far {vFar:0.00}/{pFar:0.00}");
+            return MathF.Abs(pMid) < 0.05f && vMid > 0.95f
+                && pLeft < -0.4f && pRight > 0.4f && MathF.Abs(pLeft + pRight) < 0.05f && pFar <= 0.75f
+                && vLeft < vMid && vFar < vLeft && vFar >= 0.35f
+                && pTune == 0 && vTune == 1 && pPip == 0 && vPip == 1;
+        }, "sounds pan by where they are on screen and fade off it; tunes and Pip's own stay in the middle"));
         s.AddRange(new[]
         {
             Do(a => a.Audio.PlayMusic("boss")),

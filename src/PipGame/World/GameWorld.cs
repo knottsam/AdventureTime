@@ -27,6 +27,16 @@ public sealed class Camera
     public Matrix View => Matrix.CreateLookAt(Position, Target + new Vector3(Shake.X, Shake.Y, 0), Vector3.Up);
 
     public Matrix Projection(float aspect) => Matrix.CreatePerspectiveFieldOfView(Fov, aspect, 0.5f, 80f);
+
+    /// <summary>Roughly half the width and depth of the ground on screen around the target (the view is 16:9; depth is foreshortened by the pitch).</summary>
+    public Vector2 GroundHalfSize
+    {
+        get
+        {
+            float h = Distance * MathF.Tan(Fov / 2);
+            return new Vector2(h * PipApp.ViewW / PipApp.ViewH, h / MathF.Sin(Pitch));
+        }
+    }
 }
 
 /// <summary>The playable world: the current map, its entities, the hero and the camera.</summary>
@@ -133,6 +143,8 @@ public sealed class GameWorld : IDisposable
     public void Update(float dt)
     {
         Time += dt;
+        // placed sounds pan and fade by what's on screen
+        App.Audio.SetView(new Vector2(Camera.Target.X, Camera.Target.Z), Camera.GroundHalfSize);
         FlushAdded();
 
         if (HitStop > 0)

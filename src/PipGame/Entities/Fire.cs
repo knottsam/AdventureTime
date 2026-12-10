@@ -33,7 +33,7 @@ public sealed class Bomb : Entity
             {
                 Dead = true;
                 W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(240, 246, 255), 8, 2f, 0.12f);
-                W.App.Audio.Play("fall");
+                PlaySound("fall");
                 return;
             }
         }
@@ -52,7 +52,7 @@ public sealed class Bomb : Entity
     /// <summary>An explosion: hurts and breaks everything within reach.</summary>
     public static void Blast(GameWorld w, Vector2 at, Entity source)
     {
-        w.App.Audio.Play("boom");
+        w.App.Audio.Play("boom", at: at);
         w.Shake(0.45f);
         w.App.Rumble(0.5f, 0.25f);
         var p3 = new Vector3(at.X, 0.4f, at.Y);
@@ -220,7 +220,7 @@ public sealed class FireVent : Entity
     {
         bool was = Erupting;
         _t += dt;
-        if (Erupting && !was) W.App.Audio.Play("flame", 0.6f);
+        if (Erupting && !was) PlaySound("flame", 0.6f);
         if (Warning && W.Rng.NextDouble() < 0.4)
             W.Particles.Add(new Particle { Pos = new Vector3(Pos.X, 0.1f, Pos.Y), Vel = new Vector3(0, 1.5f, 0), Color = new Color(90, 80, 80), Size = 0.14f, Life = 0.6f, MaxLife = 0.6f, Gravity = -0.5f });
         if (Erupting)

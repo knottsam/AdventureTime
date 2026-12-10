@@ -32,6 +32,9 @@ public abstract class Entity
     public Vector3 Pos3 => new(Pos.X, Y, Pos.Y);
     public Vector2 FacingDir => new(MathF.Sin(Facing), MathF.Cos(Facing));
 
+    /// <summary>Plays a sound effect from where this is, so it pans and fades by its place on screen.</summary>
+    public void PlaySound(string name, float vol = 1f, float pitch = 0f) => W.App.Audio.Play(name, vol, pitch, Pos);
+
     public static float AngleOf(Vector2 dir) => MathF.Atan2(dir.X, dir.Y);
 
     public virtual void Added() { }

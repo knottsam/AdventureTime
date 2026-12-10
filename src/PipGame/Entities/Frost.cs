@@ -41,7 +41,7 @@ public sealed class Hookshot : Entity
         _s = S.Back;
         if (clink)
         {
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
             W.Burst(new Vector3(Pos.X, 0.55f, Pos.Y), Color.White, 4, 2, 0.06f, true);
         }
     }
@@ -76,7 +76,7 @@ public sealed class Hookshot : Entity
                         {
                             _s = S.Latched;
                             Pos = e.Pos - _dir * (e.Radius * 0.6f);
-                            W.App.Audio.Play("latch");
+                            PlaySound("latch");
                             W.Burst(new Vector3(Pos.X, 0.6f, Pos.Y), Pal.Gold, 6, 2, 0.07f, true);
                             _owner.BeginPull(e.Pos);
                             break;
@@ -240,7 +240,7 @@ public sealed class Turret : Enemy
 
     protected override bool OnHooked(Hit hit)
     {
-        W.App.Audio.Play("clink");
+        PlaySound("clink");
         return true;
     }
 
@@ -255,7 +255,7 @@ public sealed class Turret : Enemy
             if (_windup <= 0)
             {
                 W.Add(new EnemyShot(this, _aim, 7.5f, Fire ? EnemyShot.Kind.Fireball : EnemyShot.Kind.IceShard, Fire ? 2 : 1) { Pos = Pos + _aim * 0.55f });
-                W.App.Audio.Play(Fire ? "flame" : "shard");
+                PlaySound(Fire ? "flame" : "shard");
                 _cool = 1.8f;
             }
             return;
@@ -299,7 +299,7 @@ public sealed class Icicle : Entity
         {
             Dead = true;
             W.Burst(new Vector3(Pos.X, 0.3f, Pos.Y), new Color(200, 235, 255), 12, 3.5f, 0.12f);
-            W.App.Audio.Play("smash");
+            PlaySound("smash");
             if (Vector2.Distance(W.Player.Pos, Pos) < 0.85f)
                 W.Player.TakeHit(new Hit { Damage = 2, Kind = HitKind.Explosion, From = Pos, Source = this });
         }
@@ -344,7 +344,7 @@ public sealed class IceBarrier : Entity
         W.App.Play.Say("", new[] { "The Sunstone in Pip's pack begins to glow...", "Warm light pours over the ice. It's melting!" }, () =>
         {
             _melt = 0;
-            W.App.Audio.Play("secret");
+            PlaySound("secret");
         });
     }
 

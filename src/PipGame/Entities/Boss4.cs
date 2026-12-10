@@ -52,7 +52,7 @@ public sealed class Stormwing : Enemy, IBoss
 
     protected override bool OnHooked(Hit hit)
     {
-        W.App.Audio.Play("clink");
+        PlaySound("clink");
         return true;
     }
 
@@ -63,14 +63,14 @@ public sealed class Stormwing : Enemy, IBoss
         {
             // its own gale (or a freshly spun-up cyclone) is stronger than the fan: the gust just blows back
             W.Burst(new Vector3(Pos.X, _height + 0.8f, Pos.Y), Color.White, 6, 2, 0.08f, true);
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
             return false;
         }
         if (_cyclone && _phase2 && _thin <= 0)
         {
             // the storm-hardened cyclone takes two quick gusts: this one only thins it
             _thin = 2.5f;
-            W.App.Audio.Play("bonk");
+            PlaySound("bonk");
             W.Burst(new Vector3(Pos.X, _height + 0.8f, Pos.Y), new Color(235, 245, 255), 10, 3, 0.1f, true);
             return true;
         }
@@ -78,7 +78,7 @@ public sealed class Stormwing : Enemy, IBoss
         {
             _cyclone = false;
             _thin = 0;
-            W.App.Audio.Play("bosshurt");
+            PlaySound("bosshurt");
             W.Burst(new Vector3(Pos.X, _height + 0.8f, Pos.Y), new Color(235, 245, 255), 24, 5, 0.14f, true);
             KnockDown(_phase2 ? 2.8f : 3.2f);
             return true;
@@ -107,7 +107,7 @@ public sealed class Stormwing : Enemy, IBoss
             _phase2 = true;
             State = S.Recover;
             T = 1.2f;
-            W.App.Audio.Play("roar");
+            PlaySound("roar");
             W.Shake(0.5f);
             var o = RoomOrigin;
             W.Add(new Bat(o + new Vector2(3.5f, 8)) { Sky = true, CountsForClear = false, DropChance = 0.8f });
@@ -127,7 +127,7 @@ public sealed class Stormwing : Enemy, IBoss
         T = 3f;
         Hp = 0;
         _cyclone = false;
-        W.App.Audio.Play("roar");
+        PlaySound("roar");
         W.App.Audio.StopMusic();
         foreach (var e in W.All<Enemy>()) if (e != this && W.InCurrentRoom(e.Pos)) e.Dead = true;
         foreach (var s in W.All<EnemyShot>()) s.Dead = true;
@@ -138,7 +138,7 @@ public sealed class Stormwing : Enemy, IBoss
         if (State != S.Dormant) return;
         State = S.Descend;
         T = 2.4f;
-        W.App.Audio.Play("rumble");
+        PlaySound("rumble");
         OnAwake?.Invoke(W);
     }
 
@@ -163,7 +163,7 @@ public sealed class Stormwing : Enemy, IBoss
             shot.Height = 0.7f;
             W.Add(shot);
         }
-        W.App.Audio.Play("arrow");
+        PlaySound("arrow");
     }
 
     public override void Update(float dt)
@@ -186,7 +186,7 @@ public sealed class Stormwing : Enemy, IBoss
                 Defeated = true;
                 W.Burst(new Vector3(Pos.X, 0.6f, Pos.Y), new Color(214, 222, 236), 40, 4, 0.16f);
                 W.Poof(new Vector3(Pos.X, 0.6f, Pos.Y));
-                W.App.Audio.Play("enemydie");
+                PlaySound("enemydie");
                 OnDefeated?.Invoke(W);
             }
             return;
@@ -213,7 +213,7 @@ public sealed class Stormwing : Enemy, IBoss
                     State = S.Hover;
                     T = 1.2f;
                     NextAnchor();
-                    W.App.Audio.Play("roar");
+                    PlaySound("roar");
                     W.App.Audio.PlayMusic("stormwing");
                 }
                 break;
@@ -229,13 +229,13 @@ public sealed class Stormwing : Enemy, IBoss
                     {
                         State = S.Gale;
                         T = 2.4f;
-                        W.App.Audio.Play("gust");
+                        PlaySound("gust");
                     }
                     else
                     {
                         State = S.Volley;
                         T = 0.8f;
-                        W.App.Audio.Play("charge");
+                        PlaySound("charge");
                     }
                 }
                 break;
@@ -295,7 +295,7 @@ public sealed class Stormwing : Enemy, IBoss
                 {
                     _cyclone = true;
                     _fresh = 2.0f;
-                    W.App.Audio.Play("gust");
+                    PlaySound("gust");
                     State = S.Hover;
                     T = 1.0f;
                     NextAnchor();

@@ -44,7 +44,7 @@ public sealed class Golem : Enemy, IBoss
 
     protected override bool OnHooked(Hit hit)
     {
-        W.App.Audio.Play("clink");
+        PlaySound("clink");
         return true;
     }
 
@@ -77,7 +77,7 @@ public sealed class Golem : Enemy, IBoss
         State = S.Stunned;
         T = _phase2 ? 3.2f : 3.8f;
         _hitsThisStun = 0;
-        W.App.Audio.Play("bosshurt");
+        PlaySound("bosshurt");
         W.Shake(0.4f);
         W.Burst(new Vector3(Pos.X, 1.2f, Pos.Y), new Color(240, 60, 90), 16, 4, 0.12f, true);
     }
@@ -92,7 +92,7 @@ public sealed class Golem : Enemy, IBoss
             _phase2 = true;
             State = S.Recover;
             T = 1.2f;
-            W.App.Audio.Play("roar");
+            PlaySound("roar");
             W.Shake(0.6f);
             // call for help
             var c = W.Map.RoomCentre(W.CurrentRoom);
@@ -112,7 +112,7 @@ public sealed class Golem : Enemy, IBoss
         T = 2.4f;
         Hp = 0;
         ContactDamage = 0;
-        W.App.Audio.Play("roar");
+        PlaySound("roar");
         W.App.Audio.StopMusic();
         // wipe out remaining minions
         foreach (var e in W.All<Enemy>())
@@ -124,7 +124,7 @@ public sealed class Golem : Enemy, IBoss
         if (State != S.Dormant) return;
         State = S.Rising;
         T = 2.2f;
-        W.App.Audio.Play("rumble");
+        PlaySound("rumble");
         OnAwake?.Invoke(W);
     }
 
@@ -140,7 +140,7 @@ public sealed class Golem : Enemy, IBoss
             {
                 var at = new Vector3(Pos.X + (float)W.Rng.NextDouble() * 2 - 1, 0.5f + (float)W.Rng.NextDouble() * 1.5f, Pos.Y + (float)W.Rng.NextDouble() * 2 - 1);
                 W.Burst(at, W.Rng.NextDouble() < 0.5 ? Pal.Stone : Pal.Flame, 6, 3, 0.15f, true);
-                if (W.Rng.NextDouble() < 0.3) W.App.Audio.Play("smash");
+                if (W.Rng.NextDouble() < 0.3) PlaySound("smash");
             }
             if (T <= 0)
             {
@@ -148,7 +148,7 @@ public sealed class Golem : Enemy, IBoss
                 Defeated = true;
                 W.Poof(new Vector3(Pos.X, 1f, Pos.Y));
                 W.Burst(new Vector3(Pos.X, 1f, Pos.Y), Pal.Stone, 30, 5, 0.25f);
-                W.App.Audio.Play("enemydie");
+                PlaySound("enemydie");
                 OnDefeated?.Invoke(W);
             }
             return;
@@ -173,7 +173,7 @@ public sealed class Golem : Enemy, IBoss
                     _rise = 1;
                     State = S.Walk;
                     T = 2.5f;
-                    W.App.Audio.Play("roar");
+                    PlaySound("roar");
                     W.App.Audio.PlayMusic("boss");
                 }
                 break;
@@ -183,7 +183,7 @@ public sealed class Golem : Enemy, IBoss
                 _walk += dt * 5 * speedMul;
                 if ((int)(_walk / MathHelper.Pi) != (int)((_walk - dt * 5 * speedMul) / MathHelper.Pi))
                 {
-                    W.App.Audio.Play("stomp");
+                    PlaySound("stomp");
                     W.Shake(0.08f);
                 }
                 if (T <= 0 || DistToPlayer < 2.6f)
@@ -213,7 +213,7 @@ public sealed class Golem : Enemy, IBoss
                         var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));
                         W.Add(new EnemyShot(this, dir, 6.5f, EnemyShot.Kind.Rock, 2) { Pos = Pos + dir * 1.2f });
                     }
-                    W.App.Audio.Play("throw");
+                    PlaySound("throw");
                     State = S.Walk;
                     T = 1.5f;
                 }
@@ -224,7 +224,7 @@ public sealed class Golem : Enemy, IBoss
                 {
                     State = S.Slam;
                     T = 0.35f;
-                    W.App.Audio.Play("slam");
+                    PlaySound("slam");
                     W.Shake(0.5f);
                     var impact = Pos + FacingDir * 1.6f;
                     var ip = new Vector3(impact.X, 0.1f, impact.Y);
@@ -239,7 +239,7 @@ public sealed class Golem : Enemy, IBoss
                 {
                     State = S.EyeOpen;
                     T = _phase2 ? 1.7f : 2.4f;
-                    W.App.Audio.Play("eyeopen");
+                    PlaySound("eyeopen");
                 }
                 break;
             case S.EyeOpen:
@@ -262,7 +262,7 @@ public sealed class Golem : Enemy, IBoss
                 {
                     State = S.Walk;
                     T = 1.5f;
-                    W.App.Audio.Play("roar");
+                    PlaySound("roar");
                 }
                 break;
         }

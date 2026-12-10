@@ -34,7 +34,7 @@ public sealed class Npc : Entity
     {
         _talkTurn = 4f;
         Facing = AngleOf(W.Player.Pos - Pos);
-        W.App.Audio.Play("talk");
+        PlaySound("talk");
         if (World.Quests.Talk(W, this)) return;
         if (OnTalk != null && OnTalk(W, this)) return;
         W.App.Play.Say(Name, Lines(W));
@@ -80,7 +80,7 @@ public sealed class SignPost : Entity
 
     public override void Interact()
     {
-        W.App.Audio.Play("talk");
+        PlaySound("talk");
         W.App.Play.Say("", new[] { _text });
     }
 
@@ -137,7 +137,7 @@ public sealed class Chest : Entity
         _appear = 0;
         W.Save.Set("reveal:" + Id);
         W.Poof(new Vector3(Pos.X, 0.4f, Pos.Y));
-        W.App.Audio.Play("secret");
+        PlaySound("secret");
         // push the player out if they're standing on it
         if (W.Player.Overlaps(this)) W.Player.Pos += Vector2.Normalize(W.Player.Pos - Pos + new Vector2(0, 0.01f)) * 0.9f;
     }
@@ -149,7 +149,7 @@ public sealed class Chest : Entity
     {
         _open = true;
         W.Save.Set("chest:" + Id);
-        W.App.Audio.Play("chest");
+        PlaySound("chest");
         W.App.Play.GiveItem(Item, true);
     }
 
@@ -213,7 +213,7 @@ public sealed class Door : Entity
         Open = open;
         Solid = !open;
         if (instant) _openAnim = open ? 1 : 0;
-        else W.App.Audio.Play(open ? "door" : "shut");
+        else PlaySound(open ? "door" : "shut");
     }
 
     public override bool CanInteract => !Open && Kind != DoorKind.Shutter;
@@ -230,7 +230,7 @@ public sealed class Door : Entity
                 W.Save.AddKeys(W.Map.Name, -1);
                 W.Save.Set("door:" + Id);
                 SetOpen(true);
-                W.App.Audio.Play("unlock");
+                PlaySound("unlock");
             }
             else W.App.Play.Say("", new[] { "It's locked tight. A small key would open it." });
         }
@@ -240,7 +240,7 @@ public sealed class Door : Entity
             {
                 W.Save.Set("door:" + Id);
                 SetOpen(true);
-                W.App.Audio.Play("unlock");
+                PlaySound("unlock");
             }
             else W.App.Play.Say("", new[] { "A great door, sealed with an eye-shaped lock. You'll need the Big Key." });
         }
@@ -253,7 +253,7 @@ public sealed class Door : Entity
         bool cond = OpenCondition?.Invoke(W) ?? true;
         if (cond)
         {
-            if (!Open) W.App.Audio.Play("clear"); // the room has been cleared
+            if (!Open) PlaySound("clear"); // the room has been cleared
             SetOpen(true);
             return;
         }
@@ -309,7 +309,7 @@ public sealed class PushBlock : Entity
         _slide = 0;
         _dir = dir;
         Pushes++;
-        W.App.Audio.Play("push");
+        PlaySound("push");
     }
 
     private Vector2 _dir;
@@ -385,7 +385,7 @@ public sealed class FloorSwitch : Entity
         if (down && !Pressed)
         {
             Pressed = true;
-            W.App.Audio.Play("switch");
+            PlaySound("switch");
             if (Sticky) W.Save.Set("switch:" + Id);
             OnPress?.Invoke(W);
         }
@@ -429,12 +429,12 @@ public sealed class EyeSwitch : Entity
         if (Shut) return false;
         if (hit.Kind != HitKind.Arrow)
         {
-            W.App.Audio.Play("clink");
+            PlaySound("clink");
             return false;
         }
         Shut = true;
         _timer = ReopenAfter;
-        W.App.Audio.Play("eye");
+        PlaySound("eye");
         W.Burst(new Vector3(Pos.X, 0.7f, Pos.Y), new Color(120, 240, 140), 10, 2.5f, 0.1f, true);
         if (ReopenAfter <= 0) W.Save.Set("eye:" + Id);
         OnShut?.Invoke(W);
@@ -449,7 +449,7 @@ public sealed class EyeSwitch : Entity
             if (_timer <= 0)
             {
                 Shut = false;
-                W.App.Audio.Play("tick");
+                PlaySound("tick");
             }
         }
     }
@@ -487,13 +487,13 @@ public sealed class Breakable : Entity
         if (_pot)
         {
             W.Burst(at, new Color(200, 110, 70), 12, 3f, 0.12f);
-            W.App.Audio.Play("smash");
+            PlaySound("smash");
         }
         else
         {
             W.Burst(at, new Color(90, 190, 90), 14, 3f, 0.1f);
             W.Burst(at, new Color(60, 150, 70), 6, 2f, 0.08f);
-            W.App.Audio.Play("cut");
+            PlaySound("cut");
         }
         Pickup.DropRandom(W, Pos, _forced, _pot ? 0.55f : 0.35f);
         return true;
