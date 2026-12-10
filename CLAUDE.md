@@ -6,8 +6,10 @@ A top-down 3D action-adventure game in C# with MonoGame 3.8 DesktopGL on .NET 8.
 
 - **Ask before committing or pushing.** Put the question in its own paragraph at the end of the message. A yes covers that one commit only.
 - **Never close or kill the game if Sam has it running.** While it runs, its build output is locked, so build to a separate folder instead (see Build).
-- After finishing a change, build it, run the relevant test scripts (all of them if the change touches movement, enemies, maps or randomness), look at the screenshots for anything visual, then report and ask about committing.
+- After finishing a change, build it, run the relevant test scripts with `tools/run-tests.sh` (all of them if the change touches movement, enemies, maps or randomness), look at the screenshots for anything visual, then report and ask about committing.
 - When Sam reports a bug from play-testing, reproduce it with a test or probe before fixing it, and add a check that fails without the fix where practical.
+- When Sam asks "what would be your next improvement?", propose one change with a short reason and wait for a yes before starting it.
+- Sam uses this machine while tests run. If asked to stop, stop the background runs at once, then resume when asked.
 
 ## Build and run
 
@@ -32,7 +34,7 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 ```
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
-- `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count.
+- `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count. About one full run in five takes about three minutes instead of 20 seconds: a few of the first scripts to start run very slowly while the rest run normally, and every check still passes. The cause is unknown (perhaps Windows throttling some game windows); it costs only time.
 - The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. One after another they take about 75 seconds.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
 - Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
@@ -66,14 +68,20 @@ Conventions worth knowing:
 - Dungeons are grids of rooms 16 by 12 tiles (`Map.RoomW`, `Map.RoomH`). Enemies can't leave their room.
 - Collision is `GameWorld.BoxBlocked` / `GameWorld.Move` (axis-separated, sub-stepped). Bats fly over holes; ground enemies use `SteerMove` to get round things.
 - Overworld trees and boulders are scattered with `Hash(x, y, seed)`, not the shared random sequence. The scatter skips paths, special areas and enemy spawn tiles.
+- Audio is synthesised at 44.1 kHz (`Core/Audio.cs`). Music tracks are rendered in stereo on a background thread at start-up, through a low-pass filter and reverb; Sam asked for a warm, soothing sound rather than a bright one, so keep new music and sounds soft. `PlayMusic` fades between tracks, except the boss themes and fanfare, which cut in at once. A new track must be added to `Audio.Tracks`.
 - Entities play sounds with `PlaySound(name)`, which pans and fades them by their place on screen; `Audio.Play(name)` without a position plays in the middle (Pip, tunes, menus).
 - Player-facing text uses action tokens such as `{Sword}`, `{Item}` and `{Swap}`; `Input.Expand` swaps in the key or button bound to that action on the device last used. Never hard-code a key name in game text.
 - Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`. `SaveData.Write` writes safely (temporary file, swap, `save1.json.bak` backup that `Read` falls back to) and returns false on failure; `PlayScene.AutoSave` saves on a new area, dungeon room, item and on leaving.
 - The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it.
 
+## Where things stand
+
+- Sam has play-tested chapters one to three since the recent audio, saving and HUD changes and is happy with them; chapter four hasn't been played since.
+- Recent work, newest first: the parallel test runner, splitting PlayScene and TestScripts into partial-class files, tests starting from an empty save folder, boss banners placed clear of Pip, autosave with safe save files, positional sound effects, the `audio` test script, stereo music, music fades, and a warmer, softer sound overall. `git log` has the details.
+
 ## Files and git
 
-- The repo stores text files with CRLF line endings (`.gitattributes`: `* text=auto eol=crlf`). Keep edited files CRLF (for example `unix2dos -q <file>`). Shell tools like perl and sed need `\r?\n` in multi-line patterns on these files.
+- The repo stores text files with CRLF line endings (`.gitattributes`: `* text=auto eol=crlf`). Keep edited files CRLF (for example `unix2dos -q <file>`). Shell scripts (`*.sh`) are the exception: they stay LF so Git Bash can run them. Shell tools like perl and sed need `\r?\n` in multi-line patterns on these files.
 - There is no Python on this machine; use the shell, perl or C#.
 - Work on `main`. Commit messages: a short summary line, then a few bullet points on what changed and why.
 - Update the README when a change adds or alters something a player or tester would notice (controls, menus, test scripts).
