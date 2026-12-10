@@ -13,6 +13,8 @@ public sealed class AppOptions
     public string TestScript;
     public string OutDir = "screenshots";
     public bool Mute;
+    /// <summary>Audio on but at zero volume (overrides Mute): tests exercise real playback without noise.</summary>
+    public bool Silent;
     public bool Windowed = true;
 }
 
@@ -99,7 +101,9 @@ public sealed class PipApp : Game
         Models.Build();
         Renderer = new Renderer3D(GraphicsDevice);
         Ui = new Ui(GraphicsDevice);
-        Audio = new Audio(!_opt.Mute);
+        // the audio test always runs with real playback, silently
+        bool silent = _opt.Silent || _opt.TestScript == "audio";
+        Audio = new Audio(!_opt.Mute || silent) { Silent = silent };
         Audio.MusicVolume = Settings.MusicVolume;
         Audio.SfxVolume = Settings.SfxVolume;
         _sb = new SpriteBatch(GraphicsDevice);

@@ -26,6 +26,7 @@ public static class TestScripts
         "quests4" => Quests4(),
         "spawns" => Spawns(),
         "traps" => Traps(),
+        "audio" => AudioCheck(),
         _ => Smoke(),
     };
 
@@ -2152,5 +2153,108 @@ public static class TestScripts
             Do(a => a.Play.WarpTo("dungeon", Maps.DungeonEntryPos, North)), Wait(90),
             Shot("s_minimap"),
         };
+    }
+
+    /// <summary>Every sound and track, built the way the game builds them, for the audio checks.</summary>
+    private static List<(string name, bool music, float[] data)> _sounds;
+
+    /// <summary>
+    /// The audio check. Always runs with real playback at zero volume (even with --mute). First it
+    /// builds every sound and track offline and checks the samples: every track exists, nothing is
+    /// silent or broken, the music is level and doesn't clip, loops join without a click, and the
+    /// stereo is balanced and not too wide. Then it checks live playback: the tracks load in the
+    /// background, the title and each map play their music, battle themes cut in while the old
+    /// track fades, and asking for a track that doesn't exist is caught.
+    /// </summary>
+    private static List<Step> AudioCheck()
+    {
+        static IEnumerable<string> Bad(Func<(string name, bool music, float[] data), string> problem) =>
+            _sounds.Select(problem).Where(p => p != null);
+        static Step Clean(string what, Func<(string name, bool music, float[] data), string> problem) => Check(a =>
+        {
+            var bad = Bad(problem).ToList();
+            foreach (var b in bad) Console.WriteLine($"[audio] {b}");
+            return bad.Count == 0;
+        }, what);
+        static double Rms(float[] d, int start, int stride)
+        {
+            double sum = 0;
+            for (int i = start; i < d.Length; i += stride) sum += d[i] * d[i];
+            return Math.Sqrt(sum / (d.Length / stride));
+        }
+
+        var s = new List<Step>
+        {
+            Do(a => _sounds = Audio.Analyse()),
+            Check(a => Audio.Tracks.All(n => _sounds.Any(x => x.music && x.name == n)) && _sounds.Count(x => x.music) == Audio.Tracks.Length,
+                "every track in Audio.Tracks is built, and no others"),
+            Clean("no sound is empty, silent or broken", x =>
+                x.data.Length == 0 ? $"{x.name} is empty"
+                : x.data.Any(v => !float.IsFinite(v)) ? $"{x.name} has broken samples"
+                : Rms(x.data, 0, 1) < 0.003 ? $"{x.name} is silent (rms {Rms(x.data, 0, 1):0.0000})"
+                : null),
+            Clean("the music is level and doesn't clip", x =>
+            {
+                if (!x.music) return null;
+                double rms = Rms(x.data, 0, 1), peak = x.data.Max(v => Math.Abs(v));
+                return rms is < 0.14 or > 0.2 || peak > 0.95 ? $"{x.name}: rms {rms:0.000}, peak {peak:0.000}" : null;
+            }),
+            Clean("looping tracks join without a click", x =>
+            {
+                if (!x.music || x.name == "fanfare") return null;
+                var d = x.data;
+                for (int ch = 0; ch < 2; ch++)
+                {
+                    // the jump from the last sample back to the first, against the biggest jump within the track
+                    // (a click is a jump that stands out; a good join measures well under a tenth)
+                    double seam = Math.Abs(d[ch] - d[d.Length - 2 + ch]), most = 0;
+                    for (int i = ch + 2; i < d.Length; i += 2) most = Math.Max(most, Math.Abs(d[i] - d[i - 2]));
+                    if (seam > most * 0.25) return $"{x.name}: the loop jumps {seam:0.000} (the biggest step inside is {most:0.000})";
+                }
+                return null;
+            }),
+            Clean("the music is in stereo, balanced and not too wide", x =>
+            {
+                if (!x.music) return null;
+                double l = Rms(x.data, 0, 2), r = Rms(x.data, 1, 2), side = 0, mid = 0;
+                for (int i = 0; i < x.data.Length; i += 2)
+                {
+                    side += Math.Pow((x.data[i] - x.data[i + 1]) / 2, 2);
+                    mid += Math.Pow((x.data[i] + x.data[i + 1]) / 2, 2);
+                }
+                double width = Math.Sqrt(side / mid), balance = l / r;
+                return width is < 0.08 or > 0.35 || balance is < 0.8 or > 1.25 ? $"{x.name}: width {width:0.000}, left/right {balance:0.00}" : null;
+            }),
+            Do(a => _sounds = null),
+
+            // live playback
+            Until(a => a.Audio.TracksLoaded == Audio.Tracks.Length, 200000, "every track renders and loads in the background"),
+            Until(a => a.Audio.CurrentMusic == "title" && a.Audio.MusicPlaying, 60, "the title theme plays"),
+        };
+        s.AddRange(StartNewGame());
+        s.Add(Wait(90));
+        s.Add(Check(a => a.Audio.CurrentMusic == "overworld" && a.Audio.MusicPlaying && a.Audio.TracksFading == 0, "the meadow theme plays and the title has faded out"));
+        s.Add(Chapter4Start("overworld", Maps.NewGameStart, North));
+        foreach (var map in new[] { "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "overworld" })
+        {
+            s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
+            s.Add(Wait(60));
+            s.Add(Check(a => a.Audio.CurrentMusic == W(a).Map.Music && a.Audio.MusicPlaying, $"{map} plays its own music"));
+        }
+        s.AddRange(new[]
+        {
+            Do(a => a.Audio.PlayMusic("boss")),
+            Check(a => a.Audio.MusicPlaying && a.Audio.TracksFading == 1, "a battle theme starts at once while the old track fades"),
+            Wait(40),
+            Check(a => a.Audio.CurrentMusic == "boss" && a.Audio.TracksFading == 0, "the old track has faded out"),
+            Do(a => a.Audio.PlayMusic("fanfare")),
+            Check(a => a.Audio.MusicPlaying, "the fanfare plays"),
+            Do(a => a.Audio.StopMusic()),
+            Wait(60),
+            Check(a => a.Audio.CurrentMusic == null && !a.Audio.MusicPlaying && a.Audio.TracksFading == 0, "stopped music fades away"),
+            Do(a => a.Audio.PlayMusic("no-such-track")),
+            Check(a => Audio.UnknownRequests.Remove("no-such-track"), "asking for a track that doesn't exist is caught"),
+        });
+        return s;
     }
 }

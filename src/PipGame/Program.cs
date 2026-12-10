@@ -14,6 +14,9 @@ for (int i = 0; i < args.Length; i++)
         case "--mute":
             opt.Mute = true;
             break;
+        case "--silent":
+            opt.Silent = true;
+            break;
         case "--dump-audio" when i + 1 < args.Length:
             PipGame.Core.Audio.Dump(args[++i]);
             return 0;

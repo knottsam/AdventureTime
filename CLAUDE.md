@@ -32,12 +32,13 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 ```
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
-- The 17 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps. A full run takes several minutes, so run it in the background.
+- The 18 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio. A full run takes several minutes, so run it in the background.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save.
 - Helpers in TestScripts.cs: `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
 - **The game's random numbers are one shared sequence** (`GameWorld.Rng`, seeded 1234). Changing how an enemy moves, or removing a single tree or boulder, can change drops and fights later in a long script. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
 - `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`).
+- `audio` builds every sound offline and checks it (silence, clipping, loop clicks, stereo), then checks live playback. It always runs with real audio at zero volume, even with `--mute`; `--silent` does the same for any other script. Every script fails if the game asks for a music track missing from `Audio.Tracks`. `--dump-audio <dir>` writes all sounds to WAV for listening.
 
 ## Code map
 

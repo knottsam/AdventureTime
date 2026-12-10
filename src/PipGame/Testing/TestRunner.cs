@@ -73,6 +73,7 @@ public sealed class TestRunner
     {
         if (_finished) return;
         _finished = true;
+        if (Core.Audio.UnknownRequests.Count > 0) Fail("music asked for that doesn't exist: " + string.Join(", ", Core.Audio.UnknownRequests));
         Log($"Finished: {_shotCount} screenshots, {_failures.Count} failures");
         foreach (var f in _failures) Log("  - " + f);
         ExitCode = _failures.Count > 0 ? 1 : 0;
