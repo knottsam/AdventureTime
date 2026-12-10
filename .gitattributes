@@ -6,3 +6,6 @@
 *.ico binary
 *.ogg binary
 *.wav binary
+
+# Shell scripts must keep LF endings for bash.
+*.sh text eol=lf

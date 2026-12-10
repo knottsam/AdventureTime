@@ -285,6 +285,30 @@ public sealed class TestRunner
         },
     };
 
+    /// <summary>
+    /// Like <see cref="Until"/>, but the timeout is in real seconds rather than frames: for work done
+    /// outside the game's frames (the music rendering in the background), since test mode runs frames
+    /// as fast as it can and a busy machine slows that work but not the frames.
+    /// </summary>
+    public static Step UntilSeconds(Func<PipApp, bool> cond, double seconds, string what)
+    {
+        System.Diagnostics.Stopwatch clock = null;
+        return new Lambda
+        {
+            F = (t, f) =>
+            {
+                if (f == 0) clock = System.Diagnostics.Stopwatch.StartNew();
+                if (cond(t._app)) return true;
+                if (clock.Elapsed.TotalSeconds >= seconds)
+                {
+                    t.Fail("Timed out waiting for: " + what);
+                    return true;
+                }
+                return false;
+            },
+        };
+    }
+
     public static Step Until(Func<PipApp, bool> cond, int timeout, string what) => new Lambda
     {
         F = (t, f) =>

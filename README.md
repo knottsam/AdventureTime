@@ -191,3 +191,5 @@ Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and
 - `play4` runs the final chapter: it enters the Windmill Spire, crosses the windy bridge, gets the Gale Fan, works every pinwheel, blows the block across the chasm, finds the switch under the leaves, beats Stormwing by gusting its cyclone away, and reaches the final ending.
 
 The process exits with code 1 if any check fails. Scripts run with `--mute` for no sound, or `--silent` for real playback at zero volume; the `audio` script always plays silently. Any script fails if the game asks for a music track that doesn't exist.
+
+To run them all at once, eight at a time (about 20 seconds, against about 75 one after another), use `tools/run-tests.sh` from Git Bash. It builds into a separate folder (so it works while the game is open), runs the slowest scripts first, and prints one summary with the first failures of any script that failed. `tools/run-tests.sh play menus` runs just those; `-j 4` runs at most four at once; `--no-build` skips the build; `--silent` plays real audio at zero volume. Each script's screenshots and output go to `%TEMP%\pip-tests`.

@@ -32,7 +32,8 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 ```
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
-- The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. A full run takes several minutes, so run it in the background.
+- `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count.
+- The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. One after another they take about 75 seconds.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
 - Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.

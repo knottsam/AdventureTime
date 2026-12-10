@@ -443,7 +443,7 @@ public static partial class TestScripts
             Do(a => _sounds = null),
 
             // live playback
-            Until(a => a.Audio.TracksLoaded == Audio.Tracks.Length, 200000, "every track renders and loads in the background"),
+            UntilSeconds(a => a.Audio.TracksLoaded == Audio.Tracks.Length, 60, "every track renders and loads in the background"),
             Until(a => a.Audio.CurrentMusic == "title" && a.Audio.MusicPlaying, 60, "the title theme plays"),
         };
         s.AddRange(StartNewGame());
