@@ -134,6 +134,8 @@ public sealed class PlayScene : IScene
         if (map == "galeisles") S.Set("visited_isles");
         _app.Audio.PlayMusic(World.Map.Music);
         Banner(World.Map.DisplayName, map == "dungeon" ? "" : "");
+        World.RoomEntered += _ => AutoSave();
+        AutoSave();
     }
 
     public void WarpTo(string map, Vector2 pos, float facing)
@@ -314,7 +316,7 @@ public sealed class PlayScene : IScene
                 break;
         }
         if (hold) ItemSequence(Pickup.MeshFor(kind), text);
-        else Say("", text);
+        else Say("", text, AutoSave);
     }
 
     private void ItemSequence(Mesh mesh, string[] text)
@@ -324,6 +326,7 @@ public sealed class PlayScene : IScene
         Say("", text, () =>
         {
             World.Player.EndHold();
+            AutoSave();
             if (_chapterEnd != 0)
             {
                 int chapter = _chapterEnd;
@@ -680,11 +683,11 @@ public sealed class PlayScene : IScene
                 In.Consume();
                 break;
             case 1:
-                SaveGame();
+                bool saved = SaveGame();
                 _overlay = Overlay.None;
                 In.Consume();
-                Toast("Game saved!");
-                _app.Audio.Play("save");
+                Toast(saved ? "Game saved!" : "Couldn't save the game!");
+                _app.Audio.Play(saved ? "save" : "error");
                 break;
             case 5:
                 OpenControls();
@@ -697,6 +700,7 @@ public sealed class PlayScene : IScene
                 break;
             case 7:
                 _overlay = Overlay.None;
+                AutoSave();
                 StartFade(() => _app.ShowTitle());
                 break;
         }
@@ -713,14 +717,25 @@ public sealed class PlayScene : IScene
         StartFade(() => LoadMap(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))); // the area banner says where Pip is
     }
 
-    public void SaveGame()
+    /// <summary>Saves where Pip is (in a dungeon, its entrance or the boss door). Returns false if it couldn't be written.</summary>
+    public bool SaveGame()
     {
         S.Map = World.Map.Name;
         var pos = World.Map.IsDungeon ? Maps.RespawnPos(World.Map.Name, S) : World.Player.Pos;
         if (!World.Map.IsDungeon && (World.Player.State != Player.St.Normal || Map.IsSolid(World.TileAt(pos)) || Map.IsHole(World.TileAt(pos)))) pos = Maps.DefaultSpawn(World.Map.Name);
         S.X = pos.X;
         S.Z = pos.Y;
-        S.Write();
+        return S.Write();
+    }
+
+    /// <summary>
+    /// Saves quietly at natural points: a new area, a new dungeon room, an item once its message
+    /// closes, and on leaving the game. Not while Pip is down.
+    /// </summary>
+    public void AutoSave()
+    {
+        if (World == null || S.Hp <= 0 || World.Player.State == Player.St.Dead) return;
+        SaveGame();
     }
 
     private void UpdateGameOver()

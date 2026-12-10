@@ -147,6 +147,19 @@ public sealed class PipApp : Game
         Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, true);
     }
 
+    /// <summary>Saves the game if one is being played: closing the window shouldn't lose progress.</summary>
+    public void SaveOnExit()
+    {
+        if (Scene == Play) Play.AutoSave();
+    }
+
+    protected override void OnExiting(object sender, ExitingEventArgs args)
+    {
+        // a test's own ending shouldn't change its save; the saving script calls SaveOnExit itself
+        if (_test == null) SaveOnExit();
+        base.OnExiting(sender, args);
+    }
+
     public void NewGame()
     {
         Save = new SaveData();

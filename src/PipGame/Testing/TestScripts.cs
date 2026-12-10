@@ -27,6 +27,7 @@ public static class TestScripts
         "spawns" => Spawns(),
         "traps" => Traps(),
         "audio" => AudioCheck(),
+        "saving" => Saving(),
         _ => Smoke(),
     };
 
@@ -691,7 +692,8 @@ public static class TestScripts
             Wait(30),
             Check(a => a.Save.HasBow && a.Save.Hp == 6, "items and health kept"),
             Shot("m_returned"),
-            // quit to title and continue
+            // quit to title and continue: quitting saves, so nothing since the last save is lost
+            Do(a => _gemsAtQuit = a.Save.Gems),
             Press(Btn.Pause), Wait(6),
             Press(Btn.Up), Wait(4),
             Press(Btn.Confirm),
@@ -701,7 +703,7 @@ public static class TestScripts
             Press(Btn.Confirm),
             Until(a => a.Scene == a.Play, 200, "continued"),
             Wait(40),
-            Check(a => a.Save.HasBow && a.Save.Gems == 37, "loaded the saved game"),
+            Check(a => a.Save.HasBow && a.Save.Gems == _gemsAtQuit, "loaded the game as it was on quitting"),
             Shot("m_continued"),
             // buy a Healing Tonic (second on the shelf: arrows, tonic, nothing)
             Do(a => a.Save.Gems = 50),
@@ -2271,6 +2273,82 @@ public static class TestScripts
             Check(a => a.Audio.CurrentMusic == null && !a.Audio.MusicPlaying && a.Audio.TracksFading == 0, "stopped music fades away"),
             Do(a => a.Audio.PlayMusic("no-such-track")),
             Check(a => Audio.UnknownRequests.Remove("no-such-track"), "asking for a track that doesn't exist is caught"),
+        });
+        return s;
+    }
+
+    private static int _gemsAtQuit;
+
+    /// <summary>Pause > Quit to title: the pause menu's last item.</summary>
+    private static List<Step> QuitToTitle()
+    {
+        var s = new List<Step> { Press(Btn.Pause), Wait(6) };
+        for (int i = 0; i < 7; i++) { s.Add(Press(Btn.Down)); s.Add(Wait(4)); }
+        s.Add(Press(Btn.Confirm));
+        s.Add(Until(a => a.Scene != a.Play, 120, "back at the title"));
+        s.Add(Wait(30));
+        return s;
+    }
+
+    /// <summary>
+    /// Saving: the game saves itself (starting out, changing area, entering a dungeon room, getting an
+    /// item), quitting to the title or closing the window keeps progress, a damaged save falls back to
+    /// the backup, and a save that fails says so.
+    /// </summary>
+    private static List<Step> Saving()
+    {
+        var s = new List<Step> { Wait(30) };
+        s.AddRange(StartNewGame());
+        s.AddRange(new[]
+        {
+            Check(a => SaveData.Exists(), "starting a game saves it"),
+
+            // a new area
+            Do(a => a.Play.WarpTo("dungeon", Maps.DungeonEntryPos, North)),
+            Until(a => !a.Play.Busy, 200, "in the Sunken Ruin"),
+            Check(a => SaveData.Read()?.Map == "dungeon", "entering a new area saves"),
+
+            // a new dungeon room: one room north of the entrance
+            Do(a => P(a).Pos += new Vector2(0, -Map.RoomH)),
+            Wait(60),
+            Check(a =>
+            {
+                var r = W(a).CurrentRoom;
+                return SaveData.Read()?.Has($"room:dungeon:{r.X},{r.Y}") == true;
+            }, "entering a dungeon room saves"),
+
+            // an item, once its message closes
+            Do(a => a.Play.GiveItem(ItemKind.HeartPiece, true)),
+            Wait(20),
+            Check(a => SaveData.Read()?.HeartPieces == 0, "not saved while the item's message is up"),
+            SkipDialogue(),
+            Wait(10),
+            Check(a => SaveData.Read()?.HeartPieces == 1, "getting an item saves once its message closes"),
+
+            Do(a => a.Save.Set("test:before_quit")),
+        });
+        s.AddRange(QuitToTitle());
+        s.AddRange(new[]
+        {
+            Check(a => SaveData.Read()?.Has("test:before_quit") == true, "quitting to the title keeps progress"),
+
+            // closing the window (the same call the game makes on exit)
+            Press(Btn.Confirm),
+            Until(a => a.Scene == a.Play && !a.Play.Busy, 200, "continued"),
+            Do(a => a.Save.Set("test:before_close")),
+            Do(a => a.SaveOnExit()),
+            Check(a => SaveData.Read()?.Has("test:before_close") == true, "closing the window keeps progress"),
+
+            // a damaged save: the one before it is the backup
+            Do(a => File.WriteAllText(SaveData.SavePath, "{ \"Chapter\": 1, \"Gems\": ")),
+            Check(a => SaveData.Read() is { } d && d.Has("test:before_quit") && !d.Has("test:before_close"), "a damaged save falls back to the backup"),
+            Check(a => a.Play.SaveGame() && SaveData.Read()?.Has("test:before_close") == true, "saving again mends it"),
+
+            // a save that can't be written says so
+            Do(a => Directory.CreateDirectory(SaveData.SavePath + ".tmp")),
+            Check(a => !a.Play.SaveGame(), "a save that can't be written reports it"),
+            Do(a => { a.Save.Set("test:after_fail"); Directory.Delete(SaveData.SavePath + ".tmp"); }),
+            Check(a => SaveData.Read()?.Has("test:before_close") == true && SaveData.Read()?.Has("test:after_fail") == false, "the last good save is untouched"),
         });
         return s;
     }

@@ -32,7 +32,7 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 ```
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
-- The 18 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio. A full run takes several minutes, so run it in the background.
+- The 19 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving. A full run takes several minutes, so run it in the background.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save.
 - Helpers in TestScripts.cs: `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
@@ -65,7 +65,7 @@ Conventions worth knowing:
 - Overworld trees and boulders are scattered with `Hash(x, y, seed)`, not the shared random sequence. The scatter skips paths, special areas and enemy spawn tiles.
 - Entities play sounds with `PlaySound(name)`, which pans and fades them by their place on screen; `Audio.Play(name)` without a position plays in the middle (Pip, tunes, menus).
 - Player-facing text uses action tokens such as `{Sword}`, `{Item}` and `{Swap}`; `Input.Expand` swaps in the key or button bound to that action on the device last used. Never hard-code a key name in game text.
-- Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`.
+- Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`. `SaveData.Write` writes safely (temporary file, swap, `save1.json.bak` backup that `Read` falls back to) and returns false on failure; `PlayScene.AutoSave` saves on a new area, dungeon room, item and on leaving.
 - The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it.
 
 ## Files and git

@@ -116,34 +116,63 @@ public sealed class SaveData
 
     public static string SavePath => Path.Combine(SaveDir, "save1.json");
 
-    public static bool Exists() => File.Exists(SavePath);
+    /// <summary>The save before the latest one, kept in case the latest is damaged.</summary>
+    public static string BackupPath => SavePath + ".bak";
 
-    public void Write()
+    public static bool Exists() => File.Exists(SavePath) || File.Exists(BackupPath);
+
+    /// <summary>
+    /// Saves safely: the new save is written to a temporary file first and then swapped in, with the
+    /// old one kept as the backup, so a crash or power cut mid-save never leaves a half-written file.
+    /// Returns false if the save couldn't be written.
+    /// </summary>
+    public bool Write()
     {
+        string tmp = SavePath + ".tmp";
         try
         {
             Directory.CreateDirectory(SaveDir);
             SavedAt = DateTime.Now;
-            File.WriteAllText(SavePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            // A virus scanner often holds a just-written file open for a moment, which makes the swap
+            // fail when saves come close together; try again briefly before giving up.
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(SavePath)) File.Replace(tmp, SavePath, BackupPath);
+                    else File.Move(tmp, SavePath);
+                    return true;
+                }
+                catch (IOException) when (attempt < 10)
+                {
+                    Thread.Sleep(20);
+                }
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine("Save failed: " + ex.Message);
+            try { File.Delete(tmp); } catch { /* nothing more to do */ }
+            return false;
         }
     }
 
-    public static SaveData Read()
+    /// <summary>Loads the save, or the backup if the save is missing or damaged; null if neither loads.</summary>
+    public static SaveData Read() => ReadFrom(SavePath) ?? ReadFrom(BackupPath);
+
+    private static SaveData ReadFrom(string path)
     {
         try
         {
-            if (!Exists()) return null;
-            var d = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(SavePath));
+            if (!File.Exists(path)) return null;
+            var d = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(path));
             d?.Migrate();
             return d;
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Load failed: " + ex.Message);
+            Console.WriteLine($"Load failed ({Path.GetFileName(path)}): " + ex.Message);
             return null;
         }
     }
