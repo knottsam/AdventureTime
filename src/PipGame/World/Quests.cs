@@ -9,7 +9,7 @@ namespace PipGame.World;
 /// </summary>
 public static class Quests
 {
-    public const int TotalHeartPieces = 20;
+    public const int TotalHeartPieces = 21;
 
     public sealed class Entry
     {

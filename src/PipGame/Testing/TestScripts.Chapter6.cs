@@ -66,6 +66,35 @@ public static partial class TestScripts
 
     private static bool GateShut(PipApp a, string id) => W(a).All<Door>().First(d => d.Id == id).Solid;
 
+    private static OrchardTree Tree(PipApp a) => W(a).All<OrchardTree>().First(t => t.Great);
+
+    /// <summary>The Turning Room: over the vines in spring, then the year turned from across the pit with arrows: summer dries the pool for the cage's switch, winter crusts the lava round the cage.</summary>
+    private static Step TurningRoom() => new Lambda2(new Step[]
+    {
+        Note("== the Turning Room"),
+        Check(a => W(a).All<Door>().First(d => d.Id == "v_cage").Solid, "the Big Key's cage is shut"),
+        StrikeSeason(TurnCrystal, Season.Spring),
+        PathTo(G(1, 1, 8.5f, 8.5f), 900, 0.12f),
+        Check(a => VT(a, 1, 1, 8, 2) == Tile.Water, "the pool hides its switch"),
+        Equip("bow"), Shoot(East),
+        Until(a => Vault.Current(a.Save) == Season.Summer, 60, "an arrow across the pit turns the year to summer"), Wait(40),
+        Check(a => VT(a, 1, 1, 8, 2) == Tile.Silt && VT(a, 1, 1, 10, 5) == Tile.Pit, "the pool dries, and the vines wither behind Pip"),
+        PathTo(G(1, 1, 8.5f, 2.5f), 300, 0.12f),
+        Until(a => a.Save.Has("switch:" + Vault.TurnSwitch), 30, "the switch at the bottom of the pool"),
+        Until(a => !W(a).All<Door>().First(d => d.Id == "v_cage").Solid, 60, "the cage opens"),
+        PathTo(G(1, 1, 8.5f, 8.5f), 300, 0.12f),
+        Shoot(East), Until(a => Vault.Current(a.Save) == Season.Autumn, 60, "autumn"), Wait(40),
+        Shoot(East), Until(a => Vault.Current(a.Save) == Season.Winter, 60, "winter"), Wait(40),
+        Check(a => VT(a, 1, 1, 5, 6) == Tile.Ash, "the lava round the cage crusts over"),
+        Drawn(2), Shot("v_turning_room"),
+        OpenChest(G(1, 1, 2.5f, 7.1f), North),
+        Check(a => a.Save.HasBigKey("vault"), "the vault's Big Key"),
+        PathTo(G(1, 1, 8.5f, 8.5f), 600, 0.12f),
+        Shoot(East), Until(a => Vault.Current(a.Save) == Season.Spring, 60, "spring again, for the way back"), Wait(40),
+        PathTo(G(1, 1, 13.5f, 6), 600, 0.15f),
+        StrikeSeason(TurnCrystal, Season.Summer), StrikeSeason(TurnCrystal, Season.Autumn), StrikeSeason(TurnCrystal, Season.Winter), // back to winter for what follows
+    });
+
     /// <summary>The Bloom Gallery: shut the east eye, jump both pits, shut the west eye before the first wakes.</summary>
     private static Step BloomGallery() => new Lambda2(new Step[]
     {
@@ -152,11 +181,12 @@ public static partial class TestScripts
         Drawn(2), Shot("v_cistern"),
     });
 
-    private static readonly Vector2 StairCrystal = G(2, 3, 11.5f, 4.7f), DialCrystal = G(2, 2, 6, 7.2f), ThresholdCrystal = G(2, 1, 4.5f, 9.7f);
+    private static readonly Vector2 StairCrystal = G(2, 3, 11.5f, 4.7f), DialCrystal = G(2, 2, 6, 7.2f), ThresholdCrystal = G(2, 1, 4.5f, 9.7f), OrchardCrystal = G(3, 1, 8.5f, 10.6f), TurnCrystal = G(1, 1, 13.5f, 9.7f);
 
     private static List<Step> Playthrough6()
     {
         int gems = 0;
+        int pieces = 0;
         var s = new List<Step>
         {
             Wait(30),
@@ -217,6 +247,7 @@ public static partial class TestScripts
             ForgeGallery(),
             TakeStone(4, 2, "v_emberstone"),
             StrikeSeason(DialCrystal, Season.Summer),
+            Check(a => VT(a, 2, 2, 2, 2) == Tile.Silt, "summer dries the pool"),
             Check(a => VT(a, 2, 2, 3, 10) == Tile.Pit && VT(a, 2, 2, 12, 5) == Tile.Vines, "the trellis withers but the bridge stays"),
             Check(a => Vault.GateOpen(a.Save, Season.Autumn), "the autumn wing is open for good"),
             PathTo(G(2, 3, 12, 6), 1500, 0.2f),
@@ -241,14 +272,33 @@ public static partial class TestScripts
             Check(a => VT(a, 2, 2, 2, 2) == Tile.Ice && VT(a, 2, 1, 12, 5) == Tile.Ash, "winter freezes the pool and crusts the lava"),
             Check(a => VT(a, 2, 2, 12, 5) == Tile.Vines && !W(a).All<Door>().First(d => d.Id == "v_wintergate").Solid, "the wings stay open in winter"),
             Do(a => gems = a.Save.Gems),
-            OpenChest(G(2, 1, 14.5f, 6.6f), North),
+            OpenChest(G(2, 1, 14.5f, 10.6f), North),
             Check(a => a.Save.Gems > gems && a.Save.Has("chest:v_lava"), "the gem ledge over the crusted lava"),
             Drawn(2), Shot("v_winter_threshold"),
+
+            // ---------------- the Sleeping Orchard, over the crusted lava
+            Note("== the Sleeping Orchard"),
+            PathTo(G(3, 1, 4, 5.5f), 900, 0.2f),
+            Check(a => Tree(a).Stage == 0 && !W(a).All<Pickup>().Any(p => p.Id == "hp_orchard"), "the great tree sleeps"),
+            StrikeSeason(OrchardCrystal, Season.Spring),
+            Check(a => Tree(a).Stage == 1, "it blossoms in spring"),
+            StrikeSeason(OrchardCrystal, Season.Summer),
+            Check(a => Tree(a).Stage == 2, "it fruits in summer"),
+            Drawn(2), Shot("v_orchard_summer"),
+            StrikeSeason(OrchardCrystal, Season.Autumn),
+            Check(a => a.Save.Has(Vault.OrchardFlag) && W(a).All<Pickup>().Any(p => p.Id == "hp_orchard"), "in autumn its fruit falls: a Heart Piece"),
+            Do(a => pieces = a.Save.HeartPieces),
+            PathTo(Vault.OrchardFruitPos + new Vector2(0, 1.2f), 300, 0.15f),
+            Move(new Vector2(0, -1), 30),
+            AdvanceUntil(a => a.Save.Has("got:hp_orchard") && !a.Play.HasDialogue, 600, "the orchard's Heart Piece"),
+            Check(a => a.Save.HeartPieces == pieces + 1, "one more Heart Piece"),
+            StrikeSeason(OrchardCrystal, Season.Winter),
+            PathTo(G(2, 1, 8, 6), 900, 0.2f),
 
             // ---------------- the Turning Room, the Big Key and the great door
             Note("== the Big Key and the great door"),
             Until(a => !W(a).All<Door>().First(d => d.Id == "v_turnseal").Solid, 60, "the Turning Room's seal opens"),
-            OpenChest(G(1, 1, 8, 7.1f), North),
+            TurningRoom(),
             Check(a => a.Save.HasBigKey("vault"), "the vault's Big Key"),
             PathTo(G(2, 1, 8, 1.8f), 900, 0.15f), Face(North), Press(Btn.Interact), Wait(30),
             Check(a => a.Save.Has("door:v_boss"), "the great door opens"),
@@ -290,6 +340,7 @@ public static partial class TestScripts
             {
                 foreach (var f in a.Save.Flags.Where(f => f.StartsWith("vgate:") || f.StartsWith("vseason:")).ToList()) a.Save.Flags.Remove(f);
                 if (open) foreach (var w in new[] { "summer", "autumn", "winter" }) a.Save.Set("vgate:" + w);
+                if (open) foreach (var st in Vault.Stones) a.Save.Set("got:" + st.id); // the Turning Room's seal open too
                 a.Play.WarpTo("vault", Vault.EntryPos, North);
             }));
             s.Add(Wait(70));

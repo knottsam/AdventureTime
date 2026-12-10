@@ -17,12 +17,12 @@ public enum Season { Grey, Spring, Summer, Autumn, Winter }
 /// The wings open in the order of the year, each by the season before it, and stay open once they have:
 /// spring grows the vine bridge to the summer wing, summer melts the ice before the autumn wing, and
 /// autumn's wind turns the great sails that open the winter wing. In each wing a puzzle gallery, solved
-/// with the items that wing calls for, guards the gate to its stone. Fourteen rooms:
+/// with the items that wing calls for, guards the gate to its stone. Fifteen rooms:
 ///
 ///                     (2,0) the Turning Core
 ///                            | Big Key door
-///   (1,1) Turning Room --- (2,1) Threshold
-///    Big Key, sealed until    |
+///   (1,1) Turning Room --- (2,1) Threshold ~~lava~~ (3,1) Sleeping Orchard
+///    Big Key, sealed until    |                     Heart Piece
 ///    all four stones are home |
 ///   (0,2) spring -- (1,2) Bloom Gallery -- (2,2) Dial Hall ~~vines~~ (3,2) Forge Gallery -- (4,2) summer
 ///                                             |
@@ -97,22 +97,27 @@ public static class Vault
     public static bool GateOpen(SaveData s, Season wing) => s.Has("vgate:" + wing.ToString().ToLowerInvariant());
 
     // ------------------------------------------------------------ the season tiles (cx, cy, x0, y0, x1, y1)
-    /// <summary>Pools: water, frozen to ice in winter.</summary>
+    /// <summary>Pools: water, dried to silt in summer and frozen to ice in winter.</summary>
     public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] Pools =
     {
         (2, 2, 1, 1, 3, 3),
+        (1, 1, 7, 1, 9, 3),  // the Turning Room's pool, with the cage's switch at the bottom
     };
 
     /// <summary>Trellises: a pit, with a vine bridge across it in spring.</summary>
     public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] Trellises =
     {
         (2, 2, 2, 10, 4, 10),
+        (1, 1, 10, 1, 11, 10), // across the Turning Room: too wide to jump
     };
 
     /// <summary>Lava channels: lava, crusted over enough to walk on in winter.</summary>
     public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] LavaChannels =
     {
-        (2, 1, 11, 1, 13, 10),
+        (2, 1, 11, 1, 13, 10), // the Threshold's channel, between it and the Sleeping Orchard
+        (1, 1, 5, 1, 6, 10),   // the Turning Room's moat round the Big Key's cage
+        (1, 1, 1, 1, 4, 2),
+        (1, 1, 1, 9, 4, 10),
     };
 
     /// <summary>The vine bridge over the chasm to the summer wing: grows the first time spring comes, and stays.</summary>
@@ -128,7 +133,7 @@ public static class Vault
     private static void Apply(Map m, SaveData s)
     {
         var season = Current(s);
-        foreach (var r in Pools) Each(r, (x, y) => m[x, y] = season == Season.Winter ? Tile.Ice : Tile.Water);
+        foreach (var r in Pools) Each(r, (x, y) => m[x, y] = season switch { Season.Winter => Tile.Ice, Season.Summer => Tile.Silt, _ => Tile.Water });
         foreach (var r in Trellises) Each(r, (x, y) => m[x, y] = season == Season.Spring ? Tile.Vines : Tile.Pit);
         foreach (var r in LavaChannels) Each(r, (x, y) => m[x, y] = season == Season.Winter ? Tile.Ash : Tile.Lava);
         Each(SummerBridge, (x, y) => m[x, y] = GateOpen(s, Season.Summer) ? Tile.Vines : Tile.Pit);
@@ -148,6 +153,7 @@ public static class Vault
         if (w.Map.Name != "vault") return;
         Apply(w.Map, s);
         w.RebuildStatic();
+        if (changed) foreach (var t in w.All<OrchardTree>()) t.SeasonTurned(season, w.CurrentRoom == w.Map.RoomOf(t.Pos));
         if (instant || !changed && !opened) return;
         w.App.Audio.Play(opened ? "secret" : "clear");
         w.Shake(0.25f);
@@ -175,7 +181,7 @@ public static class Vault
 
     public static MapDef Build()
     {
-        var rooms = new[] { (2, 4), (2, 3), (1, 3), (0, 3), (3, 3), (4, 3), (2, 2), (1, 2), (0, 2), (3, 2), (4, 2), (2, 1), (1, 1), (2, 0) };
+        var rooms = new[] { (2, 4), (2, 3), (1, 3), (0, 3), (3, 3), (4, 3), (2, 2), (1, 2), (0, 2), (3, 2), (4, 2), (2, 1), (1, 1), (2, 0), (3, 1) };
         var m = new Map("vault", 80, 60, Tile.Void)
         {
             IsDungeon = true,
@@ -187,7 +193,7 @@ public static class Vault
             DisplayName = "The Vault of Seasons",
         };
         // each wing in its own season's colours
-        foreach (var (cx, cy, theme) in new[] { (1, 2, "mire"), (0, 2, "mire"), (3, 2, "fire"), (4, 2, "fire"), (3, 3, "wind"), (4, 3, "wind"), (1, 3, "ice"), (0, 3, "ice") })
+        foreach (var (cx, cy, theme) in new[] { (1, 2, "mire"), (0, 2, "mire"), (3, 2, "fire"), (4, 2, "fire"), (3, 3, "wind"), (4, 3, "wind"), (1, 3, "ice"), (0, 3, "ice"), (3, 1, "mire") })
             m.RoomThemes[new Point(cx, cy)] = theme;
         var d = new RoomBuilder(m, rooms);
         var def = d.Def;
@@ -342,7 +348,7 @@ public static class Vault
         lairs.Add(Altar(d, 0, 3, new Rimefang(d.L(0, 3, 8, 4)), "Wolf of the Winter Cistern"));
 
         // ---------------- (2,1) the Threshold: the great door, the sealed Turning Room, a lava channel
-        d.OpenEW(1, 1); d.OpenNS(2, 0);
+        d.OpenEW(1, 1); d.OpenEW(2, 1); d.OpenNS(2, 0);
         d.Add(new SeasonCrystal(d.LT(2, 1, 4, 8)));
         d.Add(new Door(DoorKind.Shutter, "v_turnseal", d.L(2, 1, 0.5f, 6), true)
         {
@@ -350,18 +356,46 @@ public static class Vault
             OpenCondition = w => AllRecovered(w.Save),
         });
         d.Add(new Door(DoorKind.Boss, "v_boss", d.L(2, 1, 8, 0.5f), false));
-        d.Add(new Chest("v_lava", d.LT(2, 1, 14, 5), ItemKind.GemHoard));
+        d.Add(new Chest("v_lava", d.LT(2, 1, 14, 9), ItemKind.GemHoard));
         d.Add(new Goblin(d.LT(2, 1, 5, 4)));
         d.Add(new Goblin(d.LT(2, 1, 8, 8)));
         d.Add(new Fire(d.LT(2, 1, 6, 1), true));
         d.Add(new Fire(d.LT(2, 1, 9, 1), true));
-        d.Add(new SignPost(d.LT(2, 1, 2, 2), "WEST: the Turning Room, sealed with four empty sockets.\nNORTH: the Turning Core."));
+        d.Add(new SignPost(d.LT(2, 1, 2, 2), "WEST: the Turning Room, sealed with four empty sockets.\nNORTH: the Turning Core.\nEAST: the Sleeping Orchard, past the fire."));
 
-        // ---------------- (1,1) the Turning Room: the Big Key
-        d.Add(new Chest("v_bigkey", d.LT(1, 1, 7, 5) + new Vector2(0.5f, 0), ItemKind.BigKey, true));
-        d.Add(new Breakable(d.LT(1, 1, 1, 1), true));
-        d.Add(new Breakable(d.LT(1, 1, 1, 10), true, ItemKind.Heart));
+        // ---------------- (1,1) the Turning Room: the Big Key, and a year to turn for it
+        // A pit too wide to jump splits the room; only spring's vines cross it. On the far side the Big
+        // Key waits in a cage ringed by lava (crusted only in winter), and the cage opens to a switch at
+        // the bottom of a pool (dry only in summer). The room's crystal stays on the near side, so from
+        // the far side Pip turns the year by shooting it across the pit. A hook post on the near side
+        // is always a way back.
+        d.Fill(1, 1, 1, 3, 4, 3, Tile.Wall);
+        d.Fill(1, 1, 1, 8, 4, 8, Tile.Wall);
+        d.T(1, 1, 4, 4, Tile.Wall); d.T(1, 1, 4, 7, Tile.Wall);
+        d.Add(new Door(DoorKind.Shutter, "v_cage", d.L(1, 1, 4.5f, 6), true)
+        {
+            StartsOpen = false,
+            OpenCondition = w => w.Save.Has("switch:" + TurnSwitch),
+        });
+        d.Add(new FloorSwitch(TurnSwitch, d.LT(1, 1, 8, 2)) { IceCovers = true });
+        d.Add(new Chest("v_bigkey", d.LT(1, 1, 2, 5), ItemKind.BigKey, true));
+        d.Add(new SeasonCrystal(d.LT(1, 1, 13, 8)));
+        d.Add(new HookPost(d.LT(1, 1, 13, 4)));
+        d.Add(new Breakable(d.LT(1, 1, 7, 10), true, ItemKind.Arrows));
+        d.Add(new Breakable(d.LT(1, 1, 9, 10), true, ItemKind.Arrows));
+        d.Add(new Breakable(d.LT(1, 1, 14, 10), true, ItemKind.Heart));
+        d.Add(new Fire(d.LT(1, 1, 2, 4), true));
+        d.Add(new SignPost(d.LT(1, 1, 14, 2), "THE TURNING ROOM\nSpring to cross, summer to dry, winter to walk on fire. The year must turn for the key."));
 
+        // ---------------- (3,1) the Sleeping Orchard: a Heart Piece for a whole year watched
+        // Past the Threshold's lava, so first reached in winter. The great tree sleeps; it wakes only
+        // if Pip stays to watch spring, summer and autumn come one after another, and then lets its
+        // fruit fall: a Heart Piece.
+        d.Add(new OrchardTree(d.L(3, 1, 8, 4.5f), true));
+        foreach (var (lx, ly) in new[] { (3, 2), (12, 2), (3, 8), (12, 8) }) d.Add(new OrchardTree(d.LT(3, 1, lx, ly), false));
+        d.Add(new SeasonCrystal(d.LT(3, 1, 8, 9)));
+        d.Add(new SignPost(d.LT(3, 1, 2, 9), "THE SLEEPING ORCHARD\nThe old tree sleeps through the turning year, unless someone stays to watch it all: spring, summer, autumn."));
+        foreach (var (lx, ly) in new[] { (1, 1), (14, 1) }) d.Add(new Breakable(d.LT(3, 1, lx, ly), false));
         // ---------------- (2,0) the Turning Core: Corvin waits here
         d.Add(new SignPost(d.LT(2, 0, 7, 8), "THE TURNING CORE\nThe sockets for the five stones stand empty. Corvin is nowhere to be seen... yet."));
 
@@ -369,10 +403,17 @@ public static class Vault
         {
             w.Save.Set("visited_vault");
             foreach (var restore in lairs) restore(w);
+            if (w.Save.Has(OrchardFlag) && !w.Save.Has("got:hp_orchard")) w.Add(new Pickup(ItemKind.HeartPiece, OrchardFruitPos, "hp_orchard"));
             SetSeason(w, Current(w.Save), true);
         };
         return def;
     }
+
+    /// <summary>The switch at the bottom of the Turning Room's pool that opens the Big Key's cage.</summary>
+    public const string TurnSwitch = "v_turnpool";
+    /// <summary>Set when the Sleeping Orchard's great tree lets its fruit fall; the Heart Piece is "hp_orchard".</summary>
+    public const string OrchardFlag = "orchard_fruit";
+    public static Vector2 OrchardFruitPos => new(3 * Map.RoomW + 8, 1 * Map.RoomH + 6.6f);
 
     /// <summary>Set once each wing's gallery puzzle is solved (the forge and cistern use their switches' own flags).</summary>
     public const string BloomFlag = "v_bloom_solved", LoftFlag = "v_loft_solved";

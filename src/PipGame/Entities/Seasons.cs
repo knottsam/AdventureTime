@@ -187,3 +187,86 @@ public sealed class Stairway : Entity
 
     public override void Draw(Renderer3D r) => r.Draw(Models.Stairway, Matrix.CreateTranslation(Pos.X, 0, Pos.Y), outline: false);
 }
+
+/// <summary>
+/// A tree in the Sleeping Orchard. The small ones simply wear the vault's season. The great one sleeps,
+/// bare, until Pip stays in the orchard to watch spring, summer and autumn come one after another: it
+/// blossoms in spring, fruits in summer, and in autumn lets its fruit fall (a Heart Piece). A season
+/// turned anywhere else, or out of order, sends it back to sleep.
+/// </summary>
+public sealed class OrchardTree : Entity
+{
+    public readonly bool Great;
+    /// <summary>How far through its year the great tree has woken: 0 asleep, 1 blossom, 2 fruit, 3 fruit fallen.</summary>
+    public int Stage;
+    private static readonly Season[] Year = { Season.Spring, Season.Summer, Season.Autumn };
+    private float _shake;
+
+    public OrchardTree(Vector2 pos, bool great)
+    {
+        Pos = pos;
+        Great = great;
+        Solid = true;
+        Radius = great ? 0.9f : 0.45f;
+    }
+
+    public override void Added()
+    {
+        if (Great && W.Save.Has(Vault.OrchardFlag)) Stage = 3;
+    }
+
+    public void SeasonTurned(Season season, bool watched)
+    {
+        if (!Great || Stage >= 3) return;
+        int was = Stage;
+        if (watched && season == Year[Stage]) Stage++;
+        else Stage = watched && season == Season.Spring ? 1 : 0;
+        if (Stage == was) return;
+        _shake = 0.6f;
+        if (Stage == 0) { PlaySound("tick"); return; }
+        W.Burst(new Vector3(Pos.X, 2.6f, Pos.Y), Canopy(), 16, 2.5f, 0.12f);
+        if (Stage < 3) { PlaySound("switch"); return; }
+        // autumn: the fruit falls
+        W.Save.Set(Vault.OrchardFlag);
+        W.Add(new Pickup(ItemKind.HeartPiece, Vault.OrchardFruitPos, "hp_orchard") { Y = 2.2f });
+        PlaySound("secret");
+        W.App.Play.Toast("The old tree stirs, and lets its fruit fall.");
+    }
+
+    public override bool CanInteract => Great && Stage == 0;
+    public override string InteractLabel => "Look";
+
+    public override void Interact() =>
+        W.App.Play.Say("", new[] { "An old, old tree, fast asleep. Its bark is cold.", "It seems to be waiting for something: a whole year, perhaps." });
+
+    /// <summary>The canopy's colour: the great tree's by how far it has woken, a small one's by the season.</summary>
+    private Color Canopy()
+    {
+        var season = Great ? Stage switch { 1 => Season.Spring, 2 => Season.Summer, 3 => Season.Autumn, _ => Season.Grey } : Vault.Current(W.Save);
+        return season switch
+        {
+            Season.Spring => new Color(255, 190, 220),
+            Season.Summer => new Color(110, 190, 90),
+            Season.Autumn => new Color(232, 128, 62),
+            _ => Color.Transparent,
+        };
+    }
+
+    public override void Update(float dt)
+    {
+        if (_shake > 0) _shake -= dt;
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        float s = Great ? 1.7f : 1f;
+        float sway = _shake > 0 ? MathF.Sin(_shake * 40) * 0.05f : MathF.Sin(W.Time * 0.8f + Pos.X) * 0.015f;
+        var root = Matrix.CreateScale(s) * Matrix.CreateRotationZ(sway) * Matrix.CreateRotationY(Pos.X * 1.7f) * Matrix.CreateTranslation(Pos.X, 0, Pos.Y);
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.6f * s);
+        r.Draw(Models.OrchardTrunk, root);
+        var c = Canopy();
+        if (c.A == 0) return; // bare
+        r.Draw(Models.OrchardCanopy, root, c);
+        if (Great && Stage == 2) r.Draw(Models.OrchardFruit, root, flash: 0.2f + MathF.Sin(W.Time * 3) * 0.1f);
+    }
+}

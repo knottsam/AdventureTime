@@ -357,7 +357,11 @@ public sealed class FloorSwitch : Entity
     public bool Pressed;
     public bool Sticky = true;     // stays down once pressed
     public bool BlockOnly;
+    public bool IceCovers;          // at the bottom of a pool that freezes: ice hides it as well as water
     public Action<GameWorld> OnPress;
+
+    /// <summary>Under water (or ice, for a switch it covers) it can be seen but not stood on.</summary>
+    private bool Covered => W.TileAt(Pos) == Tile.Water || IceCovers && W.TileAt(Pos) == Tile.Ice;
 
     public FloorSwitch(string id, Vector2 pos)
     {
@@ -382,7 +386,7 @@ public sealed class FloorSwitch : Entity
                 if (Sticky) b.Locked = true;
             }
         // under water (a flooded basin in the Mirewood Sanctum) a switch can't be stood on
-        if (!BlockOnly && Vector2.Distance(W.Player.Pos, Pos) < 0.45f && W.TileAt(Pos) != Tile.Water) down = true;
+        if (!BlockOnly && Vector2.Distance(W.Player.Pos, Pos) < 0.45f && !Covered) down = true;
         if (down && !Pressed)
         {
             Pressed = true;
@@ -395,7 +399,7 @@ public sealed class FloorSwitch : Entity
 
     public override void Draw(Renderer3D r)
     {
-        if (W.TileAt(Pos) == Tile.Water) { r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, -0.32f, Pos.Y), outline: false); return; } // glimpsed under the water
+        if (Covered) { r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, -0.32f, Pos.Y), outline: false); return; } // glimpsed under the water
         r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, 0, Pos.Y), outline: false);
     }
 }

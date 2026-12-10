@@ -60,6 +60,7 @@ public static partial class Models
         SailPost = b.Build();
 
         BuildGuardians();
+        BuildOrchard();
     }
 }
 
@@ -182,5 +183,30 @@ public static partial class Models
         b.SetColor(fur).Pyramid(V(0, 0.85f, -0.85f), new Vector2(0.2f, 0.2f), V(0, 0.7f, -1.45f));
         b.SetColor(ice).Pyramid(V(0, 0.76f, -1.3f), new Vector2(0.1f, 0.1f), V(0, 0.7f, -1.5f));
         Rimefang = b.Build();
+    }
+}
+
+public static partial class Models
+{
+    // the Sleeping Orchard's trees: a gnarled trunk and bare branches; a white canopy (tinted by the season); the great tree's golden fruit
+    public static Mesh OrchardTrunk, OrchardCanopy, OrchardFruit;
+
+    private static void BuildOrchard()
+    {
+        var wood = new Color(110, 84, 66);
+        var b = new MeshBuilder();
+        b.SetColor(wood).Cylinder(V(0, 0, 0), 0.22f, 0.16f, 1.2f, 7);
+        foreach (var (a, tilt) in new[] { (0.3f, 0.7f), (2.4f, 0.6f), (4.3f, 0.8f) })
+            b.SetColor(Color.Lerp(wood, Color.Black, 0.1f)).Push(Matrix.CreateRotationX(tilt) * Matrix.CreateRotationY(a) * Matrix.CreateTranslation(0, 1.05f, 0)).Cylinder(V(0, 0, 0), 0.09f, 0.05f, 0.6f, 5).Pop();
+        OrchardTrunk = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(Color.White).Sphere(V(0, 1.55f, 0), V(0.75f, 0.5f, 0.75f), 10, 5);
+        b.SetColor(Color.White).Sphere(V(0.4f, 1.4f, 0.25f), V(0.42f, 0.36f, 0.42f), 8, 4);
+        b.SetColor(Color.White).Sphere(V(-0.35f, 1.45f, -0.3f), V(0.45f, 0.36f, 0.42f), 8, 4);
+        OrchardCanopy = b.Build();
+        b = new MeshBuilder();
+        foreach (var (x, y, z) in new[] { (0.5f, 1.25f, 0.5f), (-0.55f, 1.3f, 0.35f), (0.1f, 1.2f, 0.7f) })
+            b.SetColor(new Color(255, 196, 70)).Sphere(V(x, y, z), 0.11f, 6, 4);
+        OrchardFruit = b.Build();
     }
 }
