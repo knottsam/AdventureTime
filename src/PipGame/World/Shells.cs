@@ -1,0 +1,80 @@
+using Microsoft.Xna.Framework;
+using PipGame.Entities;
+
+namespace PipGame.World;
+
+/// <summary>
+/// The thirty glimmer shells hidden across every land: some in plain sight off the beaten path,
+/// some under a bush, a pot, a leaf pile or a snowdrift, some only reached with the hookshot or the
+/// Jump Feather. Marlo in Reedholm rewards Pip at 10, 20 and 30. Each shell is a permanent pickup
+/// with the id "shell_" + its id; they're placed after a map is built, so they never change its scatter.
+/// </summary>
+public static class Shells
+{
+    public const int Total = 30;
+
+    public enum Cover { None, Bush, Pot, Leaves, Snow }
+
+    public sealed record Spot(string Map, string Id, int X, int Y, Cover Cover = Cover.None)
+    {
+        public Vector2 Pos => new(X + 0.5f, Y + 0.5f);
+    }
+
+    public static readonly Spot[] All =
+    {
+        // Whisperwind Meadow
+        new("overworld", "ow_west", 2, 14, Cover.Bush),       // by the western woods
+        new("overworld", "ow_hollow", 13, 2, Cover.Bush),     // a corner of the ruin hollow
+        new("overworld", "ow_glade", 43, 14),                 // a glade in the north-east woods, past a cracked boulder
+        new("overworld", "ow_gap", 40, 27),                   // a gap in the eastern trees
+        new("overworld", "ow_corner", 2, 41, Cover.Bush),     // the south-west corner
+        new("overworld", "ow_leaves", 45, 30, Cover.Leaves),  // the east edge, under leaves (fan or bomb)
+        // Frostpeak Pass
+        new("frostpeak", "fp_crack", 28, 34),                 // inside the crack (jump)
+        new("frostpeak", "fp_drift", 40, 2, Cover.Snow),      // the north-east corner, under snow
+        new("frostpeak", "fp_ledge", 38, 20),                 // the strip under the east cliff
+        new("frostpeak", "fp_corner", 2, 37, Cover.Snow),     // the south-west corner, under snow
+        // Cinder Peak
+        new("cinder", "cp_ring", 23, 34),                     // the rock inside the lava ring (jump)
+        new("cinder", "cp_pot", 41, 4, Cover.Pot),            // a pot by the north-east lava
+        new("cinder", "cp_pool", 12, 26),                     // the island in the south-west lava
+        new("cinder", "cp_vault", 4, 31, Cover.Pot),          // the walled yard in the south-west
+        // the Gale Isles
+        new("galeisles", "gi_rock", 32, 36),                  // the little rock east of Landing Isle (jump)
+        new("galeisles", "gi_north", 20, 3),                  // the north tip of the windmill isle
+        new("galeisles", "gi_east", 43, 13),                  // the hookshot islet in the north-east
+        new("galeisles", "gi_west", 5, 22, Cover.Leaves),     // the west isle, under leaves
+        // Mossbrook Vale
+        new("mossbrook", "mv_ford", 9, 15),                   // the ford's stepping stone (jump)
+        new("mossbrook", "mv_islet", 38, 22),                 // the moonpetal islet (jump)
+        new("mossbrook", "mv_pond", 38, 3),                   // the grotto island (hookshot)
+        new("mossbrook", "mv_village", 24, 29, Cover.Bush),   // behind Reedholm
+        new("mossbrook", "mv_leaves", 45, 36, Cover.Leaves),  // the south-east corner, under leaves
+        // the Rootwood Burrow
+        new("burrow", "rb_pillar", 9, 18),                    // a pillar among the holes (jump)
+        new("burrow", "rb_corner", 46, 1, Cover.Pot),         // a pot in the north-east room
+        // the small caves
+        new("foxglove", "c_foxglove", 1, 1, Cover.Pot),
+        new("icicle", "c_icicle", 1, 1, Cover.Snow),
+        new("smoke", "c_smoke", 23, 6),                       // between two lava channels (jump)
+        new("gust", "c_gust", 1, 9, Cover.Leaves),
+        new("glowworm", "c_glowworm", 1, 1, Cover.Pot),
+    };
+
+    /// <summary>Adds the shells (and whatever hides them) that belong in this map.</summary>
+    public static void Place(MapDef def)
+    {
+        foreach (var s in All)
+        {
+            if (s.Map != def.Map.Name) continue;
+            def.Entities.Add(new Pickup(ItemKind.Shell, s.Pos, "shell_" + s.Id));
+            switch (s.Cover)
+            {
+                case Cover.Bush: def.Entities.Add(new Breakable(s.Pos, false)); break;
+                case Cover.Pot: def.Entities.Add(new Breakable(s.Pos, true)); break;
+                case Cover.Leaves: def.Entities.Add(new LeafPile(s.Pos, null, "shell_" + s.Id)); break;
+                case Cover.Snow: def.Entities.Add(new LeafPile(s.Pos, null, "shell_" + s.Id) { Snow = true }); break;
+            }
+        }
+    }
+}

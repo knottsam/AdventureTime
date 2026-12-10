@@ -75,7 +75,7 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 
 ## What's in the game
 
-- **Bramblewick Village**: four villagers (Elder Rowan, Mira the shopkeeper, Tobbin the fisher frog and Wren the kid), each with hints that change as you progress. Mira sells a **Healing Tonic** (40 gems, carry one): if Pip would fall, it's drunk automatically and refills four hearts. She sells arrows too, once you have a bow.
+- **Bramblewick Village**: four villagers (Elder Rowan, Mira the shopkeeper, Tobbin the fisher frog and Wren the kid), each with hints that change as you progress. Mira sells a **Healing Tonic** (40 gems, carry one, or two once Marlo gives you a spare bottle): if Pip would fall, it's drunk automatically and refills four hearts. She sells arrows too, once you have a bow.
 - **Whisperwind Meadow**: slimes, spear goblins, an archer, an armoured beetle, cuttable bushes and a hidden clearing in the east woods.
 - **The Sunken Ruin**: a 10-room dungeon with a room-locked camera and:
   - push-block and floor-switch puzzles
@@ -100,7 +100,7 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 ### Mossbrook Vale (from chapter two)
 
 - **The south road**: the ford south of Bramblewick floods every spring, and it goes down once chapter one is over. The road leads to Mossbrook Vale, a river valley with a brook crossed by a boardwalk.
-- **Reedholm**: a reed-thatched village with Ottilie the otter (she runs the ferry), Hazel the hedgehog herbalist and Pim the young beaver, who knows a few secrets once you can jump.
+- **Reedholm**: a reed-thatched village with Ottilie the otter (she runs the ferry), Hazel the hedgehog herbalist, Pim the young beaver, who knows a few secrets once you can jump, and Marlo the old tortoise, who collects glimmer shells.
 - **The marsh**: stepping stones out to a little islet, too far apart to walk. A frog could manage it.
 - **The Rootwood Burrow**: a small cave dungeon of five rooms under the vale's cliff, with holes in the floor where it has fallen in:
   - a goblins' den that seals until it's cleared, guarding the **Jump Feather**: Pip hops over a one-tile gap (straight or diagonally), or straight up when standing still. Use it on the stepping stones, over ditches and pits, and to get past things on the ground. Water won't hold him: a jump into it is a splash, a little damage and back to the bank.
@@ -146,6 +146,12 @@ Each of the five lands hides a small cave of two rooms, with a **charm** at the 
 
 Pip wears one charm at a time. The first one found is worn at once; to change, open the pack and turn to the **Charms** page (Left / Right), choose with Up / Down and press Talk (or Confirm) to wear it or take it off.
 
+Two more charms are rewards: the **Hearty Charm** (hearts you pick up heal twice as much) from Marlo for twenty glimmer shells, and the **Guard Charm** (the shield also blocks blows from the sides) from Elder Rowan at the end of the Long Swap.
+
+### Glimmer shells
+
+Thirty **glimmer shells** are hidden across every land: off the beaten track, under bushes, pots, leaf piles and snowdrifts, and on rocks and islands only the hookshot or the Jump Feather reaches. Picking one up shows how many you have at the bottom of the screen, without stopping play. Marlo in Reedholm rewards you at ten (a **spare bottle**, so you can carry two Healing Tonics), twenty (the **Hearty Charm**) and thirty (the **Golden Shell**: every gem is worth double). The pack's items page shows your count.
+
 ### Side quests and Heart Pieces
 
 Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces (and, once you have one, your charms).
@@ -159,6 +165,8 @@ Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab
 | Mira's Fire Opal | Mira (shop) | chapter three, needs bombs | Big Quiver (50 arrows) and Big Bomb Bag (30 bombs) |
 | Dagny's Ember Blade | Dagny (Cinder Peak) | needs bombs; bring her the ember ore and 100 gems | the **Ember Blade**: one more damage a hit to every foe but the bosses |
 | Hazel's Moonpetal | Hazel (Reedholm, Mossbrook Vale) | chapter two, needs the Jump Feather | Heart Piece |
+| Marlo's Glimmer Shells | Marlo (Reedholm) | chapter two | spare tonic bottle, Hearty Charm, Golden Shell |
+| The Long Swap | Tobbin, once his lure is home | a trade round all five lands: Tobbin, Wren, Old Pell, Dagny, Bryn, Ottilie, Hazel, Elder Rowan | the **Guard Charm** |
 | Bryn's Runaway Kite | Bryn (Gale Isles) | chapter four, needs the Gale Fan | Heart Piece |
 
 There are **16 Heart Pieces** in all: six from quests and ten hidden in the world (one needs bombs, three need the hookshot, three need the Jump Feather, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, and one waits on the Gale Isles' pinwheel islet). Every four pieces make a new heart.
@@ -213,7 +221,7 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `collect` (all thirty glimmer shells can be reached and none sits on anything else; shells picked up from a bush, a stepping stone, leaves and the hookshot island; Marlo's three rewards and what each does; the whole Long Swap and the Guard Charm), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.

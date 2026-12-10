@@ -313,7 +313,8 @@ public sealed partial class PlayScene
         ui.Font.Draw(sb, safe > 0 ? "The Stones" : "???", new Vector2(r.X + 196, y + 2), safe > 0 ? ink : ink * 0.4f, 3, false);
         if (safe > 0) ui.Font.Draw(sb, $"{safe} of 4 safe", new Vector2(r.X + 196, y + 27), new Color(100, 68, 84), 2, false);
         y += 42;
-        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - (S.Shells > 0 ? 100 : 72)), ink, 3, false);
+        if (S.Shells > 0) ui.Font.Draw(sb, $"Glimmer Shells: {S.Shells} of {PipGame.World.Shells.Total}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
 
         // right column: quest + controls
         int rx = r.X + 590;
@@ -359,18 +360,19 @@ public sealed partial class PlayScene
         var soft = new Color(100, 68, 84);
         var accent = new Color(240, 128, 46);
         ui.Font.DrawCentered(sb, "CHARMS", new Vector2(r.X + 330, r.Y + 46), accent, 4);
-        int y = r.Y + 96;
+        int y = r.Y + 88;
         for (int i = 0; i < SaveData.Charms.Length; i++)
         {
             string id = SaveData.Charms[i];
             bool have = S.HasCharm(id), worn = S.Wearing(id);
-            if (i == _charmSel) ui.Rect(sb, new Rectangle(r.X + 30, y - 8, 680, 84), accent * 0.18f);
+            if (i == _charmSel) ui.Rect(sb, new Rectangle(r.X + 30, y - 6, 680, 64), accent * 0.18f);
             var icon = ui.CharmIcons[i];
-            sb.Draw(icon, new Rectangle(r.X + 48, y, 50, 50), have ? Color.White : Color.Black * 0.25f);
+            sb.Draw(icon, new Rectangle(r.X + 50, y + 2, 44, 44), have ? Color.White : Color.Black * 0.25f);
             ui.Font.Draw(sb, have ? CharmName(i) : "???", new Vector2(r.X + 120, y + 2), have ? ink : ink * 0.4f, 3, false);
-            if (worn) ui.Font.Draw(sb, "WORN", new Vector2(r.X + 630, y + 4), accent, 2, false);
-            ui.Font.Draw(sb, ui.Font.Wrap(have ? CharmText(i) + "." : "Hidden in a cave somewhere.", 2, 570), new Vector2(r.X + 120, y + 30), have ? soft : soft * 0.6f, 2, false);
-            y += 88;
+            if (worn) ui.Font.Draw(sb, "WORN", new Vector2(r.X + 630, y + 2), accent, 2, false);
+            string hint = i switch { 5 => "Marlo in Reedholm might know.", 6 => "Someone will part with it, in a roundabout way.", _ => "Hidden in a cave somewhere." };
+            ui.Font.Draw(sb, have ? CharmText(i) + "." : hint, new Vector2(r.X + 120, y + 30), have ? soft : soft * 0.6f, 2, false);
+            y += 66;
         }
 
         int rx = r.X + 760;
@@ -383,7 +385,7 @@ public sealed partial class PlayScene
             ui.Font.Draw(sb, ui.Font.Wrap(CharmName(w), 3, 230), new Vector2(rx + 90, r.Y + 88), ink, 3, false);
         }
         else ui.Font.Draw(sb, "Nothing yet.", new Vector2(rx, r.Y + 80), soft, 2, false);
-        string help = In.Expand("Pip can wear one charm at a time. Each small cave in the five lands keeps one.\n\nUp / Down: choose.\n{Interact}: wear it, or take it off.");
+        string help = In.Expand("Pip can wear one charm at a time. Each small cave in the five lands keeps one; the rest are rewards.\n\nUp / Down: choose.\n{Interact}: wear it, or take it off.");
         ui.Font.Draw(sb, ui.Font.Wrap(help, 2, 320), new Vector2(rx, r.Y + 200), ink, 2, false);
         ui.Font.Draw(sb, $"Found {SaveData.Charms.Count(S.HasCharm)} of {SaveData.Charms.Length}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
         ui.Font.DrawCentered(sb, "< LEFT: SIDE QUESTS    RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
@@ -400,12 +402,23 @@ public sealed partial class PlayScene
         ui.Font.DrawCentered(sb, "SIDE QUESTS", new Vector2(r.X + 330, r.Y + 46), accent, 4);
         var log = Quests.Log(S);
         int y = r.Y + 92;
+        // when there's no room for every finished quest on a line of its own, they share one list at the end
+        string doneList = null;
+        {
+            int need = log.Sum(q => q.Done ? 30 : 36 + ui.Font.Wrap(q.Status, 2, 600).Split('\n').Length * 20);
+            if (need > r.Bottom - 50 - y)
+            {
+                doneList = "Also done: " + string.Join(", ", log.Where(q => q.Done).Select(q => q.Title)) + ".";
+                log = log.Where(q => !q.Done).ToList();
+            }
+        }
         if (log.Count == 0)
             ui.Font.Draw(sb, ui.Font.Wrap("No requests yet. Villagers sometimes need a hand: talk to everyone you meet!", 2, 560), new Vector2(r.X + 50, y), ink, 2, false);
         // finished quests take one line; the gaps shrink so seven or more still fit above the footer
         var wrapped = log.Select(q => q.Done ? null : ui.Font.Wrap(q.Status, 2, 600)).ToList();
         var heights = wrapped.Select(w => w == null ? 26 : 32 + w.Split('\n').Length * 20).ToList();
-        int gap = log.Count == 0 ? 0 : Math.Clamp((r.Bottom - 50 - y - heights.Sum()) / log.Count, 4, 30);
+        int doneH = doneList == null ? 0 : ui.Font.Wrap(doneList, 2, 620).Split('\n').Length * 20;
+        int gap = log.Count == 0 ? 0 : Math.Clamp((r.Bottom - 50 - y - heights.Sum() - doneH) / log.Count, 4, 30);
         for (int i = 0; i < log.Count; i++)
         {
             var q = log[i];
@@ -415,6 +428,7 @@ public sealed partial class PlayScene
             else ui.Font.Draw(sb, wrapped[i], new Vector2(r.X + 80, y + 30), new Color(100, 68, 84), 2, false);
             y += heights[i] + gap;
         }
+        if (doneList != null) ui.Font.Draw(sb, ui.Font.Wrap(doneList, 2, 620), new Vector2(r.X + 50, y), new Color(70, 150, 80), 2, false);
 
         int rx = r.X + 720;
         ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);

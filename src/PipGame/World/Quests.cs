@@ -19,7 +19,9 @@ public static class Quests
     }
 
     /// <summary>Lets a villager's quest take over the conversation. Returns true if it did.</summary>
-    public static bool Talk(GameWorld w, Npc npc)
+    public static bool Talk(GameWorld w, Npc npc) => npc.Name == "Marlo" ? ShellTalk(w) : QuestTalk(w, npc) || Trade(w, npc);
+
+    private static bool QuestTalk(GameWorld w, Npc npc)
     {
         var s = w.Save;
         var play = w.App.Play;
@@ -222,6 +224,127 @@ public static class Quests
         return false;
     }
 
+    // ================================================================== Marlo's glimmer shells
+
+    /// <summary>The shell counts Marlo rewards.</summary>
+    public static readonly int[] ShellRewards = { 10, 20, 30 };
+
+    /// <summary>Marlo: an introduction, then one reward per talk for each ten shells.</summary>
+    private static bool ShellTalk(GameWorld w)
+    {
+        var s = w.Save;
+        var play = w.App.Play;
+        if (!s.Has("q:shells:start"))
+        {
+            s.Set("q:shells:start");
+            play.Say("Marlo", new[]
+            {
+                "Ah, a young traveller. Do you know what a GLIMMER SHELL is? No? They shine like a pearl in the moonlight.",
+                $"The river carried them all over the five lands long ago. There are {Shells.Total} of them, if my old books are right.",
+                "Bring me ten and I'll give you something useful. Twenty, something better. All thirty... well. You'll see.",
+                s.Shells > 0 ? $"Oh! You've already got {s.Shells}. Splendid! Come and talk to me again." : "Keep your eyes open, little fox. Under bushes, under leaves, on rocks out in the water...",
+            });
+            return true;
+        }
+        int next = ShellRewards.FirstOrDefault(n => !s.Has("shells:" + n));
+        if (next == 0 || s.Shells < next) return false; // nothing to give yet: his usual words
+        bool more = ShellRewards.Any(n => n > next && !s.Has("shells:" + n) && s.Shells >= n);
+        switch (next)
+        {
+            case 10:
+                play.Say("Marlo", new[] { "Ten glimmer shells! Look at them shine.", "Here's an old bottle of mine. It holds a HEALING TONIC, and I've filled it for you. Now you can carry two." }, () =>
+                {
+                    s.Set("shells:10");
+                    s.Tonics = Math.Min(s.MaxTonics, s.Tonics + 1);
+                    w.App.Audio.Play("itemget");
+                    play.Say("", new[] { "You got a SPARE BOTTLE, full of Healing Tonic!\nYou can carry two tonics now. Mira sells refills." }, () => MoreShells(w, more));
+                });
+                break;
+            case 20:
+                play.Say("Marlo", new[] { "Twenty! Your eyes are sharper than mine ever were.", "When I was young I found this charm in a shell bed. It never did much for me. Tortoises don't fight much." }, () =>
+                {
+                    s.Set("shells:20");
+                    play.GiveItem(ItemKind.CharmHearty, true);
+                });
+                break;
+            default:
+                play.Say("Marlo", new[] { "All THIRTY. I never thought I'd see the whole set in my lifetime.", "Then you should have the one I found first. The only golden one. It brings luck to whoever carries it." }, () =>
+                {
+                    s.Set("shells:30");
+                    play.GiveItem(ItemKind.GoldenShell, true);
+                });
+                break;
+        }
+        return true;
+    }
+
+    private static void MoreShells(GameWorld w, bool more)
+    {
+        if (more) w.App.Play.Say("Marlo", new[] { "And there's more where that came from! Talk to me again." });
+    }
+
+    // ================================================================== the trading chain
+
+    /// <summary>One swap in the chain: Pip carries Item from From to To, who's found Where.</summary>
+    public sealed record Swap(string From, string Item, string To, string Where);
+
+    /// <summary>
+    /// The Long Swap, round all five lands. SaveData.TradeStep counts the swaps made: at step k (1 to 7)
+    /// Pip carries Trades[k - 1].Item; at step 8 Elder Rowan has given the Guard Charm.
+    /// </summary>
+    public static readonly Swap[] Trades =
+    {
+        new("Tobbin", "PAINTED FLOAT", "Wren", "in Bramblewick"),
+        new("Wren", "KNITTED MITTENS", "Old Pell", "on Frostpeak"),
+        new("Old Pell", "FROSTBERRY JAM", "Dagny", "on Cinder Peak"),
+        new("Dagny", "SPARKLY GEODE", "Bryn", "on the Gale Isles"),
+        new("Bryn", "KITE STRING", "Ottilie", "at the Reedholm ferry"),
+        new("Ottilie", "REED BASKET", "Hazel", "in Reedholm"),
+        new("Hazel", "SLEEPY TEA", "Elder Rowan", "in Bramblewick"),
+    };
+
+    public static int TradeDone => Trades.Length + 1;
+
+    /// <summary>What each person in the chain says when Pip hands something over (the first, Tobbin, just gives).</summary>
+    private static readonly string[][] TradeLines =
+    {
+        new[] { "Ribbit! Since you brought my lure back, I've been tidying the tackle box.", "Look at this old PAINTED FLOAT. Wren's always admiring it. Would you take it to her?" },
+        new[] { "Tobbin's float! It's so bright! I'm going to hang it in my window.", "Here, take these KNITTED MITTENS. Grandma made them, but they're far too big for me. Somebody somewhere cold might want them." },
+        new[] { "Mittens? Hoo! My old wingtips haven't been this warm in thirty winters.", "Take this jar of FROSTBERRY JAM. Too sweet for an owl. Miners have a sweet tooth, I hear." },
+        new[] { "Frostberry jam?! On toast, after a long dig... fox, you're a treasure.", "I dug this SPARKLY GEODE out of the rock. Pretty, but no use to a mole. Somebody up on the sky isles loves shiny things." },
+        new[] { "Oh, it glitters like a star! It's going on the Comet's tail.", "Have a spool of KITE STRING. Strongest string there is. The ferry otter down south is always mending ropes." },
+        new[] { "Kite string! Strong enough to hold the ferry in a flood. Thank you, little fox!", "Take this REED BASKET. I wove one too many. Hazel's always wanting a basket for her herbs." },
+        new[] { "A new basket! My old one is more hole than basket. Let me fill it for you...", "There. A pouch of SLEEPY TEA. You know someone who needs a good night's rest, I'd wager." },
+        new[] { "Sleepy tea? Ah, Pip. I've not slept well since the ground first shook. That's very kind.", "Here. I wore this charm when I was young and foolish. It saved my tail more than once. Your turn now." },
+    };
+
+    /// <summary>The trading chain: starts with Tobbin once his lure is home, then each person swaps with the next.</summary>
+    private static bool Trade(GameWorld w, Npc npc)
+    {
+        var s = w.Save;
+        var play = w.App.Play;
+        int k = s.TradeStep;
+        if (k >= TradeDone) return false;
+        if (k == 0)
+        {
+            if (npc.Name != Trades[0].From || !s.Has("q:lure:done")) return false;
+        }
+        else if (npc.Name != Trades[k - 1].To) return false;
+        play.Say(npc.Name, TradeLines[k], () =>
+        {
+            s.TradeStep = k + 1;
+            if (k == Trades.Length)
+            {
+                play.GiveItem(ItemKind.CharmGuard, true);
+                return;
+            }
+            var t = Trades[k];
+            w.App.Audio.Play("itemget");
+            play.Say("", new[] { $"You got the {t.Item}!\nTake it to {t.To} {t.Where}." });
+        });
+        return true;
+    }
+
     /// <summary>The quest log shown in the pack.</summary>
     public static List<Entry> Log(SaveData s)
     {
@@ -247,6 +370,13 @@ public static class Quests
             "A moonpetal grows on the islet in Mossbrook's marsh. The stones are far apart.", "Take the moonpetal to Hazel in Reedholm.", s.Has("got:moonpetal"));
         Add("Bryn's Runaway Kite", s.Has("q:kite:start") || s.Has("got:kite"), s.Has("q:kite:done"),
             "Bryn's kite fell into the ruin hollow, under the leaves. Blow them clear with the Gale Fan.", "Take the Comet back to Bryn on the Gale Isles.", s.Has("got:kite"));
+        int next = ShellRewards.FirstOrDefault(n => !s.Has("shells:" + n));
+        Add("Marlo's Glimmer Shells", s.Has("q:shells:start") || s.Shells > 0, next == 0,
+            $"Found {s.Shells} of {Shells.Total}. " + (s.Has("q:shells:start") ? $"Marlo in Reedholm has a reward at {next}." : "An old tortoise in Reedholm collects them."),
+            $"Found {s.Shells} of {Shells.Total}. Show them to Marlo in Reedholm for a reward.", next > 0 && s.Shells >= next && s.Has("q:shells:start"));
+        int k = s.TradeStep;
+        Add("The Long Swap", k > 0, k >= TradeDone,
+            "", k is > 0 and <= 7 ? $"Carrying the {Trades[k - 1].Item.ToLowerInvariant()}. Take it to {Trades[k - 1].To} {Trades[k - 1].Where}." : "", true);
         return l;
     }
 }

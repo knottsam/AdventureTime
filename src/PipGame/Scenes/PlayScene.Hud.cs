@@ -84,7 +84,7 @@ public sealed partial class PlayScene
         var counters = new List<(Texture2D icon, string text)> { (ui.GemIcon, S.Gems.ToString("000")) };
         if (S.HasBow) counters.Add((ui.ArrowIcon, S.Arrows.ToString("00")));
         if (S.HasBombs) counters.Add((ui.BombIcon, S.Bombs.ToString("00")));
-        if (S.HasTonic) counters.Add((ui.TonicIcon, ""));
+        if (S.Tonics > 0) counters.Add((ui.TonicIcon, S.Tonics > 1 ? "x" + S.Tonics : ""));
         if (World.Map.IsDungeon)
         {
             counters.Add((ui.KeyIcon, "x" + S.Keys(World.Map.Name)));

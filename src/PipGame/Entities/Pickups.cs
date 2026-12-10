@@ -60,6 +60,10 @@ public sealed class Pickup : Entity
         ItemKind.CharmWhirl => Models.Charms[2],
         ItemKind.CharmCloud => Models.Charms[3],
         ItemKind.CharmLodestone => Models.Charms[4],
+        ItemKind.CharmHearty => Models.Charms[5],
+        ItemKind.CharmGuard => Models.Charms[6],
+        ItemKind.Shell => Models.Shell,
+        ItemKind.GoldenShell => Models.GoldenShell,
         _ => Models.Cube,
     };
 
@@ -118,7 +122,7 @@ public sealed class Pickup : Entity
                 if (!W.BoxBlocked(next, 0.08f, this, ignoreEntities: true, forFlying: true)) Pos = next;
             }
         }
-        float reach = Kind is >= ItemKind.CharmClover and <= ItemKind.CharmLodestone or ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        float reach = Kind is >= ItemKind.CharmClover and <= ItemKind.CharmGuard or ItemKind.GoldenShell or ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
         float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer ? 1.2f : 0.25f;
         if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();
@@ -130,19 +134,19 @@ public sealed class Pickup : Entity
         switch (Kind)
         {
             case ItemKind.Heart:
-                s.Hp = Math.Min(s.MaxHp, s.Hp + 2);
+                s.Hp = Math.Min(s.MaxHp, s.Hp + (s.Wearing("hearty") ? 4 : 2)); // the Hearty Charm doubles it
                 PlaySound("heart");
                 break;
             case ItemKind.GemGreen:
-                s.Gems = Math.Min(999, s.Gems + 1);
+                s.Gems = Math.Min(999, s.Gems + 1 * s.GemMultiplier);
                 PlaySound("gem");
                 break;
             case ItemKind.GemBlue:
-                s.Gems = Math.Min(999, s.Gems + 5);
+                s.Gems = Math.Min(999, s.Gems + 5 * s.GemMultiplier);
                 PlaySound("gem");
                 break;
             case ItemKind.GemRed:
-                s.Gems = Math.Min(999, s.Gems + 20);
+                s.Gems = Math.Min(999, s.Gems + 20 * s.GemMultiplier);
                 PlaySound("gem");
                 break;
             case ItemKind.Arrows:
@@ -152,6 +156,13 @@ public sealed class Pickup : Entity
             case ItemKind.Bombs:
                 s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 4);
                 PlaySound("gem");
+                break;
+            case ItemKind.Shell:
+                // no item-get pause: a glimmer shell is a quick sparkle and a word at the bottom of the screen
+                s.Shells++;
+                PlaySound("shell");
+                W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), new Color(250, 230, 255), 10, 2.5f, 0.07f, true);
+                W.App.Play.Toast(s.Shells >= Shells.Total ? $"Glimmer Shell! That's all {Shells.Total}!" : $"Glimmer Shell! {s.Shells} of {Shells.Total}");
                 break;
             default:
                 // big items go through the item-get sequence
@@ -167,8 +178,9 @@ public sealed class Pickup : Entity
         if (Life > 0 && Life < 3 && (int)(Life * 10) % 2 == 0) return;
  float hover = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Key ? 0.45f + MathF.Sin(W.Time * 3) * 0.1f : 0.25f;
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.25f, 0.6f);
-        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 1.2f : Kind == ItemKind.Bombs ? 0.8f : 1f;
-        float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f : 0;
+        float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 1.2f : Kind is ItemKind.Shell or ItemKind.GoldenShell ? 1.7f : Kind == ItemKind.Bombs ? 0.8f : 1f;
+        float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f
+            : Kind is ItemKind.Shell or ItemKind.GoldenShell ? 0.12f + MathF.Max(0, MathF.Sin(W.Time * 2.2f + Pos.X)) * 0.25f : 0; // a glimmer shell shimmers now and then
         r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Matrix.CreateRotationY(W.Time * 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
         if (Kind is ItemKind.Sunstone or ItemKind.Emberstone && W.Rng.NextDouble() < 0.2)
             W.Burst(new Vector3(Pos.X, hover + 0.3f, Pos.Y), new Color(255, 240, 150), 1, 1.5f, 0.06f, true);

@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon, ShellIcon;
     /// <summary>One icon for each charm, in the order of SaveData.Charms.</summary>
     public readonly Texture2D[] CharmIcons;
     public readonly PixelFont Font;
@@ -214,6 +214,18 @@ public sealed class Ui
             "...OCO...",
         }, new() { ['O'] = new Color(30, 40, 70), ['B'] = new Color(120, 180, 240), ['W'] = new Color(250, 244, 226), ['G'] = new Color(250, 198, 60), ['C'] = new Color(112, 72, 44) });
 
+        ShellIcon = Icon(new[]
+        {
+            "...OOO...",
+            "..OPWPO..",
+            ".OPWPWPO.",
+            "OPWPWPWPO",
+            "OWPWPWPWO",
+            "OPWPWPWPO",
+            ".OPWPWPO.",
+            "..OOHOO..",
+            "...OHO...",
+        }, new() { ['O'] = new Color(90, 50, 70), ['P'] = new Color(244, 180, 200), ['W'] = new Color(255, 236, 230), ['H'] = new Color(200, 130, 160) });
         CharmIcons = new Texture2D[Models.CharmColours.Length];
         for (int i = 0; i < CharmIcons.Length; i++)
             CharmIcons[i] = Icon(new[]

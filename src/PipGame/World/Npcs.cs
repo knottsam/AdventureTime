@@ -99,9 +99,9 @@ public static class Npcs
                 "Your quiver's already full, dear! Go and use some.", "Pleasure doing business! Mind the pointy end."));
             if (s.HasBombs) stock.Add(new("Bombs 20", 20, () => s.Bombs >= s.MaxBombs, () => s.Bombs = Math.Min(s.MaxBombs, s.Bombs + 5),
                 "You can't carry any more bombs, dear!", "Pleasure doing business! Careful with those."));
-            stock.Add(new("Tonic " + TonicCost, TonicCost, () => s.HasTonic, () => s.HasTonic = true,
-                "You've already got one, dear! Drink it before you buy another.",
-                "One Healing Tonic! If you take a fall, you'll gulp it down without even thinking. Come back for another after."));
+            stock.Add(new("Tonic " + TonicCost, TonicCost, () => s.Tonics >= s.MaxTonics, () => s.Tonics++,
+                s.MaxTonics > 1 ? "Both your bottles are full, dear! Drink one before you buy another." : "You've already got one, dear! Drink it before you buy another.",
+                s.MaxTonics > 1 ? "One Healing Tonic! If you take a fall, you'll gulp one down without even thinking. Room for two in that pack of yours." : "One Healing Tonic! If you take a fall, you'll gulp it down without even thinking. Come back for another after."));
 
             string question = s.HasBombs ? "What'll it be? Ten arrows, five bombs, or a Healing Tonic?"
                 : s.HasBow ? "What'll it be? Ten arrows, or a Healing Tonic? A Tonic picks you right back up if you fall."

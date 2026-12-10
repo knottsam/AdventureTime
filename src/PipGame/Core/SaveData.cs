@@ -22,14 +22,25 @@ public sealed class SaveData
     /// <summary>The charm Pip is wearing ("" for none). Charms are found in the small caves, one in each land; one is worn at a time.</summary>
     public string Charm { get; set; } = "";
     /// <summary>Every charm, in the order the pack lists them.</summary>
-    public static readonly string[] Charms = { "clover", "swift", "whirl", "cloud", "lodestone" };
+    public static readonly string[] Charms = { "clover", "swift", "whirl", "cloud", "lodestone", "hearty", "guard" };
     public bool HasCharm(string c) => Has("charm:" + c);
     [System.Text.Json.Serialization.JsonIgnore] public bool AnyCharm => Charms.Any(HasCharm);
     public bool Wearing(string c) => Charm == c;
     public int Bombs { get; set; }
     public int MaxBombs { get; set; } = 20;
     public int HeartPieces { get; set; }
-    public bool HasTonic { get; set; }          // Mira's Healing Tonic: drunk automatically instead of falling
+    /// <summary>Healing Tonics in the pack: one is drunk automatically instead of falling. Mira sells them; there's room for MaxTonics.</summary>
+    public int Tonics { get; set; }
+    /// <summary>Tonic bottles Pip owns: one from the start, two once Marlo gives Pip a spare bottle for ten glimmer shells.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int MaxTonics => Has("shells:10") ? 2 : 1;
+    /// <summary>Saves from before tonics were counted stored a yes or no; reading one gives the tonic back.</summary>
+    public bool HasTonic { get => Tonics > 0; set { if (value && Tonics == 0) Tonics = 1; } }
+    /// <summary>Glimmer shells picked up (see World.Shells).</summary>
+    public int Shells { get; set; }
+    /// <summary>How far along the Reedholm trading chain Pip is (see Quests.Trades): 0 not started, Quests.Trades.Length when done.</summary>
+    public int TradeStep { get; set; }
+    /// <summary>The Golden Shell (Marlo's reward for all thirty shells) doubles every gem.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int GemMultiplier => Has("shells:30") ? 2 : 1;
     /// <summary>Dagny forged the Ember Blade (chapter three side quest): the sword does one more damage to ordinary foes.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool HasBlade => Has("q:blade:done");
     public const int BladeCost = 100;

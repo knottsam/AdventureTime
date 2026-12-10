@@ -12,7 +12,14 @@ public static class Maps
     public static readonly Vector2 RuinExitPos = new(24.5f, 4.2f);
     public static readonly Vector2 DungeonEntryPos = new(24.0f, 45.4f);
 
-    public static MapDef Build(string name) => name switch
+    public static MapDef Build(string name)
+    {
+        var def = BuildMap(name);
+        Shells.Place(def);
+        return def;
+    }
+
+    private static MapDef BuildMap(string name) => name switch
     {
         "dungeon" => Dungeon(),
         "frostpeak" => Frostpeak.Build(),

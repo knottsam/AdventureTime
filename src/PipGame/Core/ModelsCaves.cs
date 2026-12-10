@@ -18,6 +18,8 @@ public static partial class Models
         new(236, 150, 64),   // whirl
         new(236, 240, 252),  // cloud
         new(170, 72, 96),    // lodestone
+        new(236, 104, 132),  // hearty
+        new(112, 136, 200),  // guard
     };
 
     private static void BuildCaves()

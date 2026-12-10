@@ -516,11 +516,11 @@ public sealed class Player : Entity
     {
         if (State is St.Dead or St.Falling or St.Transition or St.Hold or St.Pulled) return false;
         if (Invuln > 0) return false;
-        // shield blocks frontal attacks
+        // the shield blocks blows from in front; with the Guard Charm, from the sides as well
         if (Blocking && hit.Kind != HitKind.Explosion)
         {
             var toSrc = hit.From - Pos;
-            if (toSrc.LengthSquared() > 0.0001f && Vector2.Dot(Vector2.Normalize(toSrc), FacingDir) > 0.4f)
+            if (toSrc.LengthSquared() > 0.0001f && Vector2.Dot(Vector2.Normalize(toSrc), FacingDir) > (S.Wearing("guard") ? -0.2f : 0.4f))
             {
                 W.App.Audio.Play("block");
                 W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y) + new Vector3(FacingDir.X, 0, FacingDir.Y) * 0.4f, Pal.Gold, 5, 2.5f, 0.07f, true);
@@ -549,14 +549,14 @@ public sealed class Player : Entity
         if (S.Hp <= 0 && S.HasTonic)
         {
             // Mira's Healing Tonic: drunk on the spot instead of falling
-            S.HasTonic = false;
+            S.Tonics--;
             S.Hp = Math.Min(S.MaxHp, 8);
             Invuln = 2f;
             Chill = 0;
             W.App.Audio.Play("heart");
             W.App.Audio.Play("secret");
             W.Burst(new Vector3(Pos.X, 0.6f, Pos.Y), new Color(120, 240, 160), 24, 3.5f, 0.1f, true);
-            W.App.Play.Toast("You drank the Healing Tonic!");
+            W.App.Play.Toast(S.Tonics > 0 ? "You drank a Healing Tonic! One left." : "You drank the Healing Tonic!");
             return;
         }
         if (S.Hp <= 0)

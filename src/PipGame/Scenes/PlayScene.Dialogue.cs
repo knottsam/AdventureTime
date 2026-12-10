@@ -81,6 +81,9 @@ public sealed partial class PlayScene
         _bannerTime = 3.2f;
     }
 
+    /// <summary>The message showing at the bottom of the screen, if any (for the tests).</summary>
+    public string CurrentToast => _toastTime > 0 ? _toast : null;
+
     public void Toast(string text)
     {
         _toast = In.Expand(text);

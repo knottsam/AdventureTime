@@ -35,7 +35,7 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
 - `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count. About one full run in five takes about three minutes instead of 20 seconds: a few of the first scripts to start run very slowly while the rest run normally, and every check still passes. The cause is unknown (perhaps Windows throttling some game windows); it costs only time.
-- The 21 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving vale caves. One after another they take about 105 seconds.
+- The 22 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving vale caves collect. One after another they take about 110 seconds.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
 - Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` / `Chapter3Start` / `Chapter4Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
@@ -52,14 +52,15 @@ src/PipGame/
               Input + Bindings (remappable controls), Audio (synthesised), SaveData, Settings
   World/      Map (tiles), GameWorld (entities, camera, collision), Maps (which map is which),
               one file per later chapter (Frostpeak, Cinder, Gale, GaleSpire, Mossbrook, Caves (the five small caves and their mouths); chapter one's
-              meadow and Sunken Ruin are in Maps.cs, and Maps.All lists every map), RoomBuilder (dungeon rooms), Npcs, Quests
+              meadow and Sunken Ruin are in Maps.cs, and Maps.All lists every map), RoomBuilder (dungeon rooms), Npcs, Quests (side quests, Marlo, the Long Swap),
+              Shells (where the thirty glimmer shells are)
   Entities/   Player, Enemies (base Enemy class and chapter-one foes), Frost, Fire, Wind, Vale (Gulper), Boss1-4,
               Props, Pickups
   Scenes/     PlayScene (life cycle, update, draw, saving) with .Dialogue, .Hud, .Items and .Menus
               (pause, Controls screen, inventory, game over) as partial-class files, MenuScenes (title,
               chapter endings)
   Testing/    TestRunner, TestScripts (list and helpers) with .Chapter1-.Chapter4, .Quests and
-              .Systems, .Vale, .Caves, TrapSearch
+              .Systems, .Vale, .Caves, .Collect, TrapSearch
 ```
 
 Conventions worth knowing:
@@ -76,8 +77,8 @@ Conventions worth knowing:
 
 ## Where things stand
 
-- Sam has play-tested chapters one to three since the recent audio, saving and HUD changes and is happy with them; chapter four, Mossbrook Vale and the caves haven't been played yet.
-- Recent work, newest first: five small caves with a charm each (Caves.cs; the pack's Charms page; worn charms change drops, roll, spin charge, falls and gem pickup), Mossbrook Vale (the south road, Reedholm, the Rootwood Burrow, the Jump Feather, Gulper, Hazel's moonpetal, jump secrets in the older maps), rebuilt cracked walls and boulders, the Ember Blade, the parallel test runner, splitting PlayScene and TestScripts into partial-class files, tests starting from an empty save folder, boss banners placed clear of Pip, autosave with safe save files, positional sound effects, the `audio` test script, stereo music, music fades, and a warmer, softer sound overall. `git log` has the details.
+- Sam has play-tested chapters one to three since the recent audio, saving and HUD changes and is happy with them; chapter four, Mossbrook Vale, the caves, the glimmer shells and the Long Swap haven't been played yet.
+- Recent work, newest first: thirty glimmer shells (Shells.cs places them after a map is built; Marlo the tortoise in Reedholm rewards 10, 20 and 30: a second tonic bottle, the Hearty Charm, the Golden Shell), the Long Swap trading chain (Quests.Trades, SaveData.TradeStep; ends with Rowan's Guard Charm), Healing Tonics counted (SaveData.Tonics), five small caves with a charm each (Caves.cs; the pack's Charms page; worn charms change drops, roll, spin charge, falls and gem pickup), Mossbrook Vale (the south road, Reedholm, the Rootwood Burrow, the Jump Feather, Gulper, Hazel's moonpetal, jump secrets in the older maps), rebuilt cracked walls and boulders, the Ember Blade, the parallel test runner, splitting PlayScene and TestScripts into partial-class files, tests starting from an empty save folder, boss banners placed clear of Pip, autosave with safe save files, positional sound effects, the `audio` test script, stereo music, music fades, and a warmer, softer sound overall. `git log` has the details.
 
 ## Files and git
 

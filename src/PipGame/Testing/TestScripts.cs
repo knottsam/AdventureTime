@@ -34,6 +34,7 @@ public static partial class TestScripts
         "saving" => Saving(),
         "vale" => Vale(),
         "caves" => CavesTour(),
+        "collect" => CollectTour(),
         _ => Smoke(),
     };
 

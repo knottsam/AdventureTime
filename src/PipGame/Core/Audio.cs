@@ -474,6 +474,7 @@ public sealed class Audio
         Add("enemydie", Mix(NoiseBurst(0.3, 0.5, 0.3, 2), Tone(500, 900, 0.18, 0, 0.5, vol: 0.2)));
         Add("gem", Notes(new[] { "E6", "B6" }, 0.06, 0, 0.25, 0.5, 2));
         Add("heart", Notes(new[] { "C6", "E6", "G6" }, 0.05, 1, 0.45, 0.5, 2));
+        Add("shell", Notes(new[] { "A5", "E6", "A6", "C#7" }, 0.07, 1, 0.35, 0.5, 3));
         Add("arrow", Mix(NoiseBurst(0.12, 0.35, 0.5, 2), Tone(1200, 600, 0.1, 3, vol: 0.15)));
         Add("draw", Tone(200, 400, 0.25, 2, vol: 0.1));
         Add("thunk", Mix(Tone(180, 90, 0.08, 1, vol: 0.5), NoiseBurst(0.05, 0.3, 0.3)));

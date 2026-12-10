@@ -93,6 +93,7 @@ public static class Mossbrook
         E.Add(Ottilie(C(21, 18)));
         E.Add(Hazel(C(6, 26)));
         E.Add(Pim(C(13, 25) + new Vector2(0.4f, 0)));
+        E.Add(Marlo(C(3, 22)));
         E.Add(new SignPost(C(23, 21), "REEDHOLM\nFerry, herbs and good company."));
         foreach (var (px, py) in new[] { (18, 26), (19, 26), (10, 31) })
             E.Add(new Breakable(C(px, py), true));
@@ -236,6 +237,19 @@ public static class Mossbrook
         {
             "Feverfew, nettle, a pinch of mint... oh! Hello, dear. I'm Hazel. Mind the herbs.",
             "If you ever cut yourself on an adventure, come and see me. Or Mira up the road. Her tonic's nearly as good as mine.",
+        };
+    });
+
+    /// <summary>Marlo, an old tortoise who collects glimmer shells; Quests.ShellTalk hands out his rewards.</summary>
+    public static Npc Marlo(Vector2 pos) => new("Marlo", Models.Tortoise, pos, MathHelper.PiOver2, w =>
+    {
+        var s = w.Save;
+        if (s.Has("shells:30"))
+            return new[] { "Thirty glimmer shells, all in a row on my shelf. I count them every morning. Thank you, Pip." };
+        return new[]
+        {
+            $"You've found {s.Shells} of the {Shells.Total} glimmer shells. Bring me ten, twenty, all thirty, and see what this old tortoise has tucked away.",
+            "They hide in all sorts of places. Under bushes, in pots, beneath leaves and snow, on rocks you have to jump or pull yourself to.",
         };
     });
 

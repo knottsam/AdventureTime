@@ -34,7 +34,7 @@ public sealed partial class PlayScene
     }
 
     /// <summary>A charm's name, by its place in SaveData.Charms.</summary>
-    public static string CharmName(int i) => new[] { "Clover Charm", "Swift Charm", "Whirl Charm", "Cloud Charm", "Lodestone Charm" }[i];
+    public static string CharmName(int i) => new[] { "Clover Charm", "Swift Charm", "Whirl Charm", "Cloud Charm", "Lodestone Charm", "Hearty Charm", "Guard Charm" }[i];
 
     /// <summary>What a charm does, in a sentence without the full stop.</summary>
     public static string CharmText(int i) => new[]
@@ -42,8 +42,10 @@ public sealed partial class PlayScene
         "Foes and pots drop hearts and gems more often",
         "Pip rolls further",
         "A spin attack charges in half the time",
-        "Falling into a pit or water doesn't hurt (lava still does)",
+        "Pits and water don't hurt (lava still does)",
         "Loose gems fly to Pip",
+        "Hearts you pick up heal twice as much",
+        "The shield blocks blows from the sides too",
     }[i];
 
     public void GiveItem(ItemKind kind, bool hold)
@@ -144,7 +146,7 @@ public sealed partial class PlayScene
                 S.Equipped = "feather";
                 text = new[] { "You got the JUMP FEATHER!", "Press {Item} to leap. Run and jump to clear a one-tile gap: a pit, a ditch or a stretch of water.\nJump in place to hop over things that sweep along the ground.\nPress {Swap} to switch items." };
                 break;
-            case ItemKind.CharmClover or ItemKind.CharmSwift or ItemKind.CharmWhirl or ItemKind.CharmCloud or ItemKind.CharmLodestone:
+            case >= ItemKind.CharmClover and <= ItemKind.CharmGuard:
             {
                 int i = kind - ItemKind.CharmClover;
                 string id = SaveData.Charms[i];
@@ -156,6 +158,10 @@ public sealed partial class PlayScene
                           : "Press {Inventory} and turn to the CHARMS page to wear it. You can wear one charm at a time." };
                 break;
             }
+            case ItemKind.GoldenShell:
+                S.Set("shells:30");
+                text = new[] { "You got the GOLDEN SHELL!", "It hums like the sea. Every gem you pick up from now on is worth twice as much." };
+                break;
             case ItemKind.Moonpetal:
                 S.Set("got:moonpetal");
                 text = new[] { "You picked a MOONPETAL!", "It glows a soft blue, even in daylight. Hazel the herbalist will be thrilled." };
