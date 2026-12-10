@@ -3,8 +3,8 @@ using Microsoft.Xna.Framework.Audio;
 namespace PipGame.Core;
 
 /// <summary>
-/// All sound is synthesised at start-up: sound effects from oscillators and noise, and the music
-/// from a tiny step sequencer with square, triangle and noise voices.
+/// All sound is synthesised at start-up: mono sound effects from oscillators and noise, and stereo
+/// music from a small step sequencer (rendered in the background; see the music section).
 /// </summary>
 public sealed class Audio
 {
@@ -62,7 +62,7 @@ public sealed class Audio
     {
         while (_built.TryDequeue(out var b))
         {
-            try { _music[b.name] = new SoundEffect(b.pcm, Rate, AudioChannels.Mono); }
+            try { _music[b.name] = new SoundEffect(b.pcm, Rate, AudioChannels.Stereo); }
             catch { continue; }
         }
 
@@ -95,7 +95,7 @@ public sealed class Audio
     {
         _dumpDir = dumpDir;
         Directory.CreateDirectory(dumpDir);
-        Console.WriteLine($"{"name",-12} {"secs",6} {"peak",6} {"rms",6} {"bright",7}");
+        Console.WriteLine($"{"name",-12} {"secs",6} {"peak",6} {"rms",6} {"bright",7} {"width",6}");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         BuildSfx();
         BuildMusic();
@@ -104,7 +104,8 @@ public sealed class Audio
 
     /// <summary>
     /// Writes every sound effect and music track to WAV files (for listening outside the game) and
-    /// prints each one's length, peak, RMS and "brightness": the share of its level above about 4 kHz.
+    /// prints each one's length, peak, RMS and "brightness": the share of its level above about 4 kHz;
+    /// for music also its stereo width, the level of left-minus-right against the middle.
     /// </summary>
     public static void Dump(string dir) => _ = new Audio(dir);
 
@@ -116,24 +117,29 @@ public sealed class Audio
             else into[name] = ToSound(data);
             return;
         }
+        short ch = (short)(into == _music ? 2 : 1); // music is interleaved stereo
         var bytes = ToPcm(data);
         using (var f = File.Create(Path.Combine(_dumpDir, (into == _music ? "music-" : "sfx-") + name + ".wav")))
         using (var w = new BinaryWriter(f))
         {
             w.Write("RIFF"u8); w.Write(36 + bytes.Length); w.Write("WAVEfmt "u8);
-            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write(16); w.Write((short)1); w.Write(ch); w.Write(Rate); w.Write(Rate * 2 * ch); w.Write((short)(2 * ch)); w.Write((short)16);
             w.Write("data"u8); w.Write(bytes.Length); w.Write(bytes);
         }
-        double sum = 0, sumHi = 0, peak = 0, lp = 0, a = 1 - Math.Exp(-2 * Math.PI * 4000 / Rate);
-        foreach (var x in data)
+        double sum = 0, sumHi = 0, side = 0, peak = 0, lp = 0, a = 1 - Math.Exp(-2 * Math.PI * 4000 / Rate);
+        for (int i = 0; i < data.Length; i += ch)
         {
+            double x = ch == 2 ? (data[i] + data[i + 1]) * 0.5 : data[i]; // measured on the mono mix
+            if (ch == 2) side += (data[i] - data[i + 1]) * (data[i] - data[i + 1]) * 0.25;
             lp += a * (x - lp);
             sum += x * x;
             sumHi += (x - lp) * (x - lp);
             peak = Math.Max(peak, Math.Abs(x));
         }
-        double rms = Math.Sqrt(sum / data.Length);
-        Console.WriteLine($"{name,-12} {data.Length / (double)Rate,6:0.00} {peak,6:0.000} {rms,6:0.000} {Math.Sqrt(sumHi / Math.Max(sum, 1e-12)),7:0.000}");
+        int frames = data.Length / ch;
+        double rms = Math.Sqrt(sum / frames);
+        Console.WriteLine($"{name,-12} {frames / (double)Rate,6:0.00} {peak,6:0.000} {rms,6:0.000} {Math.Sqrt(sumHi / Math.Max(sum, 1e-12)),7:0.000}"
+            + (ch == 2 ? $" {Math.Sqrt(side / Math.Max(sum, 1e-12)),6:0.000}" : ""));
     }
 
     public void Tick(double dt) => _clock += dt;
@@ -439,18 +445,19 @@ public sealed class Audio
     private enum Voice { Lead, Flute, Soft, Bass, Arp, Drums }
 
     /// <summary>
-    /// Renders a pattern. Each token is NOTE[:steps] (e.g. "E5:2"), "." for a rest, ".:4" for a long rest.
-    /// Drum tokens: k (kick), s (brush snare), h (shaker). Notes that ring past the end wrap round to
-    /// the start, so a looping track's last bar flows into its first.
+    /// Renders a pattern to interleaved stereo (left, right, left, ...). Each token is NOTE[:steps]
+    /// (e.g. "E5:2"), "." for a rest, ".:4" for a long rest. Drum tokens: k (kick), s (brush snare),
+    /// h (shaker). Notes that ring past the end wrap round to the start, so a looping track's last
+    /// bar flows into its first.
     /// </summary>
     private float[] Render(double bpm, int totalSteps, params (Voice v, string pattern)[] tracks)
     {
         double step = 60.0 / bpm / 2.0; // eighth notes
         int n = (int)(totalSteps * step * Rate);
-        var mix = new float[n];
+        var mix = new float[n * 2];
         foreach (var (v, pat) in tracks)
         {
-            int pos = 0;
+            int pos = 0, count = 0;
             foreach (var tokRaw in pat.Split(new[] { ' ', '\n', '|' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var parts = tokRaw.Split(':');
@@ -465,22 +472,32 @@ public sealed class Audio
                     RenderDrum(mix, start, tok);
                     continue;
                 }
-                double f = NoteFreq(tok);
-                RenderNote(mix, start, dur, f, v);
+                // the arpeggio sways gently from side to side, note by note
+                double pan = v == Voice.Arp ? (count++ % 2 == 0 ? -0.35 : 0.35) : 0;
+                RenderNote(mix, start, dur, NoteFreq(tok), v, pan);
             }
         }
         return mix;
     }
 
-    private static void RenderNote(float[] mix, int start, int dur, double f, Voice v)
+    /// <summary>Adds a sample at a frame of an interleaved stereo mix, wrapping past the end, panned -1 (left) to 1 (right).</summary>
+    private static void Put(float[] mix, int frame, double x, double pan)
+    {
+        int i = frame % (mix.Length / 2) * 2;
+        double a = (pan + 1) * Math.PI / 4; // equal power: both sides at 1 in the middle
+        mix[i] += (float)(x * Math.Cos(a) * Math.Sqrt(2));
+        mix[i + 1] += (float)(x * Math.Sin(a) * Math.Sqrt(2));
+    }
+
+    private static void RenderNote(float[] mix, int start, int dur, double f, Voice v, double pan)
     {
         double hold = dur * 0.95 / Rate; // seconds
         double attack = v switch { Voice.Flute => 0.035, Voice.Soft => 0.05, Voice.Lead => 0.015, _ => 0.004 };
         double release = v switch { Voice.Bass => 0.08, Voice.Lead => 0.12, _ => 0.2 };
         double length = v == Voice.Arp ? 1.0 : hold + release;
-        int total = Math.Min((int)(length * Rate), mix.Length);
+        int total = Math.Min((int)(length * Rate), mix.Length / 2);
         double cut = LowPass(Math.Min(f * 4, 3500)); // the battle lead's filter
-        double phase = 0, phase2 = 0, l1 = 0, l2 = 0;
+        double phase = 0, phase2 = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0;
         for (int i = 0; i < total; i++)
         {
             double t = i / (double)Rate;
@@ -506,21 +523,33 @@ public sealed class Audio
             double x = phase % 1.0 * 2 * Math.PI;
             double s = Math.Sin(x), s2 = 2 * s * Math.Cos(x), s3 = s * (3 - 4 * s * s);
             double twin = Math.Sin(phase2 % 1.0 * 2 * Math.PI);
-            double o;
+            // The leads put the tone a little left and its detuned twin a little right, which
+            // widens them; the bass and arpeggio are single voices.
             switch (v)
             {
-                case Voice.Flute: o = ((s + 0.2 * s2 + 0.06 * s3) * 0.6 + twin * 0.4) * 0.16; break;
-                case Voice.Soft: o = ((s + 0.12 * s2) * 0.6 + twin * 0.4) * 0.17; break;
-                case Voice.Bass: o = (s + 0.3 * s2 + 0.1 * s3) * 0.26; break;
-                case Voice.Arp: o = (s + 0.4 * s2 * Math.Exp(-t * 6) + 0.15 * s3 * Math.Exp(-t * 12)) * 0.065; break;
+                case Voice.Flute:
+                    Put(mix, start + i, (s + 0.2 * s2 + 0.06 * s3) * 0.6 * 0.16 * env, -0.25);
+                    Put(mix, start + i, twin * 0.4 * 0.16 * env, 0.35);
+                    break;
+                case Voice.Soft:
+                    Put(mix, start + i, (s + 0.12 * s2) * 0.6 * 0.17 * env, -0.25);
+                    Put(mix, start + i, twin * 0.4 * 0.17 * env, 0.35);
+                    break;
+                case Voice.Bass:
+                    Put(mix, start + i, (s + 0.3 * s2 + 0.1 * s3) * 0.26 * env, 0);
+                    break;
+                case Voice.Arp:
+                    Put(mix, start + i, (s + 0.4 * s2 * Math.Exp(-t * 6) + 0.15 * s3 * Math.Exp(-t * 12)) * 0.065 * env, pan);
+                    break;
                 default:
-                    double raw = 0.6 * Square(phase, dt) + 0.4 * Saw(phase2, dt);
-                    l1 += cut * (raw - l1);
+                    l1 += cut * (Square(phase, dt) - l1);
                     l2 += cut * (l1 - l2);
-                    o = l2 * 0.13;
+                    r1 += cut * (Saw(phase2, dt) - r1);
+                    r2 += cut * (r1 - r2);
+                    Put(mix, start + i, l2 * 0.6 * 0.13 * env, -0.25);
+                    Put(mix, start + i, r2 * 0.4 * 0.13 * env, 0.3);
                     break;
             }
-            mix[(start + i) % mix.Length] += (float)(o * env);
         }
     }
 
@@ -528,7 +557,7 @@ public sealed class Audio
     {
         switch (tok)
         {
-            case "k": // a soft, round kick
+            case "k": // a soft, round kick, in the middle
             {
                 int n = (int)(0.25 * Rate);
                 double phase = 0;
@@ -537,11 +566,11 @@ public sealed class Audio
                     double t = i / (double)Rate;
                     phase += (45 + 55 * Math.Exp(-t * 30)) / Rate;
                     double env = Math.Min(1, t / 0.002) * Math.Exp(-t * 16);
-                    mix[(start + i) % mix.Length] += (float)(Math.Sin(phase * Math.PI * 2) * env * 0.36);
+                    Put(mix, start + i, Math.Sin(phase * Math.PI * 2) * env * 0.36, 0);
                 }
                 break;
             }
-            case "s": // a brushed snare: band-passed noise
+            case "s": // a brushed snare: band-passed noise, a touch left
             {
                 int n = (int)(0.2 * Rate);
                 double a1 = LowPass(2500), a2 = LowPass(300), l1 = 0, l2 = 0;
@@ -550,11 +579,11 @@ public sealed class Audio
                     double t = i / (double)Rate;
                     l1 += a1 * (Noise() - l1);
                     l2 += a2 * (l1 - l2);
-                    mix[(start + i) % mix.Length] += (float)((l1 - l2) * Math.Exp(-t * 20) * 0.3);
+                    Put(mix, start + i, (l1 - l2) * Math.Exp(-t * 20) * 0.3, -0.15);
                 }
                 break;
             }
-            case "h": // a light shaker
+            case "h": // a light shaker, off to the right
             {
                 int n = (int)(0.07 * Rate);
                 double a1 = LowPass(9000), a2 = LowPass(4000), l1 = 0, l2 = 0;
@@ -564,7 +593,7 @@ public sealed class Audio
                     l1 += a1 * (Noise() - l1);
                     l2 += a2 * (l1 - l2);
                     double env = Math.Min(1, t / 0.008) * Math.Exp(-t * 55);
-                    mix[(start + i) % mix.Length] += (float)((l1 - l2) * env * 0.1);
+                    Put(mix, start + i, (l1 - l2) * env * 0.1, 0.4);
                 }
                 break;
             }
@@ -572,19 +601,30 @@ public sealed class Audio
     }
 
     /// <summary>
-    /// The music bus: a low-pass to soften the top, a small room reverb, then a level to a common
-    /// loudness. A looping track runs through the reverb twice and keeps the second pass, so the
-    /// reverb tail from the end carries over the loop point instead of cutting off.
+    /// The music bus, on interleaved stereo: a low-pass to soften the top, a small room reverb (a
+    /// slightly different one on each side, which makes the room sound wide), then a level to a
+    /// common loudness. A looping track runs through the reverb twice and keeps the second pass, so
+    /// the reverb tail from the end carries over the loop point instead of cutting off.
     /// </summary>
     private void Music(string name, float[] dry, bool loop = true)
     {
-        if (!loop) dry = Concat(dry, new float[(int)(1.5 * Rate)]);
-        dry = Smooth(dry, 5000);
-        var verb = new Reverb();
-        var d = new float[dry.Length];
+        if (!loop) dry = Concat(dry, new float[(int)(1.5 * Rate) * 2]);
+        int n = dry.Length / 2;
+        var l = new float[n];
+        var r = new float[n];
+        for (int i = 0; i < n; i++) { l[i] = dry[i * 2]; r[i] = dry[i * 2 + 1]; }
+        l = Smooth(l, 5000);
+        r = Smooth(r, 5000);
+        var verbL = new Reverb(0);
+        var verbR = new Reverb(23);
+        var d = new float[n * 2];
         for (int pass = loop ? 0 : 1; pass < 2; pass++)
-            for (int i = 0; i < dry.Length; i++)
-                d[i] = dry[i] + verb.Process(dry[i]) * 0.22f;
+            for (int i = 0; i < n; i++)
+            {
+                float mono = (l[i] + r[i]) * 0.5f;
+                d[i * 2] = l[i] + verbL.Process(mono) * 0.22f;
+                d[i * 2 + 1] = r[i] + verbR.Process(mono) * 0.22f;
+            }
         double sum = 0, peak = 1e-6;
         foreach (var x in d) { sum += x * x; peak = Math.Max(peak, Math.Abs(x)); }
         float gain = (float)Math.Min(0.17 / Math.Sqrt(sum / d.Length + 1e-12), 0.93 / peak);
@@ -592,14 +632,23 @@ public sealed class Audio
         Store(_music, name, d);
     }
 
-    /// <summary>A small Schroeder reverb: four damped combs in parallel, then two all-passes.</summary>
+    /// <summary>
+    /// A small Schroeder reverb: four damped combs in parallel, then two all-passes. spread lengthens
+    /// every delay a little, so two of them (one per side) echo differently.
+    /// </summary>
     private sealed class Reverb
     {
-        private readonly float[][] _comb = { new float[1116], new float[1188], new float[1277], new float[1356] };
+        private readonly float[][] _comb;
         private readonly float[] _combLp = new float[4];
         private readonly int[] _combPos = new int[4];
-        private readonly float[][] _ap = { new float[556], new float[441] };
+        private readonly float[][] _ap;
         private readonly int[] _apPos = new int[2];
+
+        public Reverb(int spread)
+        {
+            _comb = new[] { 1116, 1188, 1277, 1356 }.Select(k => new float[k + spread]).ToArray();
+            _ap = new[] { 556, 441 }.Select(k => new float[k + spread]).ToArray();
+        }
 
         public float Process(float x)
         {

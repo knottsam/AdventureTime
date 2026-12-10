@@ -56,7 +56,7 @@ public sealed class PipApp : Game
         }
     }
 
-    public Settings Settings = Settings.Load();
+    public Settings Settings;
     public int Frame;
     public int RenderScale = 1;
     public Matrix UiTransform = Matrix.Identity;
@@ -64,6 +64,8 @@ public sealed class PipApp : Game
     public PipApp(AppOptions opt)
     {
         _opt = opt;
+        // tests run with default settings and never read the player's own (remapped controls, volumes)
+        Settings = opt.TestScript != null ? new Settings() : Settings.Load();
         Input.Settings = Settings;
         _gdm = new GraphicsDeviceManager(this)
         {
@@ -113,9 +115,6 @@ public sealed class PipApp : Game
         {
             Input.Scripted = true;
             _test = new TestRunner(this, _opt.TestScript, _opt.OutDir);
-            // tests run with default settings: the player's own (remapped controls, say) stay out of it
-            Settings = new Settings();
-            Input.Settings = Settings;
         }
         ShowTitle();
     }

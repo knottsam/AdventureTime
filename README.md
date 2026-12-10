@@ -172,7 +172,7 @@ src/PipGame/
 ```
 
 - **No shaders to compile.** Lighting is quantised into three cel-shade bands on the CPU and written into vertex colours, so the stock `BasicEffect` is enough. Outlines use the inverted-hull trick: the back faces of a slightly inflated copy of each mesh, drawn in dark ink. Static scenery is pre-lit into vertex buffers, one per dungeon room.
-- **No audio files.** Sound effects come from oscillators and filtered noise. Twelve music tracks (the title, a theme for each land and each dungeon, and three boss themes) and a victory fanfare are rendered at start-up, in the background, by a small step sequencer: a soft flute lead for exploring and a warm filtered pulse for battles, a round bass, a music-box arpeggio and brushed drums, through a low-pass filter and a small room reverb. To hear them on their own, `--dump-audio <folder>` writes every sound and track to WAV files, prints each one's level and brightness, and exits.
+- **No audio files.** Sound effects come from oscillators and filtered noise. Twelve music tracks (the title, a theme for each land and each dungeon, and three boss themes) and a victory fanfare are rendered at start-up, in the background, by a small step sequencer: a soft flute lead for exploring and a warm filtered pulse for battles, a round bass, a music-box arpeggio and brushed drums, in stereo, through a low-pass filter and a small room reverb. Changes of track fade. To hear them on their own, `--dump-audio <folder>` writes every sound and track to WAV files, prints each one's level, brightness and (for music) stereo width, and exits.
 
 ### Automated play-testing
 
