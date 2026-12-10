@@ -45,6 +45,14 @@ public static partial class TestScripts
     private static Step TakeStone(int cx, int cy, string id) => new Lambda2(new Step[]
     {
         PathTo(G(cx, cy, cx == 0 ? 13 : 3, 9.2f), 2400, 0.2f), // round by the south side, not over the stone
+        Check(a => W(a).All<Guardian>().Any(g => W(a).Map.RoomOf(g.Pos) == new Point(cx, cy) && !g.Awake) && !W(a).All<Pickup>().Any(p => p.Id == id), "the guardian sleeps, and the stone is nowhere to be seen"),
+        PathTo(G(cx, cy, cx == 0 ? 11 : 5, 9.2f), 600, 0.2f),
+        Until(a => W(a).All<Guardian>().Any(g => g.Awake), 120, "the guardian wakes"),
+        Check(a => W(a).All<Door>().Any(d => d.Id == "v_lair" + cx + cy && d.Solid), "the way back shuts"),
+        Wait(50), Drawn(2), Shot("v_guard" + cx + cy),
+        new GuardianFight(),
+        Until(a => W(a).All<Pickup>().Any(p => p.Id == id), 200, "the stone appears on the dais"), Wait(80),
+        Until(a => !W(a).All<Door>().Any(d => d.Id == "v_lair" + cx + cy && d.Solid), 60, "the way back opens"),
         PathTo(G(cx, cy, 8, 9.2f), 600, 0.15f),
         Check(a => !a.Save.Has("got:" + id), "the " + id + " waits on its dais"),
         Move(new Vector2(0, -1), 90),
@@ -54,7 +62,7 @@ public static partial class TestScripts
         AdvanceUntil(a => !a.Play.HasDialogue && a.Save.Has("got:" + id), 600, "took back the " + id),
     });
 
-    private static Step NoFoes() => Do(a => { foreach (var e in W(a).All<Enemy>()) e.Dead = true; });
+    private static Step NoFoes() => Do(a => { foreach (var e in W(a).All<Enemy>()) if (e is not Guardian) e.Dead = true; });
 
     private static bool GateShut(PipApp a, string id) => W(a).All<Door>().First(d => d.Id == id).Solid;
 
@@ -299,5 +307,107 @@ public static partial class TestScripts
             }, "no traps in " + label));
         }
         return s;
+    }
+
+    /// <summary>
+    /// Fights whichever wing guardian is awake, the way it's meant to be beaten: jumps Thornroot's
+    /// rings and shoots its open heart; leaves a bomb in front of Slagwyrm and strikes it while it's
+    /// dazed; blows Old Hollowhat's hat off, hooks it and strikes it; meets Rimefang's lunge with the
+    /// shield and strikes it while it's dazed. Keeps Pip's hearts topped up and counts the hits taken.
+    /// </summary>
+    private sealed class GuardianFight : Step
+    {
+        private int _lastHp, _hits, _cool;
+        private bool _shot;
+
+        public override bool Run(TestRunner t, int f)
+        {
+            var a = t.App;
+            var w = W(a);
+            var p = P(a);
+            var b = a.Input.ScriptButtons;
+            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = false;
+            a.Input.ScriptMove = Vector2.Zero;
+            if (f == 0) { _lastHp = a.Save.Hp; _hits = 0; _shot = false; }
+            if (a.Save.Hp < _lastHp) _hits++;
+            a.Save.Hp = a.Save.MaxHp;
+            _lastHp = a.Save.Hp;
+            if (_cool > 0) _cool--;
+            var g = w.All<Guardian>().FirstOrDefault(e => e.Awake);
+            if (g == null || g.Dead) { t.Log($"guardian beaten in {f} frames, {_hits} hits taken"); return true; }
+            if (f > 60 * 150) { t.Fail($"{g.BossName} still at {g.Hp} hp"); t.RequestShot("guardian_fail"); return true; }
+            if (a.Play.HasDialogue) { b[(int)Btn.Confirm] = f % 20 < 2; return false; }
+            if (p.State != Player.St.Normal) return false;
+            var room = w.Map.RoomOf(g.Pos);
+            Vector2 R(float lx, float ly) => new(room.X * 16 + lx, room.Y * 12 + ly);
+            void Go(Vector2 spot) { if (Vector2.Distance(p.Pos, spot) > 0.3f) a.Input.ScriptMove = Toward(w, p.Pos, spot); }
+            if (g.Dying) { Go(R(8, 9.4f)); return false; } // stand clear of the dais, where the stone will appear
+            var to = g.Pos - p.Pos;
+            float dist = to.Length();
+            void Use(string item)
+            {
+                a.Save.Equipped = item;
+                if (_cool > 0) return;
+                b[(int)Btn.Item] = true;
+                _cool = 20;
+            }
+            void Strike()
+            {
+                if (dist > 1.5f) a.Input.ScriptMove = Toward(w, p.Pos, g.Pos);
+                else { p.Facing = Entity.AngleOf(to); b[(int)Btn.Sword] = f % 14 < 2; }
+            }
+            if (!_shot && g.Phase2) { _shot = true; t.RequestShot("v_" + g.GetType().Name.ToLowerInvariant() + "_fight"); }
+
+            switch (g)
+            {
+                case Thornroot th:
+                {
+                    // a ring rolling towards Pip: be in the air as it passes
+                    var ring = w.All<Shockwave>().Where(s => !s.Dead).Select(s => Vector2.Distance(p.Pos, s.Pos) - s.Ring).Where(gap => gap > 0).DefaultIfEmpty(99).Min();
+                    if (ring < 1.0f) { if (ring > 0.45f) { a.Save.Equipped = "feather"; b[(int)Btn.Item] = true; } return false; }
+                    var spot = R(8, 9.6f);
+                    if (Vector2.Distance(p.Pos, spot) > 0.3f) { Go(spot); return false; }
+                    p.Facing = Entity.AngleOf(to);
+                    if (th.IsOpen) Use("bow");
+                    return false;
+                }
+                case Slagwyrm sw:
+                    if (sw.IsDazed) { Strike(); return false; }
+                    if (sw.IsReared && !w.All<Bomb>().Any())
+                    {
+                        if (dist > 1.9f) { a.Input.ScriptMove = Toward(w, p.Pos, g.Pos); return false; }
+                        p.Facing = Entity.AngleOf(to);
+                        Use("bombs");
+                        return false;
+                    }
+                    // otherwise keep clear of it: back off when it's close
+                    if (dist < 2.6f && sw.State != Slagwyrm.S.Burrow) a.Input.ScriptMove = Toward(w, p.Pos, p.Pos - Vector2.Normalize(to + new Vector2(0.001f, 0)) * 2 + (R(8, 6) - p.Pos) * 0.3f);
+                    return false;
+                case Hollowhat hh:
+                    if (hh.Dazed) { Strike(); return false; }
+                    if (!hh.Hatted)
+                    {
+                        if (hh.HatFlying || p.Hook != null) return false;
+                        if (dist > 6.5f) { a.Input.ScriptMove = Toward(w, p.Pos, g.Pos); return false; }
+                        p.Facing = Entity.AngleOf(to);
+                        Use("hookshot");
+                        return false;
+                    }
+                    if (dist > 5f) { a.Input.ScriptMove = Toward(w, p.Pos, g.Pos); return false; }
+                    if (dist < 2.2f) { a.Input.ScriptMove = Toward(w, p.Pos, p.Pos - Vector2.Normalize(to) * 2 + (R(8, 6) - p.Pos) * 0.4f); return false; }
+                    p.Facing = Entity.AngleOf(to);
+                    Use("fan");
+                    return false;
+                case Rimefang rf:
+                    if (rf.IsDazed) { Strike(); return false; }
+                    // stand off the ice and meet it with the shield
+                    var home = R(13.4f, 9.4f);
+                    if (rf.State == Rimefang.S.Prowl && Vector2.Distance(p.Pos, home) > 0.5f) { Go(home); return false; }
+                    p.Facing = Entity.AngleOf(to);
+                    b[(int)Btn.Shield] = true;
+                    return false;
+            }
+            return false;
+        }
     }
 }

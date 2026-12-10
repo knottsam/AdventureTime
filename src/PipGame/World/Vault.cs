@@ -266,7 +266,7 @@ public static class Vault
         d.Add(new Slime(d.LT(1, 2, 3, 8)));
         d.Add(new Goblin(d.LT(1, 2, 7, 7)));
         d.Add(new SignPost(d.LT(1, 2, 14, 8), "THE BLOOM GALLERY\nTwo eyes keep watch here, and neither sleeps for long."));
-        Altar(d, 0, 2);
+        var lairs = new List<Action<GameWorld>> { Altar(d, 0, 2, new Thornroot(DaisPos(0, 2)), "Root of the Spring Wing") };
 
         // ---------------- the summer wing: (3,2) the Forge Gallery, (4,2) the Emberstone
         // Bombs. Two alcoves behind cracked walls along the north side, each with a floor switch;
@@ -289,7 +289,7 @@ public static class Vault
         d.Add(new Fire(d.LT(3, 2, 14, 10), true));
         d.Add(new Breakable(d.LT(3, 2, 1, 4), true, ItemKind.Bombs));
         d.Add(new SignPost(d.LT(3, 2, 2, 8), "THE FORGE GALLERY\nThe old forge-keepers walled up their bellows. Cracked walls never did keep much in."));
-        Altar(d, 4, 2);
+        lairs.Add(Altar(d, 4, 2, new Slagwyrm(d.L(4, 2, 8, 4)), "Worm of the Summer Forge"));
 
         // ---------------- the autumn wing: (3,3) the Windloft, (4,3) the Galestone
         // Fan and hookshot. A chasm too wide to jump splits the loft, with a hook post on each side.
@@ -319,7 +319,7 @@ public static class Vault
         d.Add(new Slime(d.LT(3, 3, 13, 9)) { Sky = true });
         d.Add(new Goblin(d.LT(3, 3, 12, 3)) { Sky = true });
         d.Add(new SignPost(d.LT(3, 3, 1, 8), "THE WINDLOFT\nWhen both wheels turn together, the loft remembers the wind."));
-        Altar(d, 4, 3);
+        lairs.Add(Altar(d, 4, 3, new Hollowhat(d.L(4, 3, 8, 4)), "Keeper of the Autumn Loft"));
 
         // ---------------- the winter wing: (1,3) the Frozen Cistern, (0,3) the Snowheart
         // A push block on ice: it glides until something stops it. North from the south edge it stops
@@ -338,7 +338,8 @@ public static class Vault
         d.Add(new Slime(d.LT(1, 3, 12, 9), frost: true));
         d.Add(new Bat(d.LT(1, 3, 8, 6)));
         d.Add(new SignPost(d.LT(1, 3, 14, 8), "THE FROZEN CISTERN\nWhat slides on the ice keeps sliding, till something stands in its way."));
-        Altar(d, 0, 3);
+        d.Fill(0, 3, 3, 2, 12, 8, Tile.Ice);
+        lairs.Add(Altar(d, 0, 3, new Rimefang(d.L(0, 3, 8, 4)), "Wolf of the Winter Cistern"));
 
         // ---------------- (2,1) the Threshold: the great door, the sealed Turning Room, a lava channel
         d.OpenEW(1, 1); d.OpenNS(2, 0);
@@ -367,6 +368,7 @@ public static class Vault
         def.OnLoad = w =>
         {
             w.Save.Set("visited_vault");
+            foreach (var restore in lairs) restore(w);
             SetSeason(w, Current(w.Save), true);
         };
         return def;
@@ -381,15 +383,60 @@ public static class Vault
     private static Door WingGate(string id, Vector2 pos, Func<GameWorld, bool> solved) =>
         new(DoorKind.Shutter, id, pos, true) { StartsOpen = false, OpenCondition = solved };
 
-    /// <summary>A wing's last room: its season stone on a dais in the middle, unless Pip has taken it back.</summary>
-    private static void Altar(RoomBuilder d, int cx, int cy)
+    /// <summary>The flag set when a wing's guardian is beaten.</summary>
+    public static string GuardianFlag(Season season) => season switch
+    {
+        Season.Spring => "thornroot_defeated",
+        Season.Summer => "slagwyrm_defeated",
+        Season.Autumn => "hollowhat_defeated",
+        _ => "rimefang_defeated",
+    };
+
+    /// <summary>Where a wing's season stone rests once its guardian is beaten: on the dais in the middle of the room.</summary>
+    public static Vector2 DaisPos(int cx, int cy) => new(cx * Map.RoomW + 8, cy * Map.RoomH + 6);
+
+    /// <summary>
+    /// A wing's last room: a dais in the middle and the wing's guardian, who wakes once Pip is well
+    /// into the room and shuts the way back until it's beaten. Its stone then appears on the dais.
+    /// Returns what OnLoad does to put a beaten guardian's room back as it was left.
+    /// </summary>
+    private static Action<GameWorld> Altar(RoomBuilder d, int cx, int cy, Guardian guardian, string subtitle)
     {
         var st = Stones.First(s => s.cx == cx && s.cy == cy);
-        var p = d.L(cx, cy, 8, 6);
+        var flag = GuardianFlag(st.season);
+        var p = DaisPos(cx, cy);
+        bool west = cx == 0; // the west wings' stone rooms open to the east, and the east wings' to the west
         d.M.AddProp(Models.StoneDais, Matrix.CreateTranslation(p.X, 0, p.Y));
-        d.Add(new Pickup(st.kind, p, st.id));
         foreach (var (lx, ly) in new[] { (1, 1), (14, 1) }) d.Add(new Breakable(d.LT(cx, cy, lx, ly), true, ItemKind.Heart));
         d.Add(new Fire(d.LT(cx, cy, 4, 2), true));
         d.Add(new Fire(d.LT(cx, cy, 11, 2), true));
+        d.Add(guardian);
+        d.Add(new Door(DoorKind.Shutter, "v_lair" + cx + cy, d.L(cx, cy, west ? 15.5f : 0.5f, 6), true)
+        {
+            StartsOpen = true,
+            OpenCondition = w => w.Save.Has(flag) || !guardian.Awake,
+        });
+        guardian.OnAwake = w =>
+        {
+            w.App.Play.Banner(guardian.BossName, subtitle, true);
+            w.App.Audio.PlayMusic("boss");
+        };
+        guardian.OnDefeated = w =>
+        {
+            w.Save.Set(flag);
+            w.Add(new Pickup(st.kind, p, st.id));
+            w.App.Audio.PlayMusic("dungeon");
+            w.App.Audio.Play("secret");
+        };
+        var room = new Point(cx, cy);
+        d.Add(new Trigger(p, null,
+            w => w.CurrentRoom == room && !w.Save.Has(flag) && w.RoomTransition <= 0 && MathF.Abs(w.Player.Pos.X - p.X) < 4.5f,
+            w => guardian.Wake()));
+        return w =>
+        {
+            if (!w.Save.Has(flag)) return;
+            guardian.Dead = true;
+            if (!w.Save.Has("got:" + st.id)) w.Add(new Pickup(st.kind, p, st.id));
+        };
     }
 }

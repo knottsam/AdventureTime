@@ -58,5 +58,129 @@ public static partial class Models
         b.SetColor(new Color(110, 76, 50)).Box(V(0, 0.1f, 0), V(0.7f, 0.2f, 0.7f));
         b.SetColor(VaultGold).Cylinder(V(0, 1.9f, 0.1f), 0.2f, 0.2f, 0.2f, 10);
         SailPost = b.Build();
+
+        BuildGuardians();
+    }
+}
+
+public static partial class Models
+{
+    // the vault's four wing guardians (+Z is forward)
+    public static Mesh ThornrootBase, ThornrootPetal, ThornrootHeart, SlagHead, SlagHeadCracked, SlagSegment, SlagMound, HollowhatBody, HollowhatHat, Rimefang;
+
+    private static void BuildGuardians()
+    {
+        // Thornroot: a knot of roots and a thick thorny stem; the bud's five petals are drawn one by one so they can open
+        var bark = new Color(104, 76, 56);
+        var thorn = new Color(220, 210, 170);
+        var b = new MeshBuilder();
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * MathHelper.TwoPi / 6 + 0.3f;
+            b.SetColor(Color.Lerp(bark, Color.Black, 0.15f)).Push(Matrix.CreateRotationY(a)).Box(V(0, 0.12f, 0.75f), V(0.26f, 0.22f, 0.9f)).Pop();
+        }
+        b.SetColor(bark).Cylinder(V(0, 0, 0), 0.55f, 0.35f, 1.3f, 8);
+        b.SetColor(new Color(96, 140, 70)).Cylinder(V(0, 1.15f, 0), 0.42f, 0.38f, 0.16f, 8);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * MathHelper.TwoPi / 8;
+            float y = 0.3f + (i % 3) * 0.3f;
+            var p = V(MathF.Sin(a) * 0.48f, y, MathF.Cos(a) * 0.48f);
+            b.SetColor(thorn).Pyramid(p, new Vector2(0.1f, 0.1f), p + V(MathF.Sin(a) * 0.3f, 0.08f, MathF.Cos(a) * 0.3f));
+        }
+        ThornrootBase = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(new Color(110, 170, 80)).Pyramid(V(0, 0, -0.32f), new Vector2(0.52f, 0.16f), V(0, 1.0f, -0.04f));
+        b.SetColor(new Color(220, 120, 160)).Pyramid(V(0, 0.55f, -0.22f), new Vector2(0.28f, 0.08f), V(0, 0.98f, -0.06f));
+        b.SetColor(thorn).Pyramid(V(0, 0.45f, -0.3f), new Vector2(0.08f, 0.08f), V(0, 0.55f, -0.55f));
+        ThornrootPetal = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(new Color(255, 170, 200)).Sphere(V(0, 0, 0), 0.32f, 10, 6);
+        b.SetColor(new Color(255, 236, 140)).Sphere(V(0, 0.16f, 0.12f), 0.14f, 8, 4);
+        ThornrootHeart = b.Build();
+
+        // Slagwyrm: a blunt rock head with glowing seams and a gaping jaw; the same head split open and glowing; a body hump; an ember mound
+        var slag = new Color(70, 58, 60);
+        var glow = new Color(255, 150, 60);
+        foreach (bool cracked in new[] { false, true })
+        {
+            b = new MeshBuilder();
+            b.SetColor(slag).Sphere(V(0, 0.45f, 0), V(0.62f, 0.48f, 0.7f), 10, 6);
+            b.SetColor(Color.Lerp(slag, Color.Black, 0.25f)).Box(V(0, 0.15f, 0.35f), V(0.8f, 0.16f, 0.7f));
+            b.SetColor(glow).Box(V(0, 0.3f, 0.55f), V(0.7f, 0.08f, 0.4f));
+            foreach (float x in new[] { -1f, 1f })
+            {
+                b.SetColor(new Color(255, 220, 120)).Sphere(V(0.3f * x, 0.68f, 0.5f), 0.08f, 5, 3);
+                b.SetColor(Color.Lerp(slag, Color.Black, 0.3f)).Pyramid(V(0.35f * x, 0.8f, -0.1f), new Vector2(0.2f, 0.2f), V(0.5f * x, 1.15f, -0.4f));
+            }
+            b.SetColor(cracked ? glow : Color.Lerp(glow, slag, 0.55f));
+            b.Box(V(0, 0.93f, -0.05f), V(0.08f, 0.04f, 0.9f));
+            b.Box(V(-0.3f, 0.75f, 0.1f), V(0.5f, 0.04f, 0.06f));
+            if (cracked)
+            {
+                b.Box(V(0.32f, 0.6f, -0.2f), V(0.06f, 0.5f, 0.06f));
+                b.Box(V(-0.4f, 0.45f, -0.3f), V(0.06f, 0.4f, 0.06f));
+            }
+            if (cracked) SlagHeadCracked = b.Build(); else SlagHead = b.Build();
+        }
+        b = new MeshBuilder();
+        b.SetColor(slag).Sphere(V(0, 0.4f, 0), V(0.5f, 0.42f, 0.5f), 8, 5);
+        b.SetColor(Color.Lerp(glow, slag, 0.4f)).Box(V(0, 0.4f, 0), V(1.02f, 0.06f, 0.12f));
+        SlagSegment = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(new Color(90, 70, 66)).Sphere(V(0, 0, 0), V(0.7f, 0.18f, 0.7f), 8, 3);
+        b.SetColor(glow).Sphere(V(0.15f, 0.1f, 0.1f), V(0.22f, 0.08f, 0.16f), 6, 3);
+        b.SetColor(glow).Sphere(V(-0.25f, 0.08f, -0.2f), V(0.14f, 0.06f, 0.12f), 6, 3);
+        SlagMound = b.Build();
+
+        // Old Hollowhat: a hollow log body on a stake, straw arms and a sackcloth face; and its great pointed hat
+        b = new MeshBuilder();
+        b.SetColor(new Color(110, 84, 60)).Box(V(0, 0.2f, 0), V(0.12f, 0.4f, 0.12f));
+        b.SetColor(new Color(140, 100, 66)).Cylinder(V(0, 0.35f, 0), 0.42f, 0.36f, 0.85f, 9);
+        b.SetColor(new Color(40, 28, 24)).Cylinder(V(0, 0.55f, 0.32f), 0.15f, 0.15f, 0.3f, 7);
+        b.SetColor(new Color(200, 170, 90));
+        foreach (float x in new[] { -1f, 1f })
+        {
+            b.Box(V(0.62f * x, 1.0f, 0), V(0.55f, 0.1f, 0.1f));
+            b.Pyramid(V(0.88f * x, 1.0f, 0), new Vector2(0.14f, 0.14f), V(1.12f * x, 0.92f, 0.06f));
+        }
+        b.SetColor(new Color(210, 186, 140)).Sphere(V(0, 1.3f, 0), V(0.34f, 0.32f, 0.32f), 9, 5);
+        b.SetColor(new Color(40, 28, 24)).Box(V(-0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
+        b.SetColor(new Color(40, 28, 24)).Box(V(0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
+        b.SetColor(new Color(40, 28, 24)).Box(V(0, 1.18f, 0.3f), V(0.24f, 0.05f, 0.04f));
+        HollowhatBody = b.Build();
+        b = new MeshBuilder();
+        b.SetColor(new Color(150, 80, 50)).Cylinder(V(0, 0, 0), 0.95f, 0.9f, 0.08f, 14);
+        b.SetColor(new Color(170, 92, 56)).Cylinder(V(0, 0.08f, 0), 0.42f, 0.32f, 0.22f, 10);
+        b.SetColor(new Color(240, 190, 80)).Cylinder(V(0, 0.08f, 0), 0.44f, 0.44f, 0.1f, 10);
+        b.SetColor(new Color(170, 92, 56)).Pyramid(V(0, 0.3f, 0), new Vector2(0.62f, 0.62f), V(0.15f, 1.15f, -0.2f));
+        b.SetColor(new Color(232, 118, 62)).Box(V(0.45f, 0.13f, 0.3f), V(0.25f, 0.04f, 0.12f));
+        HollowhatHat = b.Build();
+
+        // Rimefang: a great white wolf with an icy blue ruff
+        var fur = new Color(236, 240, 248);
+        var ice = new Color(150, 200, 250);
+        b = new MeshBuilder();
+        b.SetColor(fur).Sphere(V(0, 0.75f, -0.1f), V(0.45f, 0.4f, 0.8f), 10, 6);
+        b.SetColor(fur).Sphere(V(0, 1.0f, 0.7f), V(0.32f, 0.3f, 0.34f), 8, 5);
+        b.SetColor(Color.Lerp(fur, ice, 0.3f)).Box(V(0, 0.92f, 1.05f), V(0.2f, 0.16f, 0.35f));
+        b.SetColor(Pal.Black).Box(V(0, 0.96f, 1.24f), V(0.1f, 0.08f, 0.04f));
+        b.SetColor(new Color(120, 200, 255)).Sphere(V(-0.14f, 1.1f, 0.95f), 0.05f, 4, 3);
+        b.SetColor(new Color(120, 200, 255)).Sphere(V(0.14f, 1.1f, 0.95f), 0.05f, 4, 3);
+        foreach (float x in new[] { -1f, 1f })
+        {
+            b.SetColor(fur).Pyramid(V(0.18f * x, 1.22f, 0.65f), new Vector2(0.14f, 0.1f), V(0.22f * x, 1.5f, 0.6f));
+            b.SetColor(fur).Box(V(0.26f * x, 0.25f, 0.45f), V(0.14f, 0.5f, 0.14f));
+            b.SetColor(fur).Box(V(0.26f * x, 0.25f, -0.6f), V(0.14f, 0.5f, 0.14f));
+        }
+        for (int i = 0; i < 5; i++)
+        {
+            float a = -0.9f + i * 0.45f;
+            var p = V(MathF.Sin(a) * 0.36f, 1.0f + MathF.Cos(a) * 0.12f, 0.35f);
+            b.SetColor(ice).Pyramid(p, new Vector2(0.14f, 0.14f), p + V(MathF.Sin(a) * 0.25f, 0.3f, -0.25f));
+        }
+        b.SetColor(fur).Pyramid(V(0, 0.85f, -0.85f), new Vector2(0.2f, 0.2f), V(0, 0.7f, -1.45f));
+        b.SetColor(ice).Pyramid(V(0, 0.76f, -1.3f), new Vector2(0.1f, 0.1f), V(0, 0.7f, -1.5f));
+        Rimefang = b.Build();
     }
 }
