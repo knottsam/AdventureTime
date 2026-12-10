@@ -87,6 +87,7 @@ public static partial class Models
         BuildVale();
         BuildCaves();
         BuildShells();
+        BuildMire();
         BuildQuestItems();
     }
 

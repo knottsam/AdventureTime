@@ -64,6 +64,8 @@ public sealed class Pickup : Entity
         ItemKind.CharmGuard => Models.Charms[6],
         ItemKind.Shell => Models.Shell,
         ItemKind.GoldenShell => Models.GoldenShell,
+        ItemKind.Flippers => Models.Flippers,
+        ItemKind.Tidestone => Models.Tidestone,
         _ => Models.Cube,
     };
 
@@ -122,8 +124,8 @@ public sealed class Pickup : Entity
                 if (!W.BoxBlocked(next, 0.08f, this, ignoreEntities: true, forFlying: true)) Pos = next;
             }
         }
-        float reach = Kind is >= ItemKind.CharmClover and <= ItemKind.CharmGuard or ItemKind.GoldenShell or ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
-        float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.HeartContainer ? 1.2f : 0.25f;
+        float reach = Kind is >= ItemKind.CharmClover and <= ItemKind.CharmGuard or ItemKind.GoldenShell or ItemKind.Moonpetal or ItemKind.HeartPiece or ItemKind.Lure or ItemKind.Kite or ItemKind.FrostLily or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.Tidestone or ItemKind.Flippers or ItemKind.HeartContainer or ItemKind.Key or ItemKind.BigKey ? 0.85f : 0.6f;
+        float delay = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone or ItemKind.Tidestone or ItemKind.HeartContainer ? 1.2f : 0.25f;
         if (_age > delay && Vector2.Distance(W.Player.Pos, Pos) < reach && W.Player.State is Player.St.Normal or Player.St.Swing or Player.St.Roll)
             Collect();
     }

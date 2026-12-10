@@ -303,12 +303,15 @@ public static partial class TestScripts
             Wait(30),
             Shot("s_galestone"),
             SkipDialogue(),
-            Until(a => a.Scene is Scenes.EndingScene, 200, "final ending"),
+            Until(a => a.Scene is Scenes.EndingScene, 200, "chapter four ending"),
             Wait(60 * 16),
-            Shot("s_final_ending"),
+            Shot("s_chapter4_ending"),
             Press(Btn.Confirm),
-            Until(a => a.Scene is Scenes.TitleScene, 300, "back to title"),
-            Check(a => SaveData.Read()?.Cleared == true && SaveData.Read()?.Has("got:galestone") == true, "game cleared"),
+            Until(a => a.Scene == a.Play && a.Play.HasDialogue, 200, "chapter five begins"),
+            Wait(40),
+            Shot("s_chapter5_intro"),
+            SkipDialogue(),
+            Check(a => a.Save.Chapter == 5 && !a.Save.Cleared && SaveData.Read()?.Has("chapter4_done") == true, "chapter five saved"),
         };
     }
 }

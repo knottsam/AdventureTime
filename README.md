@@ -10,7 +10,9 @@ Once chapter one is over, the ford on the south road goes down, and Pip can expl
 
 In **chapter three**, an earthquake opens the west trail to Cinder Peak, where the crow sorcerer **Corvin Ashfeather**, the one who woke the guardians in the first place, waits in Ember Keep for the Emberstone.
 
-In the **final chapter**, autumn never comes. The old songs speak of a fourth stone, and a whirlwind by the village well carries Pip up to the **Gale Isles** above the clouds, where the storm owl **Stormwing** guards the Galestone at the top of the Windmill Spire.
+In **chapter four**, autumn never comes. The old songs speak of a fourth stone, and a whirlwind by the village well carries Pip up to the **Gale Isles** above the clouds, where the storm owl **Stormwing** guards the Galestone at the top of the Windmill Spire.
+
+In the **final chapter**, the rain that follows floods Mossbrook Vale. With a pair of otter's flippers, Pip swims out to the **Mirewood Sanctum**, where the tide rises and falls at a crystal's touch and the great eel **Dredgemaw** coils round the Tidestone.
 
 ![Title screen](docs/title.png)
 
@@ -120,7 +122,7 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 - **Corvin Ashfeather**: the crow sorcerer. He floats out of reach and hurls great fireballs: swing your sword to hit them back, and when one strikes him he drops to the floor for you to attack. At half health he wraps himself in orbiting flames and calls fire bats. Plant a bomb under him while he's chanting to break the shield. Arrows interrupt his spells, and the hookshot can drag him down when he isn't shielded. He hits back sometimes, so be ready to return the fireball twice.
 - Mira now sells bombs too (5 for 20 gems). Bombs and arrows drop from pots and enemies when you're running low.
 
-### Chapter four: the Gale Isles (the final chapter)
+### Chapter four: the Gale Isles
 
 - **The sky road**: after the Emberstone, a whirlwind touches down by the village well. Step into it to ride up above the clouds (and back down again).
 - **The Gale Isles**: five autumn islands joined by rope bridges, with Bryn the hare and her kites. Mind the edges: stepping off costs a heart. Cloud slimes, sky goblins with kite shields, archers and hawks live here. Optional extras: leaf piles hiding gems, a pinwheel that lowers a bridge to a treasure islet, and hook posts out to a little islet in the north-east (each islet holds a Heart Piece).
@@ -129,8 +131,16 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
   - stone bellows that blow Pip towards the drop (raise the shield to brace against them)
   - the **Gale Fan**: its gust shoves small foes (right off a ledge, if one's nearby), tears the kite shields off goblins, blows enemy shots away, scatters leaf piles, rolls bombs, pushes blocks from a distance and spins pinwheels
   - pinwheel-worked gates and bridges (some only stay down for a few seconds), a push block blown across a chasm onto a switch, a switch hidden under a leaf pile for the **Heart Container**, and twin pinwheels that must turn together for the **Big Key**
-- **Stormwing**: the final boss, a great storm owl that hovers inside a cyclone, which turns aside swords and arrows. It throws volleys of feather darts. Blow the cyclone apart with the Gale Fan and Stormwing drops to the floor, dazed, for you to strike. At half health it calls hawks, its cyclone takes two quick gusts to break, and it beats up gales that push Pip towards the open sky. Your gusts are useless against its gale, so brace with the shield and wait for it to end.
-- **Back home**: the storm sheds leaf drifts all over the meadow (blow them about for gems), and every villager has something to say about the weather. Once the Galestone is safe, autumn finally reaches Whisperwind Meadow.
+- **Stormwing**: the fourth boss, a great storm owl that hovers inside a cyclone, which turns aside swords and arrows. It throws volleys of feather darts. Blow the cyclone apart with the Gale Fan and Stormwing drops to the floor, dazed, for you to strike. At half health it calls hawks, its cyclone takes two quick gusts to break, and it beats up gales that push Pip towards the open sky. Your gusts are useless against its gale, so brace with the shield and wait for it to end.
+- **Back home**: the storm sheds leaf drifts all over the meadow (blow them about for gems), and every villager has something to say about the weather. Once the Galestone is safe, autumn finally reaches Whisperwind Meadow, and then the rain comes.
+
+### Chapter five: the flooded vale (the final chapter)
+
+- **The flood**: the autumn rain doesn't stop. The brook bursts into Mossbrook Vale's marsh and drowns its east bank, and an old stone sanctum rises out of the water. Everyone in Reedholm and Bramblewick has something to say about it.
+- **The Flippers**: Ottilie gives Pip her spare pair. With them he swims in deep water anywhere outdoors (no sword, shield or items while swimming; climb out to fight). Three Heart Pieces sit on islets only a swimmer reaches: one in a deep pond in the meadow's south-east, one in Frostpeak's warm spring, and one out in Mossbrook's marsh.
+- **The Mirewood Sanctum**: the fifth dungeon, eleven rooms of mossy stone. Strike a **tide crystal** (sword, arrow, hookshot or bomb) and the water all through the sanctum falls, or rises again. Low water drains the basins to silt, so Pip can walk their floors, press the switches hidden underneath and reach the cracked sluice wall; but the deep shafts become pits. High water lets him swim the shafts to islands. Pike lurk in the water and leap at Pip (strand them by draining it), and mud crabs scuttle sideways along the shore.
+- **Snapjaw**: the mini-boss, an old snapping turtle that charges in straight lines. Step aside and let it hit a wall (or bomb it) and it flips on its back, open to the sword. It guards the second small key.
+- **Dredgemaw**: the final boss, a great eel that circles its deep pool, spits stones and lunges at Pip on the bank. No blade can reach it while it swims: strike a crystal to drain the pool and it's stranded on the silt for a few seconds. Three hits and it heaves itself up and calls the water back; at half health it swims faster and brings pike with the tide. It guards the **Tidestone**, the fifth stone.
 
 ### Small caves and charms
 
@@ -154,7 +164,7 @@ Thirty **glimmer shells** are hidden across every land: off the beaten track, un
 
 ### Side quests and Heart Pieces
 
-Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces (and, once you have one, your charms).
+Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see the **side quest log** and your Heart Pieces, your charms once you have one, and a page listing every control as it's bound now.
 
 | Quest | From | Available | Reward |
 |---|---|---|---|
@@ -169,7 +179,7 @@ Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab
 | The Long Swap | Tobbin, once his lure is home | a trade round all five lands: Tobbin, Wren, Old Pell, Dagny, Bryn, Ottilie, Hazel, Elder Rowan | the **Guard Charm** |
 | Bryn's Runaway Kite | Bryn (Gale Isles) | chapter four, needs the Gale Fan | Heart Piece |
 
-There are **16 Heart Pieces** in all: six from quests and ten hidden in the world (one needs bombs, three need the hookshot, three need the Jump Feather, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, and one waits on the Gale Isles' pinwheel islet). Every four pieces make a new heart.
+There are **20 Heart Pieces** in all: six from quests and fourteen hidden in the world (one needs bombs, three need the hookshot, three need the Jump Feather, three need the Flippers, one is out on Frostpeak's frozen lake, one is under a snowdrift only a strong wind can shift, one waits on the Gale Isles' pinwheel islet, and one is under the water in the Mirewood Sanctum). Every four pieces make a new heart.
 
 ![Quest log](docs/quests.png)
 
@@ -221,12 +231,13 @@ dotnet build src/PipGame -c Release
 dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
-Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after the final chapter), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `collect` (all thirty glimmer shells can be reached and none sits on anything else; shells picked up from a bush, a stepping stone, leaves and the hookshot island; Marlo's three rewards and what each does; the whole Long Swap and the Guard Charm), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3` and `play4`.
+Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after chapter four), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets; with the Flippers, nothing but their swim secrets, and the Sanctum has no traps at either water level), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `collect` (all thirty glimmer shells can be reached and none sits on anything else; shells picked up from a bush, a stepping stone, leaves and the hookshot island; Marlo's three rewards and what each does; the whole Long Swap and the Guard Charm), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `play`, `play2`, `play3`, `play4` and `play5`.
 
 - `play` runs chapter one from new game: it gets the sword, cuts the brambles, solves every puzzle in the Sunken Ruin, beats Gravelmaw with arrows and the sword, and goes through the chapter-one ending into chapter two.
 - `play2` runs chapter two: it melts the ice wall, climbs Frostpeak, solves the ice-block puzzles, gets the hookshot, hooks across every chasm, beats Shiverclaw with the hookshot and sword, and goes through the chapter-two ending into chapter three.
 - `play3` runs chapter three: it crosses Cinder Peak, gets the bombs, blasts the cracked walls, hooks across the lava lake, raises the lava bridge with the bow, beats Corvin by returning his fireballs and bombing his shield, and goes through the chapter-three ending into chapter four.
-- `play4` runs the final chapter: it enters the Windmill Spire, crosses the windy bridge, gets the Gale Fan, works every pinwheel, blows the block across the chasm, finds the switch under the leaves, beats Stormwing by gusting its cyclone away, and reaches the final ending.
+- `play4` runs chapter four: it enters the Windmill Spire, crosses the windy bridge, gets the Gale Fan, works every pinwheel, blows the block across the chasm, finds the switch under the leaves, beats Stormwing by gusting its cyclone away, and goes through the chapter-four ending into chapter five.
+- `play5` runs the final chapter: Ottilie's Flippers, the flooded marsh and the three swim secrets, then the whole Mirewood Sanctum: both switch basins, the shaft hall, the eel pool, Snapjaw, the sluice wall, the Big Key, and Dredgemaw stranded by the falling water, through to the final ending.
 
 The process exits with code 1 if any check fails. Scripts run with `--mute` for no sound, or `--silent` for real playback at zero volume; the `audio` script always plays silently. Any script fails if the game asks for a music track that doesn't exist.
 

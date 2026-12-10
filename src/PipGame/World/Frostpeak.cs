@@ -112,6 +112,12 @@ public static class Frostpeak
                 m[x, y] = x == 27 || x == 31 || y == 31 || y == 35 ? Tile.Pit : Tile.Snow;
         E.Add(new Pickup(ItemKind.HeartPiece, C(29, 33), "hp_crevasse"));
 
+        // a warm spring that never freezes, with a rock in the middle too far to jump to (heart piece, for a swimmer)
+        m.Fill(26, 15, 30, 19, Tile.Water);
+        m[28, 17] = Tile.Snow;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(28, 17), "hp_spring"));
+        E.Add(new SignPost(C(25, 17), "THE WARM SPRING\nIt never freezes, even in deep winter. Too deep to wade."));
+
         // east ridge
         for (int y = 12; y <= 24; y++)
             for (int x = 39; x <= 41; x++)

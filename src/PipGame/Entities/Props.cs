@@ -4,7 +4,7 @@ using PipGame.World;
 
 namespace PipGame.Entities;
 
-public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, GaleFan, Galestone, Kite, EmberOre, JumpFeather, Moonpetal, CharmClover, CharmSwift, CharmWhirl, CharmCloud, CharmLodestone, CharmHearty, CharmGuard, Shell, GoldenShell }
+public enum ItemKind { Heart, GemGreen, GemBlue, GemRed, Arrows, Key, BigKey, Bow, HeartContainer, Sunstone, GemHoard, Hookshot, Snowheart, Bombs, BombBag, Emberstone, HeartPiece, Lure, FrostLily, Purse, Pickaxe, FireOpal, GaleFan, Galestone, Kite, EmberOre, JumpFeather, Moonpetal, CharmClover, CharmSwift, CharmWhirl, CharmCloud, CharmLodestone, CharmHearty, CharmGuard, Shell, GoldenShell, Flippers, Tidestone }
 
 // ---------------------------------------------------------------- NPCs & signs
 public sealed class Npc : Entity
@@ -381,7 +381,8 @@ public sealed class FloorSwitch : Entity
                 down = true;
                 if (Sticky) b.Locked = true;
             }
-        if (!BlockOnly && Vector2.Distance(W.Player.Pos, Pos) < 0.45f) down = true;
+        // under water (a flooded basin in the Mirewood Sanctum) a switch can't be stood on
+        if (!BlockOnly && Vector2.Distance(W.Player.Pos, Pos) < 0.45f && W.TileAt(Pos) != Tile.Water) down = true;
         if (down && !Pressed)
         {
             Pressed = true;
@@ -394,6 +395,7 @@ public sealed class FloorSwitch : Entity
 
     public override void Draw(Renderer3D r)
     {
+        if (W.TileAt(Pos) == Tile.Water) { r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, -0.32f, Pos.Y), outline: false); return; } // glimpsed under the water
         r.Draw(Pressed ? Models.SwitchDown : Models.SwitchUp, Matrix.CreateTranslation(Pos.X, 0, Pos.Y), outline: false);
     }
 }

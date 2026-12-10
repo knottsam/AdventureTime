@@ -53,6 +53,13 @@ public sealed class Player : Entity
     /// <summary>In the air on a jump: over water, holes and lava, and clear of shockwaves.</summary>
     public bool Airborne => State == St.Jump;
 
+    /// <summary>Pip can swim here: he has Ottilie's Flippers and the map allows it (outdoors, and the Mirewood Sanctum).</summary>
+    public bool CanSwim => W != null && S.HasFlippers && W.Map.Swimmable;
+
+    /// <summary>Paddling in deep water: slower, and no sword, shield, roll or items until back on land.</summary>
+    public bool Swimming => W != null && State is St.Normal or St.Hurt && W.TileAt(Pos) == Tile.Water;
+    private bool _wasSwimming;
+
     public bool CanWarp => WarpCooldown <= 0 && State is St.Normal or St.Swing or St.Roll;
 
     public Player()
@@ -124,6 +131,13 @@ public sealed class Player : Entity
             if (State is St.Normal or St.Swing or St.Roll or St.Fan or St.Bow or St.Hurt) W.Move(this, Drift * (Blocking ? 0.35f : 1f) * dt);
             Drift = Vector2.Zero;
         }
+        bool swimming = Swimming;
+        if (swimming != _wasSwimming)
+        {
+            W.App.Audio.Play(swimming ? "splash" : "land");
+            W.Burst(new Vector3(Pos.X, -0.2f, Pos.Y), new Color(210, 235, 255), swimming ? 10 : 5, 2f, 0.08f);
+            _wasSwimming = swimming;
+        }
         if (State != St.Normal) { _charging = false; Charge = 0; }
         if (State is St.Normal or St.Swing && !Map.IsHole(W.TileAt(Pos))) _lastSafe = Pos;
         CheckPit();
@@ -157,9 +171,11 @@ public sealed class Player : Entity
     private void UpdateNormal(float dt)
     {
         var move = In.Move;
-        bool shield = In.Down(Btn.Shield) && S.HasShield;
+        bool swim = Swimming;
+        if (swim) _charging = false;
+        bool shield = In.Down(Btn.Shield) && S.HasShield && !swim;
         Blocking = shield;
-        float speed = WalkSpeed * (shield ? 0.45f : _charging ? 0.6f : 1f) * (Chill > 0 ? 0.55f : 1f);
+        float speed = WalkSpeed * (shield ? 0.45f : _charging ? 0.6f : 1f) * (Chill > 0 ? 0.55f : 1f) * (swim ? 0.62f : 1f);
 
         // charging a spin attack: keep holding the sword button, release to spin
         if (_charging)
@@ -237,6 +253,14 @@ public sealed class Player : Entity
             W.App.Play.Talking = target;
             target.Interact();
             W.App.Play.Talking = null;
+            return;
+        }
+
+        if (swim)
+        {
+            // paddling: a ring of ripples, and nothing else to do until Pip is ashore
+            if (_speedNow > 0.1f && W.Rng.NextDouble() < 0.2) W.Burst(new Vector3(Pos.X, -0.22f, Pos.Y), new Color(220, 240, 255), 1, 0.7f, 0.07f);
+            if (In.Pressed(Btn.Sword) || In.Pressed(Btn.Item) || In.Pressed(Btn.Roll)) W.App.Audio.Play("splash");
             return;
         }
 
@@ -485,6 +509,13 @@ public sealed class Player : Entity
             foreach (float k in new[] { 0.1f, 0.2f, 0.3f, 0.4f, -0.1f, -0.2f, -0.3f, -0.4f })
                 if (!W.BoxBlocked(Pos + dir * k, Radius, this, ignoreEntities: true)) { Pos += dir * k; break; }
         }
+        if (W.TileAt(Pos) == Tile.Water && CanSwim)
+        {
+            _wasSwimming = true;
+            W.App.Audio.Play("splash");
+            W.Burst(new Vector3(Pos.X, -0.1f, Pos.Y), new Color(200, 230, 255), 14, 2.5f, 0.1f);
+            return;
+        }
         if (W.TileAt(Pos) == Tile.Water || W.BoxBlocked(Pos, Radius, this, ignoreEntities: true))
         {
             SetState(St.Falling);
@@ -621,7 +652,13 @@ public sealed class Player : Entity
             scaleY = 1 - t;
             sink = -t * 0.8f;
         }
-        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.42f * scaleY + 0.01f);
+        bool inWater = Swimming;
+        if (inWater)
+        {
+            sink = -0.62f;
+            r.Draw(Models.SwimRing, Matrix.CreateScale(1f + MathF.Sin(W.Time * 3f) * 0.06f) * Matrix.CreateTranslation(Pos.X, -0.27f, Pos.Y));
+        }
+        else         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.42f * scaleY + 0.01f);
         if (State == St.Falling && _stateTime > 0.6f) return;
         if (Invuln > 0.05f && State != St.Roll && State != St.Dead && (int)(Invuln * 14) % 2 == 0) return;
 

@@ -183,7 +183,16 @@ public sealed partial class PlayScene
             case ItemKind.Galestone:
                 S.Set("got:galestone");
                 text = new[] { "You claimed the GALESTONE!", "A warm, rustling wind pours out across the isles. Far below, the leaves of Whisperwind Meadow begin to turn gold." };
-                _chapterEnd = 4;
+                if (!S.Has("chapter4_done")) _chapterEnd = 4;
+                break;
+            case ItemKind.Flippers:
+                S.HasFlippers = true;
+                text = new[] { "You got the FLIPPERS!", "Walk into deep water to swim. You can go anywhere the water goes, but you can't use your sword, shield or items until you're back on dry land." };
+                break;
+            case ItemKind.Tidestone:
+                S.Set("got:tidestone");
+                text = new[] { "You took back the TIDESTONE!", "The marsh breathes out. All across Mossbrook Vale the water slips gently back between its banks, and the brook sings again." };
+                _chapterEnd = 5;
                 break;
             default:
                 text = new[] { "You got something!" };
@@ -219,6 +228,11 @@ public sealed partial class PlayScene
                 {
                     S.Set("chapter3_done");
                     S.Chapter = 4;
+                }
+                else if (chapter == 4)
+                {
+                    S.Set("chapter4_done");
+                    S.Chapter = 5;
                 }
                 else S.Cleared = true;
                 S.Map = "overworld";

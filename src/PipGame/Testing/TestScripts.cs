@@ -8,7 +8,7 @@ namespace PipGame.Testing;
 
 /// <summary>
 /// The test scripts. This file has the list of scripts and the helpers they share; the scripts themselves
-/// are in TestScripts.Chapter1 to .Chapter4, .Quests and .Systems.
+/// are in TestScripts.Chapter1 to .Chapter5, .Quests, .Systems, .Vale, .Caves and .Collect.
 /// </summary>
 public static partial class TestScripts
 {
@@ -27,6 +27,7 @@ public static partial class TestScripts
         "dialogue" => Dialogue(),
         "gale" => GaleTour(),
         "play4" => Playthrough4(),
+        "play5" => Playthrough5(),
         "quests4" => Quests4(),
         "spawns" => Spawns(),
         "traps" => Traps(),

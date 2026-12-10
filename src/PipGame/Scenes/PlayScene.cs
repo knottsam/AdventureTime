@@ -37,7 +37,7 @@ public sealed partial class PlayScene : IScene
     public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
 
     // ------------------------------------------------------------ lifecycle
-    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false, bool chapter4Intro = false)
+    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false, bool chapter4Intro = false, bool chapter5Intro = false)
     {
         World?.Dispose();
         World = new GameWorld(_app);
@@ -53,6 +53,15 @@ public sealed partial class PlayScene : IScene
                 "Bramblewick Village, at the edge of Whisperwind Meadow.",
                 "For three nights the ground has rumbled, and the flowers have begun to wilt...",
                 "Pip the fox wakes to find the village in a worried hush.\n\nMaybe Elder Rowan knows what's going on? His house is just to the west.",
+            });
+        }
+        if (chapter5Intro)
+        {
+            Say("", new[]
+            {
+                "The autumn fair is barely over when the rain begins. It rains for nine days without stopping.",
+                "Word comes up the south road: the brook has burst its banks, and Reedholm is up to its doorsteps in water.",
+                "And out in the marsh, where no building ever stood, something old and green has risen from the flood...",
             });
         }
         if (chapter4Intro)
@@ -167,14 +176,14 @@ public sealed partial class PlayScene : IScene
                 return;
             case Overlay.Inventory:
                 {
-                    // pages: items, side quests, and charms once Pip has one
-                    int pages = S.AnyCharm ? 3 : 2;
+                    // pages: items, side quests, charms once Pip has one, and controls
+                    int pages = PackPageList.Length;
                     if (_invPage >= pages) _invPage = 0;
                     if (In.Pressed(Btn.Right) || In.Pressed(Btn.Swap)) { _invPage = (_invPage + 1) % pages; _app.Audio.Play("menu"); }
                     else if (In.Pressed(Btn.Left)) { _invPage = (_invPage + pages - 1) % pages; _app.Audio.Play("menu"); }
-                    else if (_invPage == 2 && UpdateCharms()) return;
+                    else if (PackPageList[_invPage] == "charms" && UpdateCharms()) return;
                 }
-                if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || (In.Pressed(Btn.Confirm) && _invPage != 2))
+                if (In.Pressed(Btn.Inventory) || In.Pressed(Btn.Back) || In.Pressed(Btn.Pause) || (In.Pressed(Btn.Confirm) && PackPageList[_invPage % PackPageList.Length] != "charms"))
                 {
                     _overlay = Overlay.None;
                     _app.Audio.Play("pause");

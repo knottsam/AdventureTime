@@ -8,7 +8,7 @@ public sealed class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon, ShellIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon, ShellIcon, FlippersIcon, TideIcon;
     /// <summary>One icon for each charm, in the order of SaveData.Charms.</summary>
     public readonly Texture2D[] CharmIcons;
     public readonly PixelFont Font;
@@ -264,6 +264,30 @@ public sealed class Ui
             "..OBO..",
             "...O...",
         }, new() { ['O'] = new Color(30, 50, 90), ['B'] = new Color(150, 205, 255), ['W'] = Color.White });
+
+        FlippersIcon = Icon(new[]
+        {
+            ".OOO..OOO.",
+            "OGGGO.OGGGO",
+            "OGLGO.OGLGO",
+            "OGGGO.OGGGO",
+            "OGLGGOOGLGGO",
+            "OGGLGOOGGLGO",
+            ".OGGGOOGGGO.",
+            "..OOO..OOO..",
+        }, new() { ['O'] = new Color(30, 60, 50), ['G'] = new Color(90, 180, 140), ['L'] = new Color(170, 230, 200) });
+
+        TideIcon = Icon(new[]
+        {
+            "...O...",
+            "..OWO..",
+            ".OBWBO.",
+            ".OBBBO.",
+            "OBBWBBO",
+            "OBBBBBO",
+            ".OBBBO.",
+            "..OOO..",
+        }, new() { ['O'] = new Color(20, 50, 60), ['B'] = new Color(80, 190, 210), ['W'] = new Color(220, 250, 255) });
 
         TonicIcon = Icon(new[]
         {

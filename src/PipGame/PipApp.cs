@@ -125,7 +125,14 @@ public sealed class PipApp : Game
 
     public void ShowTitle() => Scene = new TitleScene(this);
 
-    public void ShowEnding(int chapter = 4) => Scene = new EndingScene(this, chapter);
+    public void ShowEnding(int chapter = 5) => Scene = new EndingScene(this, chapter);
+
+    /// <summary>After chapter four's ending, the rain sets in and the vale floods.</summary>
+    public void BeginChapter5()
+    {
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, chapter5Intro: true);
+    }
 
     /// <summary>After chapter three's ending, the sky road opens above the village.</summary>
     public void BeginChapter4()

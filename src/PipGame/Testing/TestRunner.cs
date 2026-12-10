@@ -219,7 +219,8 @@ public sealed class TestRunner
     {
         var m = w.Map;
         var t = m[x, y];
-        if (World.Map.IsSolid(t) || World.Map.IsHole(t) || t == World.Tile.Void) return false;
+        bool swim = t == World.Tile.Water && w.Player != null && w.Player.CanSwim;
+        if (!swim && (World.Map.IsSolid(t) || World.Map.IsHole(t) || t == World.Tile.Void)) return false;
         var c = new Vector2(x + 0.5f, y + 0.5f);
         foreach (var e in w.Entities)
             if (e.Solid && !e.Dead && e != w.Player)

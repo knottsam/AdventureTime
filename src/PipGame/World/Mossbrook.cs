@@ -16,6 +16,8 @@ public static class Mossbrook
     public static readonly Vector2 BurrowEntryPos = new(24.0f, 22.4f);
     /// <summary>The marsh islet where the moonpetal grows (Hazel's quest).</summary>
     public static readonly Vector2 MoonpetalPos = new(39.5f, 21.5f);
+    /// <summary>Where Pip comes out of the Mirewood Sanctum: on the ledge before its door.</summary>
+    public static readonly Vector2 SanctumExitPos = new(43.0f, 26.6f);
 
     private static float Hash(int x, int y, int salt = 0)
     {
@@ -105,6 +107,9 @@ public static class Mossbrook
         m.Fill(38, 21, 39, 22, Tile.Grass);
         E.Add(new Pickup(ItemKind.GemRed, C(34, 26), "mv_stonegem"));
         E.Add(new Pickup(ItemKind.Moonpetal, MoonpetalPos, "moonpetal"));
+        // a tuft of reeds in the open marsh, three tiles from every stone and bank: a swimmer's heart piece
+        m[33, 21] = Tile.Grass;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(33, 21), "hp_marsh"));
         E.Add(new SignPost(C(29, 23), "THE MARSH\nThe frogs cross by the stones. Frogs are good at jumping."));
 
         // ---- the cliff and the burrow's mouth, with a hollow in front of it
@@ -127,6 +132,7 @@ public static class Mossbrook
         // ---- a pond in the north-east with an island, and the Glowworm Grotto in the rock behind it (hookshot)
         m.Fill(35, 3, 45, 8, Tile.Water);
         m.Fill(38, 3, 42, 4, Tile.Grass);
+        m.Fill(43, 1, 45, 2, Tile.Solid);  // rock north of the pond, so swimmers find no way round it
         Caves.Mouth(m, "glowworm");
         E.Add(new HookPost(C(42, 3)));   // on the island: hook it from the bank
         E.Add(new HookPost(C(42, 10)));  // on the bank: hook it from the island
@@ -185,8 +191,8 @@ public static class Mossbrook
                     var (dx, dy) = Map.Dir4(d);
                     if (m[x + dx, y + dy] == Tile.Water) shore = true;
                 }
-                if (shore && Hash(x, y, 11) < 0.35f) m.AddProp(Models.Reeds, Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(x + 0.3f + Hash(x, y, 12) * 0.4f, 0, y + 0.3f + Hash(x, y, 13) * 0.4f), null, false);
-                else if (Hash(x, y, 14) < 0.05f)
+                if (shore && Hash(x, y, 11) < 0.35f && !(x >= 44 && y >= 19 && y <= 28)) m.AddProp(Models.Reeds, Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(x + 0.3f + Hash(x, y, 12) * 0.4f, 0, y + 0.3f + Hash(x, y, 13) * 0.4f), null, false);
+                else if (Hash(x, y, 14) < 0.05f && !(x >= 44 && y >= 19 && y <= 28)) // no flowers where the flood comes
                 {
                     m[x, y] = Tile.Flowers;
                     var col = Hash(x, y, 2) < 0.5f ? new Color(190, 170, 255) : Color.White;
@@ -195,13 +201,41 @@ public static class Mossbrook
                 }
             }
         }
+        def.OnLoad = w =>
+        {
+            if (!w.Save.Has("got:galestone")) return;
+            Flood(w.Map);
+            w.RebuildStatic();
+        };
         return def;
+    }
+
+    /// <summary>
+    /// Chapter five: the brook has burst into the marsh, drowning its east bank, and the Mirewood Sanctum
+    /// has risen out of the water with a ledge before its door. Only a swimmer gets there.
+    /// </summary>
+    private static void Flood(Map m)
+    {
+        m.Fill(44, 19, 45, 28, Tile.Water);
+        m.Fill(41, 21, 44, 25, Tile.Solid);
+        m.Fill(42, 25, 43, 25, Tile.Path);
+        m.Fill(41, 26, 44, 26, Tile.Grass);
+        m.AddProp(Models.SanctumFront, Matrix.CreateTranslation(43.0f, 0, 23.5f));
+        m.Warps.Add(new Warp { Area = new Rectangle(42, 25, 2, 1), TargetMap = "sanctum", TargetPos = Sanctum.EntryPos, TargetFacing = MathHelper.Pi });
     }
 
     // ================================================================== Reedholm's folk
     public static Npc Ottilie(Vector2 pos) => new("Ottilie", Models.Otter, pos, 0, w =>
     {
         var s = w.Save;
+        if (s.Has("got:tidestone"))
+            return new[] { "The water's gone down and the ferry's running again. First fare's free, for you. Forever, actually." };
+        if (s.HasFlippers)
+            return new[]
+            {
+                "Swim out past the moonpetal rock and you'll find the temple's door on the near side. Mind the eels.",
+                "My gran used to say there were crystals in there that rule the water. Hit one, and up it comes; hit it again, and down it goes.",
+            };
         if (s.Has("gulper_defeated"))
             return new[]
             {
@@ -231,6 +265,10 @@ public static class Mossbrook
     public static Npc Hazel(Vector2 pos) => new("Hazel", Models.Hedgehog, pos, 0, w =>
     {
         var s = w.Save;
+        if (s.Has("got:galestone") && !s.Has("got:tidestone"))
+            return new[] { "All this rain! My herb patch is half under water. The mint loves it. The feverfew does not.", "If you go out to that old sanctum, take a tonic or two. Water that rises on its own is up to no good." };
+        if (s.Has("got:tidestone") && s.Has("q:petal:done"))
+            return new[] { "The water's gone down and my herbs are standing up again. And my moonpetal tea is the talk of the vale. Thank you, Pip." };
         if (s.Has("q:petal:done"))
             return new[] { "My moonpetal tea is the talk of the vale! Sleep like a dormouse, everyone says. Thank you, Pip." };
         return new[]
@@ -246,11 +284,15 @@ public static class Mossbrook
         var s = w.Save;
         if (s.Has("shells:30"))
             return new[] { "Thirty glimmer shells, all in a row on my shelf. I count them every morning. Thank you, Pip." };
-        return new[]
+        var lines = new List<string>();
+        if (s.Has("got:galestone") && !s.Has("got:tidestone"))
+            lines.Add("A flood! I've seen four in my time, and this is the wettest. Good weather for shells, mind. The water turns them up.");
+        lines.AddRange(new[]
         {
             $"You've found {s.Shells} of the {Shells.Total} glimmer shells. Bring me ten, twenty, all thirty, and see what this old tortoise has tucked away.",
             "They hide in all sorts of places. Under bushes, in pots, beneath leaves and snow, on rocks you have to jump or pull yourself to.",
-        };
+        });
+        return lines.ToArray();
     });
 
     public static Npc Pim(Vector2 pos) => new("Pim", Models.Beaver, pos, 0, w =>

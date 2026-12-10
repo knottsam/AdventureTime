@@ -28,7 +28,7 @@ public sealed class Audio
     public static readonly string[] Tracks =
     {
         "title", "overworld", "dungeon", "boss", "frostpeak", "icetemple", "cinder", "emberkeep",
-        "finalboss", "galeisles", "windspire", "stormwing", "fanfare", "mossbrook", "burrow",
+        "finalboss", "galeisles", "windspire", "stormwing", "fanfare", "mossbrook", "burrow", "sanctum", "dredgemaw",
     };
 
     /// <summary>Music names asked for that aren't tracks (a typo plays silence); the test runner fails on any. Recorded even when muted.</summary>
@@ -232,7 +232,7 @@ public sealed class Audio
     }
 
     /// <summary>Battle themes and the fanfare start at once; everything else eases in after the old track fades.</summary>
-    private static bool Urgent(string name) => name is "boss" or "finalboss" or "stormwing" or "fanfare";
+    private static bool Urgent(string name) => name is "boss" or "finalboss" or "stormwing" or "dredgemaw" or "fanfare";
 
     /// <summary>
     /// Switches track. The old one fades out (quickly under a battle theme or the fanfare, which start
@@ -503,6 +503,7 @@ public sealed class Audio
         Add("bosshurt", Concat(Tone(220, 110, 0.2, 2, vol: 0.4), Tone(180, 80, 0.3, 2, vol: 0.4)));
         Add("roar", Mix(Tone(90, 60, 0.9, 2, vol: 0.4, vibrato: 0.08), NoiseBurst(0.9, 0.3, 0.1, 1)));
         Add("rumble", NoiseBurst(1.6, 0.5, 0.03, 0.4));
+        Add("tide", Mix(NoiseBurst(1.4, 0.35, 0.04, 0.6), Tone(110, 70, 1.2, 1, vol: 0.3), Tone(220, 140, 0.9, 1, vol: 0.12)));
         Add("stomp", Mix(Tone(70, 40, 0.18, 1, vol: 0.6), NoiseBurst(0.12, 0.3, 0.1)));
         Add("slam", Mix(Tone(80, 30, 0.45, 1, vol: 0.8), NoiseBurst(0.45, 0.7, 0.15, 1.5)));
         Add("throw", NoiseBurst(0.25, 0.4, 0.2, 1));
@@ -953,6 +954,29 @@ public sealed class Audio
         Music("burrow", Join(
             Render(88, 64, (Voice.Soft, rbLead), (Voice.Bass, rbBass), (Voice.Drums, Repeat("k . . . . . h .", 8))),
             Render(88, 64, (Voice.Bass, rbBass), (Voice.Arp, rbArp), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
+
+        // --- Mirewood Sanctum: D minor, slow and watery, 84 BPM
+        string msLead =
+            "A4:3 F4:1 D5:4 | C5:2 A4:2 G4:4 | Bb4:3 G4:1 D5:4 | C#5:6 .:2 |" +
+            "D5:3 E5:1 F5:4 | E5:2 D5:2 C5:4 | Bb4:2 A4:2 G4:2 E4:2 | D4:6 .:2";
+        string msDm = "D2 . A2 . D2 . A2 .", msC = "C2 . G2 . C2 . G2 .", msBb = "Bb1 . F2 . Bb1 . F2 .", msA = "A1 . E2 . A1 . E2 .", msGm = "G1 . D2 . G1 . D2 .";
+        string msBass = string.Join(" | ", msDm, msC, msBb, msA, msDm, msC, msGm, "D2 . A2 . D2 . . .");
+        string msArp = string.Join(" | ", "D4 F4 A4 F4 D4 F4 A4 F4", "C4 E4 G4 E4 C4 E4 G4 E4", "Bb3 D4 F4 D4 Bb3 D4 F4 D4", "A3 C#4 E4 C#4 A3 C#4 E4 C#4",
+            "D4 F4 A4 F4 D4 F4 A4 F4", "C4 E4 G4 E4 C4 E4 G4 E4", "G3 Bb3 D4 Bb3 G3 Bb3 D4 Bb3", "D4 F4 A4 F4 D4 . . .");
+        Music("sanctum", Join(
+            Render(84, 64, (Voice.Soft, msLead), (Voice.Bass, msBass), (Voice.Arp, msArp)),
+            Render(84, 64, (Voice.Bass, msBass), (Voice.Arp, msArp), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
+
+        // --- Dredgemaw: C minor, heavy and rolling, 144 BPM
+        string dmLead =
+            "C5 Eb5 G5 C6 Bb5:2 G5:2 | Ab5:2 G5:2 F5:2 Eb5:2 | F5 G5 Ab5 C6 D6:2 B5:2 | C6:6 .:2 |" +
+            "Eb6:2 D6:2 C6:2 G5:2 | Ab5:2 Bb5:2 C6:4 | D6:2 C6:2 B5:2 G5:2 | C6:4 G5:4";
+        string dmBass = string.Join(" | ",
+            "C2 C3 C2 C3 C2 C3 C2 C3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "F1 F2 F1 F2 G1 G2 G1 G2", "C2 C3 C2 C3 C2 C3 C2 C3",
+            "Eb2 Eb3 Eb2 Eb3 Eb2 Eb3 Eb2 Eb3", "Ab1 Ab2 Ab1 Ab2 Ab1 Ab2 Ab1 Ab2", "G1 G2 G1 G2 G1 G2 G1 G2", "C2 C3 C2 C3 G1 G2 G1 G2");
+        Music("dredgemaw", Join(
+            Render(144, 64, (Voice.Lead, dmLead), (Voice.Bass, dmBass), (Voice.Drums, Repeat("k h s h k k s h", 8))),
+            Render(144, 64, (Voice.Bass, dmBass), (Voice.Arp, Repeat("C5 Eb5 G5 Eb5 C5 Eb5 G5 Eb5", 4) + " " + Repeat("Eb5 G5 C6 G5 D5 G5 B5 G5", 4)), (Voice.Drums, Repeat("k h s h k k s h", 8)))));
 
         // --- Victory fanfare (not looped)
         string fLead = "G5 G5 G5 C6:3 .:1 A5 A5 A5 D6:3 .:1 B5 C6 D6 E6:2 D6 E6 G6:6 .:2";

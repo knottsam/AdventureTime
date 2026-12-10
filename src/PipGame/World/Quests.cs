@@ -9,7 +9,7 @@ namespace PipGame.World;
 /// </summary>
 public static class Quests
 {
-    public const int TotalHeartPieces = 16;
+    public const int TotalHeartPieces = 20;
 
     public sealed class Entry
     {
@@ -124,6 +124,16 @@ public static class Quests
                     return true;
                 }
                 return false;
+
+            case "Ottilie":
+                if (!s.Has("got:galestone") || s.HasFlippers) return false;
+                play.Say("Ottilie", new[]
+                {
+                    "Pip! Look at it all. The brook's in the marsh, the marsh is in the village, and my ferry's tied to a chimney.",
+                    "And see out there, past the moonpetal rock? That old green temple came up out of the water on the third night. Glowing, it was.",
+                    "No boat could reach it in this. But a swimmer could. Here: my spare FLIPPERS. Too big for me, perfect for a fox.",
+                }, () => play.GiveItem(ItemKind.Flippers, true));
+                return true;
 
             case "Hazel":
                 if (s.Has("got:moonpetal") && !s.Has("q:petal:done"))

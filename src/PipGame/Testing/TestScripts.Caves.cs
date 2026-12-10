@@ -179,6 +179,7 @@ public static partial class TestScripts
             Note("== The charms page"),
             Press(Btn.Inventory), Wait(10),
             Press(Btn.Left), Wait(10),
+            Press(Btn.Left), Wait(10), // items -> controls -> charms
             Shot("c_charms_page"),
             Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4),
             Press(Btn.Confirm), Wait(10),

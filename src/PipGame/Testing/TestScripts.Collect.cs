@@ -56,6 +56,7 @@ public static partial class TestScripts
         Press(Btn.Inventory), Wait(10), Drawn(2), Shot(name + "_page1"),
         Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page2"),
         Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page3"),
+        Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page4"),
         Press(Btn.Inventory), Wait(10),
     };
 

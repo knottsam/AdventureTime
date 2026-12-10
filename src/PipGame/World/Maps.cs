@@ -30,6 +30,7 @@ public static class Maps
         "windspire" => Gale.Spire(),
         "mossbrook" => Mossbrook.Build(),
         "burrow" => Mossbrook.Burrow(),
+        "sanctum" => Sanctum.Build(),
         _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
     };
@@ -45,6 +46,7 @@ public static class Maps
         "windspire" => Gale.SpireEntryPos,
         "mossbrook" => Mossbrook.EntryPos,
         "burrow" => Mossbrook.BurrowEntryPos,
+        "sanctum" => Sanctum.EntryPos,
         _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
     };
@@ -57,10 +59,10 @@ public static class Maps
         _ => MathHelper.Pi,
     };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" || Caves.Is(name);
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" or "sanctum" || Caves.Is(name);
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "foxglove", "icicle", "smoke", "gust", "glowworm" };
+    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -73,6 +75,7 @@ public static class Maps
         "icetemple" => "i_boss",
         "emberkeep" => "e_boss",
         "windspire" => "w_boss",
+        "sanctum" => "s_boss",
         _ => null,
     };
 
@@ -284,6 +287,10 @@ public static class Maps
         // a rock in the middle of the village pond, a jump from the bank (heart piece)
         m[33, 39] = Tile.Grass;
         E.Add(new Pickup(ItemKind.HeartPiece, C(33, 39), "hp_vpond"));
+        // a deep pond in the east field, an islet in the middle three tiles from every bank: only a swimmer gets there (heart piece)
+        m.Fill(41, 36, 45, 40, Tile.Water);
+        m[43, 38] = Tile.Grass;
+        E.Add(new Pickup(ItemKind.HeartPiece, C(43, 38), "hp_deeppond"));
 
         E.Add(new SignPost(C(26, 30) + new Vector2(0.2f, 0.3f), "Path north blocked by brambles.\nSomeone with a blade could cut through..."));
         E.Add(new SignPost(C(25, 36), "BRAMBLEWICK VILLAGE\nPop. 5 (and one fox)"));

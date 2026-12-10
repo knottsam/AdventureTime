@@ -285,7 +285,7 @@ public static partial class TestScripts
             s.Add(Check(a =>
             {
                 var w = W(a);
-                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing
+                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing && e is not Pike && e is not Dredgemaw // pike and the eel live in the water
                     && (TileBlocked(w, e.Pos, e.Radius) || e is not Bat && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats fly over holes
                 foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
                 return bad.Count == 0;
@@ -297,7 +297,8 @@ public static partial class TestScripts
             {
                 var w = W(a);
                 var tiles = new List<Point>();
-                foreach (var (cx, cy) in RoomBuilder.StandardRooms)
+                for (int cy = 0; cy < w.Map.H / Map.RoomH; cy++)
+                for (int cx = 0; cx < w.Map.W / Map.RoomW; cx++)
                 {
                     int ox = cx * Map.RoomW, oy = cy * Map.RoomH;
                     foreach (var (dx, dy, ix, iy) in new[] { (7, 0, 7, 1), (8, 0, 8, 1), (7, 11, 7, 10), (8, 11, 8, 10), (0, 5, 1, 5), (0, 6, 1, 6), (15, 5, 14, 5), (15, 6, 14, 6) })
@@ -365,10 +366,21 @@ public static partial class TestScripts
         ("cinder", new Rectangle(38, 8, 1, 1)),         // ...and its mouth
     };
 
+    /// <summary>The only dry land the Flippers are meant to open up (the Sanctum's ledge only once the marsh floods).</summary>
+    private static readonly (string map, Rectangle area, bool flood)[] SwimSecrets =
+    {
+        ("overworld", new Rectangle(43, 38, 1, 1), false),     // the islet in the deep pond
+        ("frostpeak", new Rectangle(28, 17, 1, 1), false),     // the rock in the warm spring
+        ("mossbrook", new Rectangle(33, 21, 1, 1), false),     // the reeds in the open marsh
+        ("mossbrook", new Rectangle(41, 26, 4, 1), true),      // the Sanctum's ledge, once the marsh floods...
+        ("mossbrook", new Rectangle(42, 25, 2, 1), true),      // ...and its door
+    };
+
     private static List<Step> Traps()
     {
         var solved = new[] { "eye:d_eyeBridge", "eye:e_eye", "leaves:fp_drift", "pinwheel:gi_islet", "pinwheel:w_hub", "reveal:d_bow", "reveal:e_bombs",
-            "reveal:i_hookshot", "reveal:w_fan", "switch:d_swA", "switch:d_swB", "switch:e_sw", "switch:i_swA", "switch:i_swB", "switch:w_sw", "stormwing_defeated", "got:galestone" };
+            "reveal:i_hookshot", "reveal:w_fan", "switch:d_swA", "switch:d_swB", "switch:e_sw", "switch:i_swA", "switch:i_swB", "switch:w_sw", "stormwing_defeated", "got:galestone",
+            "tide:low", "switch:s_swA", "switch:s_swB", "reveal:s_keyA", "reveal:s_heart", "reveal:s_keyB", "snapjaw_defeated", "crack:s_sluice", "dredgemaw_defeated" };
         var s = new List<Step> { Wait(30) };
         foreach (bool done in new[] { false, true })
         {
@@ -392,7 +404,7 @@ public static partial class TestScripts
                     var walk = TrapSearch.LastReach;
                     var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}, jumping: {t}");
-                    if (map is "mossbrook" or "burrow" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
+                    if (map is "mossbrook" or "burrow" or "sanctum" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
                     var extra = TrapSearch.LastReach.Where(p => !walk.Contains(p) && !JumpSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
                     if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the feather reaches {extra.Count} tile(s) it shouldn't: {string.Join(" ", extra.Take(12))}");
                     bool secretsOk = true;
@@ -405,6 +417,27 @@ public static partial class TestScripts
                     }
                     return traps.Count == 0 && extra.Count == 0 && secretsOk;
                 }, $"the Jump Feather opens no traps or shortcuts in {label}"));
+                s.Add(Check(a =>
+                {
+                    TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
+                    var dry = TrapSearch.LastReach;
+                    var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true, swim: true);
+                    foreach (var t in traps) Console.WriteLine($"[traps] {label}, swimming: {t}");
+                    if (map == "sanctum") return traps.Count == 0; // made with the flippers in mind
+                    var m = W(a).Map;
+                    var extra = TrapSearch.LastReach.Where(p => m[p.X, p.Y] != Tile.Water && !dry.Contains(p)
+                        && !SwimSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
+                    if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the flippers reach {extra.Count} tile(s) they shouldn't: {string.Join(" ", extra.Take(12))}");
+                    bool secretsOk = true;
+                    foreach (var (_, area, _) in SwimSecrets.Where(j => j.map == map && (done || !j.flood)))
+                    {
+                        var p = area.Location;
+                        bool ok = TrapSearch.LastReach.Contains(p) && !dry.Contains(p);
+                        if (!ok) Console.WriteLine($"[traps] {label}: the swim secret at {p} should need the flippers (dry {dry.Contains(p)}, swim {TrapSearch.LastReach.Contains(p)})");
+                        secretsOk &= ok;
+                    }
+                    return traps.Count == 0 && extra.Count == 0 && secretsOk;
+                }, $"the Flippers open no traps or shortcuts in {label}"));
             }
         }
         return s;

@@ -206,14 +206,21 @@ public sealed class EndingScene : IScene
     {
         "With the Galestone set beside the other three, a warm wind swept down from the isles.",
         "The leaves of Whisperwind Meadow turned gold and red, the harvest came in, and Bramblewick held its first autumn fair in years.",
+        "But the warm wind brought rain, and the rain did not stop. Far to the south, the brook began to rise...",
+    };
+
+    private static readonly string[] Chapter5 =
+    {
+        "With the Tidestone set beside the other four, the rain eased, and the marsh sank gently back between its banks.",
+        "Reedholm dried its doorsteps, Ottilie's ferry ran again, and Marlo swore the shells on his shelf were glimmering brighter than ever.",
         "And a small fox with a big sword was the talk of the whole land for years to come.",
     };
 
-    public EndingScene(PipApp app, int chapter = 4)
+    public EndingScene(PipApp app, int chapter = 5)
     {
         _app = app;
         _chapter = chapter;
-        Lines = chapter == 1 ? Chapter1 : chapter == 2 ? Chapter2 : chapter == 3 ? Chapter3 : Chapter4;
+        Lines = chapter switch { 1 => Chapter1, 2 => Chapter2, 3 => Chapter3, 4 => Chapter4, _ => Chapter5 };
         _world = new GameWorld(app);
         _world.Load(Maps.Build("overworld"), Maps.NewGameStart, MathHelper.Pi);
         _world.Map.Sky = new Color(255, 214, 170);
@@ -238,6 +245,7 @@ public sealed class EndingScene : IScene
                 if (_chapter == 1) _app.BeginChapter2();
                 else if (_chapter == 2) _app.BeginChapter3();
                 else if (_chapter == 3) _app.BeginChapter4();
+                else if (_chapter == 4) _app.BeginChapter5();
                 else _app.ShowTitle();
             }
             return;
@@ -265,14 +273,14 @@ public sealed class EndingScene : IScene
         {
             var r = new Rectangle(size.X / 2 - 330, 40, 660, 240);
             ui.DrawPanel(sb, r, new Color(255, 246, 224, (int)(235 * ca)), new Color(60, 40, 50) * ca);
-            ui.Font.DrawCentered(sb, _chapter == 1 ? "CHAPTER ONE COMPLETE" : _chapter == 2 ? "CHAPTER TWO COMPLETE" : _chapter == 3 ? "CHAPTER THREE COMPLETE" : "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, _chapter < 4 ? 4 : 5);
+            ui.Font.DrawCentered(sb, _chapter == 1 ? "CHAPTER ONE COMPLETE" : _chapter == 2 ? "CHAPTER TWO COMPLETE" : _chapter == 3 ? "CHAPTER THREE COMPLETE" : _chapter == 4 ? "CHAPTER FOUR COMPLETE" : "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, _chapter < 5 ? 4 : 5);
             var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
-            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple.\nThe south road to Mossbrook Vale is open too." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "The final chapter awaits:\nthe Gale Isles and the Windmill Spire." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
+            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple.\nThe south road to Mossbrook Vale is open too." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "Chapter four awaits:\nthe Gale Isles and the Windmill Spire." : _chapter == 4 ? "The final chapter awaits:\nthe flooded vale and the Mirewood Sanctum." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
             ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(100, 68, 84) * ca, 2);
             if (_t > 15 && (int)(_t * 2) % 2 == 0)
-                ui.Font.DrawCentered(sb, (_app.Input.UsingGamepad ? "Press A" : "Press ENTER") + (_chapter < 4 ? " to continue" : ""), new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
+                ui.Font.DrawCentered(sb, (_app.Input.UsingGamepad ? "Press A" : "Press ENTER") + (_chapter < 5 ? " to continue" : ""), new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);
         sb.End();

@@ -262,75 +262,118 @@ public sealed partial class PlayScene
         ui.Font.DrawCentered(sb, In.Label(Btn.Inventory) + ": items & controls", new Vector2(size.X / 2f, r.Bottom - 36), new Color(100, 68, 84), 2);
     }
 
+    /// <summary>The pack's pages in the order Left and Right step through them (charms only once Pip has one).</summary>
+    private string[] PackPageList => S.AnyCharm ? new[] { "items", "quests", "charms", "controls" } : new[] { "items", "quests", "controls" };
+
+    private static string PackPageTitle(string page) => page switch
+    {
+        "items" => "ITEMS",
+        "quests" => "SIDE QUESTS",
+        "charms" => "CHARMS",
+        _ => "CONTROLS",
+    };
+
+    /// <summary>The footer naming the pages either side of this one.</summary>
+    private string PackPageHint()
+    {
+        var pages = PackPageList;
+        int n = pages.Length, i = _invPage % n;
+        return $"< LEFT: {PackPageTitle(pages[(i + n - 1) % n])}    RIGHT: {PackPageTitle(pages[(i + 1) % n])} >";
+    }
+
     private void DrawInventory(SpriteBatch sb, Point size)
     {
-        if (_invPage == 1)
+        switch (PackPageList[_invPage % PackPageList.Length])
         {
-            DrawQuests(sb, size);
-            return;
-        }
-        if (_invPage == 2)
-        {
-            DrawCharms(sb, size);
-            return;
+            case "quests": DrawQuests(sb, size); return;
+            case "charms": DrawCharms(sb, size); return;
+            case "controls": DrawPackControls(sb, size); return;
         }
         var ui = _app.Ui;
         ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
         var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
         ui.DrawPanel(sb, r);
         var ink = new Color(60, 40, 50);
-        ui.Font.DrawCentered(sb, "PIP'S PACK", new Vector2(r.X + 280, r.Y + 46), new Color(240, 128, 46), 4);
+        var soft = new Color(100, 68, 84);
+        var accent = new Color(240, 128, 46);
+        ui.Font.DrawCentered(sb, "PIP'S PACK", new Vector2(r.X + 280, r.Y + 46), accent, 4);
 
-        int y = r.Y + 80;
-        void Row(Texture2D icon, string name, string detail, bool have)
+        void Row(int x, ref int y, Texture2D icon, string name, string detail, bool have)
         {
             var c = have ? Color.White : Color.Black * 0.25f;
-            sb.Draw(icon, new Rectangle(r.X + 44, y + 2, 38, 38 * icon.Height / icon.Width), c);
-            ui.Font.Draw(sb, have ? name : "???", new Vector2(r.X + 100, y + 2), have ? ink : ink * 0.4f, 3, false);
-            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(r.X + 100, y + 27), new Color(100, 68, 84), 2, false);
-            y += 42;
+            sb.Draw(icon, new Rectangle(x, y + 2, 38, 38 * icon.Height / icon.Width), c);
+            ui.Font.Draw(sb, have ? name : "???", new Vector2(x + 56, y + 2), have ? ink : ink * 0.4f, 3, false);
+            if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(x + 56, y + 28), soft, 2, false);
+            y += 54;
         }
+
+        // left column: Pip's gear
+        int lx = r.X + 44, y = r.Y + 88;
+        Row(lx, ref y, S.HasBlade ? ui.BladeIcon : ui.SwordIcon, S.HasBlade ? "Ember Blade" : "Rowan's Sword", (S.HasBlade ? "Hits harder. " : "") + "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
+        Row(lx, ref y, ui.ShieldIcon, "Wooden Shield", "Hold " + In.AllKeyLabels(Btn.Shield) + " (" + In.AllPadLabels(Btn.Shield) + ")", S.HasShield);
+        Row(lx, ref y, ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
+        Row(lx, ref y, ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
+        Row(lx, ref y, ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
+        Row(lx, ref y, ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves" + (S.ActiveItem == "fan" ? "  (equipped)" : ""), S.HasFan);
+        Row(lx, ref y, ui.FeatherIcon, "Jump Feather", "Hop over a one-tile gap" + (S.ActiveItem == "feather" ? "  (equipped)" : ""), S.HasFeather);
+        Row(lx, ref y, ui.FlippersIcon, "Flippers", "Swim in deep water", S.HasFlippers);
+
+        // right column: the goal, keys, the stones and the counts
+        int rx = r.X + 590;
+        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
+        ui.Font.Draw(sb, "GOAL", new Vector2(rx, r.Y + 34), accent, 3, false);
+        ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
-        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire");
-        Row(S.HasBlade ? ui.BladeIcon : ui.SwordIcon, S.HasBlade ? "Ember Blade" : "Rowan's Sword", (S.HasBlade ? "Hits harder. " : "") + "Slash with " + In.AllKeyLabels(Btn.Sword) + " (" + In.AllPadLabels(Btn.Sword) + ")", S.HasSword);
-        Row(ui.ShieldIcon, "Wooden Shield", "Hold " + In.AllKeyLabels(Btn.Shield) + " (" + In.AllPadLabels(Btn.Shield) + ")", S.HasShield);
-        Row(ui.BowIcon, "Bow", $"Arrows {S.Arrows}/{S.MaxArrows}" + (S.ActiveItem == "bow" ? "  (equipped)" : ""), S.HasBow);
-        Row(ui.HookIcon, "Hookshot", "Reel to posts, grab foes" + (S.ActiveItem == "hookshot" ? "  (equipped)" : ""), S.HasHookshot);
-        Row(ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls" + (S.ActiveItem == "bombs" ? "  (equipped)" : ""), S.HasBombs);
-        Row(ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves" + (S.ActiveItem == "fan" ? "  (equipped)" : ""), S.HasFan);
-        Row(ui.FeatherIcon, "Jump Feather", "Hop over a one-tile gap" + (S.ActiveItem == "feather" ? "  (equipped)" : ""), S.HasFeather);
-        Row(ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
-        Row(ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
-        // the four stones share a row: an icon for each, dim until it's safe
-        var stones = new[] { (ui.SunIcon, "got:sunstone"), (ui.SnowIcon, "got:snowheart"), (ui.EmberIcon, "got:emberstone"), (ui.GaleIcon, "got:galestone") };
+        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire") || S.HasBigKey("sanctum");
+        int ry = r.Y + 196;
+        Row(rx, ref ry, ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
+        Row(rx, ref ry, ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
+        // the five stones share a row: an icon for each, dim until it's safe
+        var stones = new[] { (ui.SunIcon, "got:sunstone"), (ui.SnowIcon, "got:snowheart"), (ui.EmberIcon, "got:emberstone"), (ui.GaleIcon, "got:galestone"), (ui.TideIcon, "got:tidestone") };
         for (int i = 0; i < stones.Length; i++)
         {
             var (icon, flag) = stones[i];
-            sb.Draw(icon, new Rectangle(r.X + 44 + i * 36, y + 4, 32, 32 * icon.Height / icon.Width), S.Has(flag) ? Color.White : Color.Black * 0.25f);
+            sb.Draw(icon, new Rectangle(rx + i * 36, ry + 4, 32, 32 * icon.Height / icon.Width), S.Has(flag) ? Color.White : Color.Black * 0.25f);
         }
         int safe = stones.Count(st => S.Has(st.Item2));
-        ui.Font.Draw(sb, safe > 0 ? "The Stones" : "???", new Vector2(r.X + 196, y + 2), safe > 0 ? ink : ink * 0.4f, 3, false);
-        if (safe > 0) ui.Font.Draw(sb, $"{safe} of 4 safe", new Vector2(r.X + 196, y + 27), new Color(100, 68, 84), 2, false);
-        y += 42;
-        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(r.X + 590, r.Bottom - (S.Shells > 0 ? 100 : 72)), ink, 3, false);
-        if (S.Shells > 0) ui.Font.Draw(sb, $"Glimmer Shells: {S.Shells} of {PipGame.World.Shells.Total}", new Vector2(r.X + 590, r.Bottom - 72), ink, 3, false);
+        ui.Font.Draw(sb, safe > 0 ? "The Stones" : "???", new Vector2(rx + 192, ry + 2), safe > 0 ? ink : ink * 0.4f, 3, false);
+        if (safe > 0) ui.Font.Draw(sb, $"{safe} of 5 safe", new Vector2(rx + 192, ry + 28), soft, 2, false);
+        ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(rx, r.Bottom - (S.Shells > 0 ? 100 : 72)), ink, 3, false);
+        if (S.Shells > 0) ui.Font.Draw(sb, $"Glimmer Shells: {S.Shells} of {PipGame.World.Shells.Total}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
+        ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
+    }
 
-        // right column: quest + controls
-        int rx = r.X + 590;
-        ui.Rect(sb, new Rectangle(rx - 30, r.Y + 30, 3, r.Height - 60), ink * 0.3f);
-        ui.Font.Draw(sb, "GOAL", new Vector2(rx, r.Y + 34), new Color(240, 128, 46), 3, false);
-        ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
-        ui.Font.Draw(sb, "CONTROLS   KEYBOARD / GAMEPAD", new Vector2(rx, r.Y + 196), new Color(240, 128, 46), 2, false);
-        var lines = new List<string> { "MOVE".PadRight(12) + "WASD, ARROWS".PadRight(14) + "/ STICK, D-PAD" };
+    /// <summary>The pack's controls page: every action with its keys and buttons, as bound now.</summary>
+    private void DrawPackControls(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var soft = new Color(100, 68, 84);
+        var accent = new Color(240, 128, 46);
+        ui.Font.DrawCentered(sb, "CONTROLS", new Vector2(r.Center.X, r.Y + 46), accent, 4);
+
+        int c1 = r.X + 120, c2 = r.X + 440, c3 = r.X + 780, y = r.Y + 96;
+        ui.Font.Draw(sb, "ACTION", new Vector2(c1, y), accent, 2, false);
+        ui.Font.Draw(sb, "KEYBOARD", new Vector2(c2, y), accent, 2, false);
+        ui.Font.Draw(sb, "GAMEPAD", new Vector2(c3, y), accent, 2, false);
+        y += 30;
+        var rows = new List<(string action, string keys, string pad)> { ("Move", "WASD, Arrows", "Stick, D-pad") };
         foreach (var b in Bindings.Remappable)
-            lines.Add(Bindings.ActionName(b).ToUpperInvariant().PadRight(12) + In.AllKeyLabels(b).PadRight(14) + "/ " + In.AllPadLabels(b));
-        lines.Add("FULLSCREEN".PadRight(12) + "F11");
-        lines.Add("");
-        lines.Add("CHANGE THESE: PAUSE > CONTROLS");
-        string controls = string.Join("\n", lines);
-        ui.Font.Draw(sb, controls, new Vector2(rx, r.Y + 228), ink, 2, false);
-        ui.Font.DrawCentered(sb, S.AnyCharm ? "< LEFT: CHARMS    RIGHT: SIDE QUESTS >" : "< LEFT / RIGHT: SIDE QUESTS >", new Vector2(r.Center.X, r.Bottom - 22), new Color(100, 68, 84), 2);
+            rows.Add((Bindings.ActionName(b), In.AllKeyLabels(b), In.AllPadLabels(b)));
+        rows.Add(("Fullscreen", "F11", ""));
+        foreach (var (action, keys, pad) in rows)
+        {
+            ui.Font.Draw(sb, action.ToUpperInvariant(), new Vector2(c1, y), ink, 3, false);
+            ui.Font.Draw(sb, keys, new Vector2(c2, y), ink, 3, false);
+            ui.Font.Draw(sb, pad, new Vector2(c3, y), ink, 3, false);
+            y += 36;
+        }
+        ui.Font.DrawCentered(sb, "Change these from the pause menu: PAUSE > CONTROLS", new Vector2(r.Center.X, r.Bottom - 62), soft, 2);
+        ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
     }
 
     /// <summary>The charms page: Up/Down picks a charm, Confirm (or Talk, or the sword) wears it or takes it off. True if it used the press.</summary>
@@ -388,7 +431,7 @@ public sealed partial class PlayScene
         string help = In.Expand("Pip can wear one charm at a time. Each small cave in the five lands keeps one; the rest are rewards.\n\nUp / Down: choose.\n{Interact}: wear it, or take it off.");
         ui.Font.Draw(sb, ui.Font.Wrap(help, 2, 320), new Vector2(rx, r.Y + 200), ink, 2, false);
         ui.Font.Draw(sb, $"Found {SaveData.Charms.Count(S.HasCharm)} of {SaveData.Charms.Length}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
-        ui.Font.DrawCentered(sb, "< LEFT: SIDE QUESTS    RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
+        ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
     }
 
     private void DrawQuests(SpriteBatch sb, Point size)
@@ -445,14 +488,22 @@ public sealed partial class PlayScene
         ui.Font.DrawCentered(sb, S.HeartPieces >= Quests.TotalHeartPieces ? "All pieces found!" : $"{inCurrent}/4 towards a new heart", new Vector2(rx + 160, r.Y + 280), ink, 2);
         ui.Font.DrawCentered(sb, $"Found {S.HeartPieces} of {Quests.TotalHeartPieces}", new Vector2(rx + 160, r.Y + 312), ink, 2);
         ui.Font.Draw(sb, ui.Font.Wrap("Pieces hide in hard-to-reach places in every land, and grateful villagers may share one too.", 2, 330), new Vector2(rx, r.Y + 360), new Color(100, 68, 84), 2, false);
-        ui.Font.DrawCentered(sb, S.AnyCharm ? "< LEFT: ITEMS    RIGHT: CHARMS >" : "< LEFT / RIGHT: ITEMS >", new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
+        ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
     }
 
     private string QuestHint()
     {
         if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
         if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
-        if (S.Has("got:galestone")) return "All four stones are safe. The winds blow kindly again.";
+        if (S.Has("got:tidestone")) return "All five stones are safe, and the vale is dry again.";
+        if (S.Has("got:galestone"))
+        {
+            if (!S.HasFlippers) return "The vale south of the village has flooded. Go and see Ottilie the ferry otter in Reedholm.";
+            if (World.Map.Name != "sanctum" && !S.Has("visited_sanctum")) return "Swim across the flooded marsh in Mossbrook Vale to the Mirewood Sanctum.";
+            if (!S.HasBigKey("sanctum")) return "Raise and lower the water with the tide crystals. Find the sanctum's Big Key.";
+            if (!S.Has("dredgemaw_defeated")) return "Face Dredgemaw. Hit the tide crystals to drain its pool, then strike while it's stranded.";
+            return "Take back the Tidestone!";
+        }
         if (S.Has("chapter3_done"))
         {
             if (!S.Has("visited_isles")) return "A whirlwind has touched down by the village well. Step into it to ride up to the Gale Isles.";

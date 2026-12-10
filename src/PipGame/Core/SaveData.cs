@@ -6,8 +6,8 @@ namespace PipGame.Core;
 public sealed class SaveData
 {
     public int MaxHp { get; set; } = 6;       // in half hearts (6 = 3 hearts)
-    /// <summary>The most life Pip can ever have, in half hearts: 16 hearts (3 to start, 9 containers, 16 pieces), one row on the HUD.</summary>
-    public const int HpCap = 32;
+    /// <summary>The most life Pip can ever have, in half hearts: 18 hearts (3 to start, 10 containers, 20 pieces), one row on the HUD.</summary>
+    public const int HpCap = 36;
     public int Hp { get; set; } = 6;
     public int Gems { get; set; }
     public int Arrows { get; set; }
@@ -18,7 +18,8 @@ public sealed class SaveData
     public bool HasHookshot { get; set; }
     public bool HasBombs { get; set; }
     public bool HasFan { get; set; }            // the Gale Fan (chapter four)
-    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
+    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
+    public bool HasFlippers { get; set; }       // Ottilie's Flippers (chapter five): Pip can swim in deep water
     /// <summary>The charm Pip is wearing ("" for none). Charms are found in the small caves, one in each land; one is worn at a time.</summary>
     public string Charm { get; set; } = "";
     /// <summary>Every charm, in the order the pack lists them.</summary>
@@ -105,6 +106,13 @@ public sealed class SaveData
         if (BigKey) Set("bigkey:dungeon");
         SmallKeys = 0;
         BigKey = false;
+        // Games finished before chapter five existed carry on into it.
+        if (Has("got:galestone") && !Has("got:tidestone") && Chapter < 5)
+        {
+            Chapter = 5;
+            Set("chapter4_done");
+            Cleared = false;
+        }
         // Games finished before chapter four existed carry on into it.
         if (Has("got:emberstone") && Chapter < 4)
         {

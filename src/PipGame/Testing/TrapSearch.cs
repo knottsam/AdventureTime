@@ -11,6 +11,8 @@ namespace PipGame.Testing;
 /// get back to the start. (Walking is two-way, so only the hookshot can make one.)
 /// With <c>jump</c>, Pip can also hop with the Jump Feather to any tile up to two away (straight or
 /// diagonal) over water and holes but not over anything solid; a jump is two-way too.
+/// With <c>swim</c>, Pip has the Flippers: deep water is open on maps that allow swimming, though
+/// he can neither jump nor fire the hookshot from it.
 /// Things Pip can clear or open eventually (doors, cracked walls, push blocks, pots, leaf
 /// piles, ice barriers, ordinary enemies) count as passable; everything else solid blocks.
 /// </summary>
@@ -41,7 +43,7 @@ public static class TrapSearch
         _ => false,
     };
 
-    public static List<Trap> Find(GameWorld w, Vector2 startPos, bool jump = false)
+    public static List<Trap> Find(GameWorld w, Vector2 startPos, bool jump = false, bool swim = false)
     {
         var m = w.Map;
         var blocked = new HashSet<Point>();
@@ -58,8 +60,10 @@ public static class TrapSearch
         }
         var postSet = posts.ToHashSet();
 
+        bool swimHere = swim && m.Swimmable;
+        bool Wet(Point p) => swimHere && m[p.X, p.Y] == Tile.Water;
         bool Stand(Point p) => p.X >= 0 && p.Y >= 0 && p.X < m.W && p.Y < m.H
-            && !Map.IsSolid(m[p.X, p.Y]) && !Map.IsHole(m[p.X, p.Y]) && m[p.X, p.Y] != Tile.Void && !blocked.Contains(p);
+            && (!Map.IsSolid(m[p.X, p.Y]) || Wet(p)) && !Map.IsHole(m[p.X, p.Y]) && m[p.X, p.Y] != Tile.Void && !blocked.Contains(p);
 
         // every move: walks both ways, hookshot pulls one way
         var forward = new Dictionary<Point, List<Point>>();
@@ -79,6 +83,7 @@ public static class TrapSearch
             {
                 var q = new Point(x + d.X, y + d.Y);
                 if (Stand(q)) Edge(p, q, false);
+                if (Wet(p)) continue; // swimming: no hookshot
                 // the chain: up to 8 tiles, over holes, stopped by walls, trees and solid things
                 for (int k = 1; k <= 8; k++)
                 {
@@ -94,7 +99,7 @@ public static class TrapSearch
                     if (Map.BlocksProjectiles(m[t.X, t.Y]) || blocked.Contains(t)) break;
                 }
             }
-            if (jump)
+            if (jump && !Wet(p))
                 for (int dy = -2; dy <= 2; dy++)
                 for (int dx = -2; dx <= 2; dx++)
                 {

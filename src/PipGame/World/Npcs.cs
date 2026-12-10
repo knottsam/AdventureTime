@@ -26,6 +26,15 @@ public static class Npcs
     private static string[] ElderLines(GameWorld w)
     {
         var s = w.Save;
+        if (s.Has("got:tidestone"))
+            return new[] { "Five stones now. The old songs never mentioned the fifth, you know. I suppose some things are only written down by the ones who find them." };
+        if (s.Has("got:galestone") && !s.Has("dredgemaw_defeated"))
+            return new[]
+            {
+                "Nine days of rain, Pip. I've not seen the like since I was a cub.",
+                "The old songs have one more verse I never understood: \"When the fourth wind blows, the deep one wakes.\" There's a TIDESTONE, Pip, kept in a sanctum under the marsh.",
+                "If something's risen in Mossbrook, the Tidestone's in it. Ottilie in Reedholm knows that water better than anyone.",
+            };
         if (s.Has("got:galestone"))
             return new[] { "Four stones, four seasons. Listen to those leaves rustle, Pip! I'd almost forgotten what autumn sounded like." };
         if (s.Has("chapter3_done"))
@@ -106,7 +115,8 @@ public static class Npcs
             string question = s.HasBombs ? "What'll it be? Ten arrows, five bombs, or a Healing Tonic?"
                 : s.HasBow ? "What'll it be? Ten arrows, or a Healing Tonic? A Tonic picks you right back up if you fall."
                 : "Welcome to Mira's Odds & Ends! A Healing Tonic picks you right back up if you fall. Only " + TonicCost + " gems!";
-            if (s.Has("got:galestone")) question = "Autumn at last, and business is booming! " + question;
+            if (s.Has("got:tidestone")) question = "Dry boots again! The whole vale's been in for tonics. " + question;
+            else if (s.Has("got:galestone")) question = "Rain, rain, rain! Mossbrook's flooded, they say. Take a tonic for the swim. " + question;
             else if (s.Has("chapter3_done")) question = "This wind is blowing my awning to bits! " + question;
             var labels = stock.Select(i => i.Label).Append("Nothing").ToArray();
             w.App.Play.Ask("Mira", question, labels, choice =>
