@@ -311,7 +311,7 @@ public static partial class TestScripts
                 bool ok = true;
                 foreach (var e in w.Entities)
                 {
-                    if (!e.Solid || e.Dead || e is Enemy || e is Door || e is CrackedWall || e is Player) continue; // doors and cracked walls belong there
+                    if (!e.Solid || e.Dead || e is Enemy || e is Door || e is CrackedWall || e is VaultIce || e is Player) continue; // doors, cracked walls and the vault's ice wall belong there
                     var h = e.CollHalf;
                     foreach (var t in tiles)
                         if (MathF.Abs(e.Pos.X - (t.X + 0.5f)) < h.X + 0.5f && MathF.Abs(e.Pos.Y - (t.Y + 0.5f)) < h.Y + 0.5f)
@@ -404,7 +404,7 @@ public static partial class TestScripts
                     var walk = TrapSearch.LastReach;
                     var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}, jumping: {t}");
-                    if (map is "mossbrook" or "burrow" or "sanctum" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
+                    if (map is "mossbrook" or "burrow" or "sanctum" or "vault" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
                     var extra = TrapSearch.LastReach.Where(p => !walk.Contains(p) && !JumpSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
                     if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the feather reaches {extra.Count} tile(s) it shouldn't: {string.Join(" ", extra.Take(12))}");
                     bool secretsOk = true;
@@ -423,7 +423,7 @@ public static partial class TestScripts
                     var dry = TrapSearch.LastReach;
                     var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true, swim: true);
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}, swimming: {t}");
-                    if (map == "sanctum") return traps.Count == 0; // made with the flippers in mind
+                    if (map is "sanctum" or "vault") return traps.Count == 0; // made with the flippers in mind
                     var m = W(a).Map;
                     var extra = TrapSearch.LastReach.Where(p => m[p.X, p.Y] != Tile.Water && !dry.Contains(p)
                         && !SwimSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();

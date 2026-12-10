@@ -26,6 +26,19 @@ public static class Npcs
     private static string[] ElderLines(GameWorld w)
     {
         var s = w.Save;
+        if (Vault.ColourGone(s))
+            return s.Has("visited_vault")
+                ? new[]
+                {
+                    "The Vault of Seasons, under the ruin... my grandmother used to sing about it. The whole year is kept down there, she said.",
+                    "If Corvin's hidden the stones in its wings, take them back one at a time, in the order the year turns. Spring first. The year always starts with spring.",
+                }
+                : new[]
+                {
+                    "Pip! The stones... all five, gone in a single night. It was Corvin. I'd know that cackle anywhere.",
+                    "Look around you. Without the stones the seasons have stopped, and the colour is draining out of everything.",
+                    "Wren saw him dive into the Sunken Ruin. The old songs say there's something under it, older than the ruin itself. Be careful, little fox.",
+                };
         if (s.Has("got:tidestone"))
             return new[] { "Five stones now. The old songs never mentioned the fifth, you know. I suppose some things are only written down by the ones who find them." };
         if (s.Has("got:galestone") && !s.Has("dredgemaw_defeated"))
@@ -115,7 +128,8 @@ public static class Npcs
             string question = s.HasBombs ? "What'll it be? Ten arrows, five bombs, or a Healing Tonic?"
                 : s.HasBow ? "What'll it be? Ten arrows, or a Healing Tonic? A Tonic picks you right back up if you fall."
                 : "Welcome to Mira's Odds & Ends! A Healing Tonic picks you right back up if you fall. Only " + TonicCost + " gems!";
-            if (s.Has("got:tidestone")) question = "Dry boots again! The whole vale's been in for tonics. " + question;
+            if (Vault.ColourGone(s)) question = "Grey, grey, grey! I can't sell a single ribbon when nobody can tell what colour it is. " + question;
+            else if (s.Has("got:tidestone")) question = "Dry boots again! The whole vale's been in for tonics. " + question;
             else if (s.Has("got:galestone")) question = "Rain, rain, rain! Mossbrook's flooded, they say. Take a tonic for the swim. " + question;
             else if (s.Has("chapter3_done")) question = "This wind is blowing my awning to bits! " + question;
             var labels = stock.Select(i => i.Label).Append("Nothing").ToArray();
@@ -146,6 +160,8 @@ public static class Npcs
     public static Npc Fisher(Vector2 pos) => new("Tobbin", Models.Fisher, pos, MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (Vault.ColourGone(s))
+            return new[] { "Ribbit... the pond's gone the colour of dishwater. Even the fish look glum.", "That crow flew north, Pip. Straight down into the old ruin. I saw him go." };
         if (s.Has("got:galestone")) return new[] { "Leaves on the water, a nip in the air, and the fish fattening up for winter. Autumn at last. Ribbit!" };
         if (s.Has("chapter3_done"))
             return new[]
@@ -171,6 +187,8 @@ public static class Npcs
         var s = w.Save;
         if (!s.HasSword)
             return new[] { "The path north is all brambles! Grandpa Rowan says only a proper sword could cut through.", "He lives in the house to the west, by the path." };
+        if (Vault.ColourGone(s))
+            return new[] { "I SAW him, Pip! The crow! He went right down into the Sunken Ruin with all the stones!", "Everything's grey now. Even my red boots. You'll get the colours back, won't you? Pleeease?" };
         if (s.Has("got:galestone"))
             return new[] { "Look at all the leaves, Pip! Grandpa and I made the BIGGEST pile, and I jumped right in it!", "When I grow up I'm going to fly kites on the Gale Isles. Bryn said I could!" };
         if (s.Has("chapter3_done"))

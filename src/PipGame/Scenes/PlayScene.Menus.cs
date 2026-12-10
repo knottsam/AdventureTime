@@ -325,7 +325,7 @@ public sealed partial class PlayScene
         ui.Font.Draw(sb, ui.Font.Wrap(QuestHint(), 2, 470), new Vector2(rx, r.Y + 70), ink, 2, false);
         string here = World.Map.IsDungeon ? World.Map.Name : null;
         int keys = here != null ? S.Keys(here) : S.KeyRing.Values.Sum();
-        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire") || S.HasBigKey("sanctum");
+        bool anyBig = here != null ? S.HasBigKey(here) : S.HasBigKey("dungeon") || S.HasBigKey("icetemple") || S.HasBigKey("emberkeep") || S.HasBigKey("windspire") || S.HasBigKey("sanctum") || S.HasBigKey("vault");
         int ry = r.Y + 196;
         Row(rx, ref ry, ui.KeyIcon, "Small Keys", here != null ? $"Holding {keys} for this place" : $"Holding {keys}", keys > 0 || S.Flags.Any(f => f.StartsWith("door:")));
         Row(rx, ref ry, ui.BigKeyIcon, "Big Key", "Opens a guardian's door", anyBig);
@@ -334,11 +334,13 @@ public sealed partial class PlayScene
         for (int i = 0; i < stones.Length; i++)
         {
             var (icon, flag) = stones[i];
-            sb.Draw(icon, new Rectangle(rx + i * 36, ry + 4, 32, 32 * icon.Height / icon.Width), S.Has(flag) ? Color.White : Color.Black * 0.25f);
+            sb.Draw(icon, new Rectangle(rx + i * 36, ry + 4, 32, 32 * icon.Height / icon.Width), StoneSafe(i, flag) ? Color.White : Color.Black * 0.25f);
         }
-        int safe = stones.Count(st => S.Has(st.Item2));
-        ui.Font.Draw(sb, safe > 0 ? "The Stones" : "???", new Vector2(rx + 192, ry + 2), safe > 0 ? ink : ink * 0.4f, 3, false);
-        if (safe > 0) ui.Font.Draw(sb, $"{safe} of 5 safe", new Vector2(rx + 192, ry + 28), soft, 2, false);
+        int safe = stones.Select((st, i) => StoneSafe(i, st.Item2)).Count(x => x);
+        bool stolen = Vault.ColourGone(S);
+        ui.Font.Draw(sb, safe > 0 || stolen ? "The Stones" : "???", new Vector2(rx + 192, ry + 2), safe > 0 || stolen ? ink : ink * 0.4f, 3, false);
+        if (stolen) ui.Font.Draw(sb, $"{safe} of 5 taken back", new Vector2(rx + 192, ry + 28), soft, 2, false);
+        else if (safe > 0) ui.Font.Draw(sb, $"{safe} of 5 safe", new Vector2(rx + 192, ry + 28), soft, 2, false);
         ui.Font.Draw(sb, $"Gems: {S.Gems}    Hearts: {S.MaxHp / 2}", new Vector2(rx, r.Bottom - (S.Shells > 0 ? 100 : 72)), ink, 3, false);
         if (S.Shells > 0) ui.Font.Draw(sb, $"Glimmer Shells: {S.Shells} of {PipGame.World.Shells.Total}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
         ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
@@ -491,10 +493,31 @@ public sealed partial class PlayScene
         ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 28), new Color(100, 68, 84), 2);
     }
 
+    /// <summary>Whether the pack shows a stone (by its place in the row: sun, snow, ember, gale, tide) as safe. While Corvin has them, only the ones taken back from the vault are.</summary>
+    private bool StoneSafe(int i, string flag)
+    {
+        if (!Vault.ColourGone(S)) return S.Has(flag);
+        var id = i switch { 0 => "v_sunstone", 1 => "v_snowheart", 2 => "v_emberstone", 3 => "v_galestone", _ => null };
+        return id != null && S.Has("got:" + id);
+    }
+
+    /// <summary>Chapter six's goal: into the vault, then each stone in the order of the year, then Corvin.</summary>
+    private string VaultHint()
+    {
+        if (!S.Has("visited_vault")) return "Corvin has stolen the five stones! Follow him down into the Sunken Ruin, north of the meadow.";
+        if (!Vault.Recovered(S, Season.Spring)) return "Corvin has hidden the stones in the Vault of Seasons. The spring wing lies west of the Dial Hall.";
+        if (!Vault.Recovered(S, Season.Summer)) return Vault.GateOpen(S, Season.Summer) ? "Cross the vines east of the Dial Hall to the summer wing." : "Strike a season crystal to bring spring to the vault. Something might grow across the Dial Hall's chasm.";
+        if (!Vault.Recovered(S, Season.Autumn)) return Vault.GateOpen(S, Season.Autumn) ? "The ice in the Stair Hall has melted. The autumn wing lies east of it." : "Summer's heat could melt the ice in the Stair Hall. Strike a crystal to bring it.";
+        if (!Vault.Recovered(S, Season.Winter)) return Vault.GateOpen(S, Season.Winter) ? "The great sails have turned. The winter wing lies west of the Stair Hall." : "Only an autumn wind could turn the great sails in the Stair Hall. Strike a crystal to bring it.";
+        if (!S.HasBigKey("vault")) return "All four season stones are yours. The Turning Room, west of the Threshold, has opened.";
+        return "Open the great door north of the Threshold and face Corvin.";
+    }
+
     private string QuestHint()
     {
         if (!S.HasSword) return "Visit Elder Rowan. His house is west of the village well.";
         if (!S.Has("brambles_cut")) return "Cut through the brambles at the north fence, then head north across the meadow.";
+        if (Vault.ColourGone(S)) return VaultHint();
         if (S.Has("got:tidestone")) return "All five stones are safe, and the vale is dry again.";
         if (S.Has("got:galestone"))
         {

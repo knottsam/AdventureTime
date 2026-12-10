@@ -1,0 +1,318 @@
+using Microsoft.Xna.Framework;
+using PipGame.Core;
+using PipGame.Entities;
+
+namespace PipGame.World;
+
+/// <summary>The vault's seasons, in the order the year turns. Grey is the vault with no stone to drive it.</summary>
+public enum Season { Grey, Spring, Summer, Autumn, Winter }
+
+/// <summary>
+/// Chapter six's dungeon: the Vault of Seasons, under the Sunken Ruin, where Corvin has hidden the
+/// five stones. Each of the four wings holds one season stone, and each is locked in its own season.
+/// The middle of the vault has season crystals: strike one and the vault turns to the next season
+/// among the stones Pip has taken back. The season changes the season tiles in the middle rooms:
+///   pools freeze to ice in winter; vine trellises grow over their pits in spring; lava channels
+///   crust over in winter.
+/// The wings open in the order of the year, each by the season before it, and stay open once they have:
+/// spring grows the vine bridge to the summer wing, summer melts the ice before the autumn wing, and
+/// autumn's wind turns the great sails that open the winter wing. Fourteen rooms:
+///
+///                     (2,0) the Turning Core
+///                            | Big Key door
+///   (1,1) Turning Room --- (2,1) Threshold
+///    Big Key, sealed until    |
+///    all four stones are home |
+///   (0,2) spring -- (1,2) Bloom Gallery -- (2,2) Dial Hall ~~vines~~ (3,2) Forge Gallery -- (4,2) summer
+///                                             |
+///   (0,3) winter -- (1,3) Frozen Cistern =sails= (2,3) Stair Hall =ice= (3,3) Windloft -- (4,3) autumn
+///                                             |
+///                                    (2,4) the Ruin Stair (entrance)
+/// </summary>
+public static class Vault
+{
+    public static readonly Vector2 EntryPos = new(2 * Map.RoomW + 8f, 4 * Map.RoomH + 9.6f);
+    public static readonly Vector2 BossCheckpointPos = new(2 * Map.RoomW + 8f, 1 * Map.RoomH + 2.6f);
+
+    /// <summary>Set when Corvin takes the stones (the start of chapter six); the lands stay grey until they're home.</summary>
+    public const string StolenFlag = "stones_stolen";
+    /// <summary>Set once Corvin is beaten and the stones are home again.</summary>
+    public const string HomeFlag = "stones_home";
+
+    public static bool ColourGone(SaveData s) => s.Has(StolenFlag) && !s.Has(HomeFlag);
+
+    /// <summary>The four season stones as the vault keeps them: the season each drives, the room it waits in and its pickup id.</summary>
+    public static readonly (Season season, ItemKind kind, string id, string name, int cx, int cy)[] Stones =
+    {
+        (Season.Spring, ItemKind.Sunstone, "v_sunstone", "Sunstone", 0, 2),
+        (Season.Summer, ItemKind.Emberstone, "v_emberstone", "Emberstone", 4, 2),
+        (Season.Autumn, ItemKind.Galestone, "v_galestone", "Galestone", 4, 3),
+        (Season.Winter, ItemKind.Snowheart, "v_snowheart", "Snowheart", 0, 3),
+    };
+
+    public static bool Recovered(SaveData s, Season season) => Stones.Any(st => st.season == season && s.Has("got:" + st.id));
+    public static int RecoveredCount(SaveData s) => Stones.Count(st => s.Has("got:" + st.id));
+    public static bool AllRecovered(SaveData s) => RecoveredCount(s) == Stones.Length;
+
+    public static Season Current(SaveData s)
+    {
+        foreach (Season season in Enum.GetValues<Season>())
+            if (season != Season.Grey && s.Has(Flag(season))) return season;
+        return Season.Grey;
+    }
+
+    private static string Flag(Season season) => "vseason:" + season.ToString().ToLowerInvariant();
+
+    /// <summary>The season a crystal turns the vault to: the next one in the year that Pip has the stone for.</summary>
+    public static Season Next(SaveData s)
+    {
+        var cur = Current(s);
+        for (int i = 1; i <= 4; i++)
+        {
+            var season = (Season)(((int)cur + i - 1) % 4 + 1);
+            if (Recovered(s, season)) return season;
+        }
+        return Season.Grey;
+    }
+
+    public static Color Colour(Season season) => season switch
+    {
+        Season.Spring => new Color(150, 226, 120),
+        Season.Summer => new Color(255, 196, 70),
+        Season.Autumn => new Color(232, 118, 62),
+        Season.Winter => new Color(170, 220, 255),
+        _ => new Color(150, 146, 160),
+    };
+
+    /// <summary>The gate each season opens for good, and the flag that remembers it.</summary>
+    private static string GateFlag(Season season) => season switch
+    {
+        Season.Spring => "vgate:summer",  // the vine bridge to the summer wing
+        Season.Summer => "vgate:autumn",  // the ice before the autumn wing
+        Season.Autumn => "vgate:winter",  // the great sails before the winter wing
+        _ => null,
+    };
+
+    public static bool GateOpen(SaveData s, Season wing) => s.Has("vgate:" + wing.ToString().ToLowerInvariant());
+
+    // ------------------------------------------------------------ the season tiles (cx, cy, x0, y0, x1, y1)
+    /// <summary>Pools: water, frozen to ice in winter.</summary>
+    public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] Pools =
+    {
+        (2, 2, 1, 1, 3, 3),
+    };
+
+    /// <summary>Trellises: a pit, with a vine bridge across it in spring.</summary>
+    public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] Trellises =
+    {
+        (2, 2, 2, 10, 4, 10),
+    };
+
+    /// <summary>Lava channels: lava, crusted over enough to walk on in winter.</summary>
+    public static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] LavaChannels =
+    {
+        (2, 1, 11, 1, 13, 10),
+    };
+
+    /// <summary>The vine bridge over the chasm to the summer wing: grows the first time spring comes, and stays.</summary>
+    public static readonly (int cx, int cy, int x0, int y0, int x1, int y1) SummerBridge = (2, 2, 11, 5, 13, 6);
+
+    private static void Each((int cx, int cy, int x0, int y0, int x1, int y1) r, Action<int, int> f)
+    {
+        for (int y = r.y0; y <= r.y1; y++)
+        for (int x = r.x0; x <= r.x1; x++)
+            f(r.cx * Map.RoomW + x, r.cy * Map.RoomH + y);
+    }
+
+    private static void Apply(Map m, SaveData s)
+    {
+        var season = Current(s);
+        foreach (var r in Pools) Each(r, (x, y) => m[x, y] = season == Season.Winter ? Tile.Ice : Tile.Water);
+        foreach (var r in Trellises) Each(r, (x, y) => m[x, y] = season == Season.Spring ? Tile.Vines : Tile.Pit);
+        foreach (var r in LavaChannels) Each(r, (x, y) => m[x, y] = season == Season.Winter ? Tile.Ash : Tile.Lava);
+        Each(SummerBridge, (x, y) => m[x, y] = GateOpen(s, Season.Summer) ? Tile.Vines : Tile.Pit);
+    }
+
+    /// <summary>Turns the vault to a season: every season tile changes at once, and the gate this season opens opens for good.</summary>
+    public static void SetSeason(GameWorld w, Season season, bool instant = false)
+    {
+        var s = w.Save;
+        bool changed = Current(s) != season;
+        foreach (Season other in Enum.GetValues<Season>())
+            if (other != Season.Grey) s.Flags.Remove(Flag(other));
+        if (season != Season.Grey) s.Set(Flag(season));
+        var gate = GateFlag(season);
+        bool opened = gate != null && !s.Has(gate);
+        if (gate != null) s.Set(gate);
+        if (w.Map.Name != "vault") return;
+        Apply(w.Map, s);
+        w.RebuildStatic();
+        if (instant || !changed && !opened) return;
+        w.App.Audio.Play(opened ? "secret" : "clear");
+        w.Shake(0.25f);
+        w.App.Play.Toast(season switch
+        {
+            Season.Spring => opened ? "Spring returns to the vault. Far off, something green is growing..." : "Spring returns to the vault.",
+            Season.Summer => opened ? "Summer warms the vault. Far off, ice is dripping..." : "Summer warms the vault.",
+            Season.Autumn => opened ? "An autumn wind sighs through the vault. Far off, great sails creak and turn..." : "An autumn wind sighs through the vault.",
+            Season.Winter => "Winter settles over the vault.",
+            _ => "The vault falls grey and still.",
+        });
+        // anything walking where the floor has just turned to water or opened up is lost
+        foreach (var e in w.All<Enemy>())
+        {
+            if (e.Dead || e is Bat || e is IBoss) continue;
+            var t = w.TileAt(e.Pos);
+            if (t != Tile.Water && !Map.IsHole(t)) continue;
+            e.Dead = true;
+            w.Burst(new Vector3(e.Pos.X, 0.1f, e.Pos.Y), Colour(season), 12, 2.5f, 0.1f);
+        }
+    }
+
+    /// <summary>The way out: back up into the Sunken Ruin's entrance hall, just south of the stair.</summary>
+    public static Vector2 ExitPos => Maps.RuinStairExit;
+
+    public static MapDef Build()
+    {
+        var rooms = new[] { (2, 4), (2, 3), (1, 3), (0, 3), (3, 3), (4, 3), (2, 2), (1, 2), (0, 2), (3, 2), (4, 2), (2, 1), (1, 1), (2, 0) };
+        var m = new Map("vault", 80, 60, Tile.Void)
+        {
+            IsDungeon = true,
+            SwimDungeon = true,
+            VaultTheme = true,
+            Sky = new Color(22, 18, 30),
+            Ambient = new Color(236, 230, 246),
+            Music = "dungeon",
+            DisplayName = "The Vault of Seasons",
+        };
+        // each wing in its own season's colours
+        foreach (var (cx, cy, theme) in new[] { (1, 2, "mire"), (0, 2, "mire"), (3, 2, "fire"), (4, 2, "fire"), (3, 3, "wind"), (4, 3, "wind"), (1, 3, "ice"), (0, 3, "ice") })
+            m.RoomThemes[new Point(cx, cy)] = theme;
+        var d = new RoomBuilder(m, rooms);
+        var def = d.Def;
+        foreach (var r in Pools) d.Fill(r.cx, r.cy, r.x0, r.y0, r.x1, r.y1, Tile.Water);
+        foreach (var r in LavaChannels) d.Fill(r.cx, r.cy, r.x0, r.y0, r.x1, r.y1, Tile.Lava);
+
+        // ---------------- (2,4) the Ruin Stair: the way in
+        d.OpenNS(2, 3);
+        d.Fill(2, 4, 7, 11, 8, 11, Tile.Floor);
+        m.Warps.Add(new Warp { Area = new Rectangle(2 * Map.RoomW + 7, 4 * Map.RoomH + 11, 2, 1), TargetMap = "dungeon", TargetPos = ExitPos, TargetFacing = 0 });
+        d.Fill(2, 4, 7, 1, 8, 10, Tile.Carpet);
+        d.Add(new Fire(d.LT(2, 4, 3, 2), true));
+        d.Add(new Fire(d.LT(2, 4, 12, 2), true));
+        d.T(2, 4, 4, 6, Tile.Wall); d.T(2, 4, 11, 6, Tile.Wall);
+        d.Add(new Slime(d.LT(2, 4, 4, 3)));
+        d.Add(new Slime(d.LT(2, 4, 11, 4)));
+        d.Add(new Breakable(d.LT(2, 4, 1, 10), true));
+        d.Add(new Breakable(d.LT(2, 4, 14, 10), true, ItemKind.Heart));
+        d.Add(new SignPost(d.LT(2, 4, 5, 9), "Carved deep in the stone:\n\"Here the year is kept. Spring, summer, autumn, winter, and the tide that turns them.\""));
+
+        // ---------------- (2,3) the Stair Hall: the first crystal, and the gates to the autumn and winter wings
+        d.OpenEW(1, 3); d.OpenEW(2, 3); d.OpenNS(2, 2);
+        d.Add(new SeasonCrystal(d.LT(2, 3, 11, 3)));
+        d.Add(new Door(DoorKind.Shutter, "v_wintergate", d.L(2, 3, 0.5f, 6), true)
+        {
+            StartsOpen = false,
+            OpenCondition = w => GateOpen(w.Save, Season.Winter),
+        });
+        d.Add(new SeasonSails(d.L(2, 3, 2.5f, 3.2f)));
+        d.Add(new VaultIce(d.L(2, 3, 15.5f, 6)));
+        d.T(2, 3, 4, 8, Tile.Wall); d.T(2, 3, 11, 8, Tile.Wall);
+        d.Add(new Goblin(d.LT(2, 3, 5, 5)));
+        d.Add(new Goblin(d.LT(2, 3, 10, 7)));
+        d.Add(new Breakable(d.LT(2, 3, 1, 10), true));
+        d.Add(new Breakable(d.LT(2, 3, 14, 10), true));
+        d.Add(new SignPost(d.LT(2, 3, 2, 8), "WEST: the great sails hang still. Only an autumn wind could turn them."));
+        d.Add(new SignPost(d.LT(2, 3, 13, 8), "EAST: a wall of old ice. Only summer could melt it."));
+
+        // ---------------- (2,2) the Dial Hall: the season dial, a pool, a trellis, and the chasm to the summer wing
+        d.OpenEW(1, 2); d.OpenEW(2, 2); d.OpenNS(2, 1);
+        d.Fill(2, 2, 11, 1, 13, 10, Tile.Pit);
+        var dial = d.L(2, 2, 6, 6);
+        m.AddProp(Models.SeasonDial, Matrix.CreateTranslation(dial.X, 0.002f, dial.Y), null, false);
+        d.Add(new SeasonCrystal(dial));
+        d.Add(new SeasonSockets(dial));
+        // a gem ledge in the south-west corner, over a pit only spring's vines cross
+        d.Fill(2, 2, 1, 7, 4, 10, Tile.Pit);
+        d.Fill(2, 2, 1, 9, 1, 10, Tile.Floor);
+        d.Add(new Chest("v_ledge", d.LT(2, 2, 1, 9), ItemKind.GemHoard));
+        d.Add(new Breakable(d.LT(2, 2, 14, 1), true));
+        d.Add(new Breakable(d.LT(2, 2, 14, 10), true, ItemKind.Arrows));
+        d.Add(new SignPost(d.LT(2, 2, 9, 9), "THE DIAL HALL\nFour sockets, four seasons. Strike the crystal to turn the year."));
+
+        // ---------------- the spring wing: (1,2) the Bloom Gallery, (0,2) the Sunstone
+        d.OpenEW(0, 2);
+        foreach (var (lx, ly) in new[] { (5, 3), (6, 3), (10, 8), (10, 9), (3, 8) }) d.Add(new Breakable(d.LT(1, 2, lx, ly), false));
+        d.Add(new Slime(d.LT(1, 2, 4, 6)));
+        d.Add(new Slime(d.LT(1, 2, 11, 3)));
+        d.Add(new Goblin(d.LT(1, 2, 8, 8)));
+        Altar(d, 0, 2);
+
+        // ---------------- the summer wing: (3,2) the Forge Gallery, (4,2) the Emberstone
+        d.OpenEW(3, 2);
+        d.Add(new Slime(d.LT(3, 2, 5, 4)) { Fire = true });
+        d.Add(new Slime(d.LT(3, 2, 10, 8)) { Fire = true });
+        d.Add(new Goblin(d.LT(3, 2, 11, 3)) { Fire = true });
+        d.Add(new Fire(d.LT(3, 2, 1, 1), true));
+        d.Add(new Fire(d.LT(3, 2, 14, 10), true));
+        Altar(d, 4, 2);
+
+        // ---------------- the autumn wing: (3,3) the Windloft, (4,3) the Galestone
+        d.OpenEW(3, 3);
+        d.Add(new Slime(d.LT(3, 3, 5, 3)) { Sky = true });
+        d.Add(new Slime(d.LT(3, 3, 9, 8)) { Sky = true });
+        d.Add(new Goblin(d.LT(3, 3, 11, 5)) { Sky = true });
+        Altar(d, 4, 3);
+
+        // ---------------- the winter wing: (1,3) the Frozen Cistern, (0,3) the Snowheart
+        d.OpenEW(0, 3);
+        d.Fill(1, 3, 4, 3, 11, 8, Tile.Ice);
+        d.Add(new Slime(d.LT(1, 3, 3, 2), frost: true));
+        d.Add(new Slime(d.LT(1, 3, 12, 9), frost: true));
+        d.Add(new Bat(d.LT(1, 3, 8, 5)));
+        Altar(d, 0, 3);
+
+        // ---------------- (2,1) the Threshold: the great door, the sealed Turning Room, a lava channel
+        d.OpenEW(1, 1); d.OpenNS(2, 0);
+        d.Add(new SeasonCrystal(d.LT(2, 1, 4, 8)));
+        d.Add(new Door(DoorKind.Shutter, "v_turnseal", d.L(2, 1, 0.5f, 6), true)
+        {
+            StartsOpen = false,
+            OpenCondition = w => AllRecovered(w.Save),
+        });
+        d.Add(new Door(DoorKind.Boss, "v_boss", d.L(2, 1, 8, 0.5f), false));
+        d.Add(new Chest("v_lava", d.LT(2, 1, 14, 5), ItemKind.GemHoard));
+        d.Add(new Goblin(d.LT(2, 1, 5, 4)));
+        d.Add(new Goblin(d.LT(2, 1, 8, 8)));
+        d.Add(new Fire(d.LT(2, 1, 6, 1), true));
+        d.Add(new Fire(d.LT(2, 1, 9, 1), true));
+        d.Add(new SignPost(d.LT(2, 1, 2, 2), "WEST: the Turning Room, sealed with four empty sockets.\nNORTH: the Turning Core."));
+
+        // ---------------- (1,1) the Turning Room: the Big Key
+        d.Add(new Chest("v_bigkey", d.LT(1, 1, 7, 5) + new Vector2(0.5f, 0), ItemKind.BigKey, true));
+        d.Add(new Breakable(d.LT(1, 1, 1, 1), true));
+        d.Add(new Breakable(d.LT(1, 1, 1, 10), true, ItemKind.Heart));
+
+        // ---------------- (2,0) the Turning Core: Corvin waits here
+        d.Add(new SignPost(d.LT(2, 0, 7, 8), "THE TURNING CORE\nThe sockets for the five stones stand empty. Corvin is nowhere to be seen... yet."));
+
+        def.OnLoad = w =>
+        {
+            w.Save.Set("visited_vault");
+            SetSeason(w, Current(w.Save), true);
+        };
+        return def;
+    }
+
+    /// <summary>A wing's last room: its season stone on a dais in the middle, unless Pip has taken it back.</summary>
+    private static void Altar(RoomBuilder d, int cx, int cy)
+    {
+        var st = Stones.First(s => s.cx == cx && s.cy == cy);
+        var p = d.L(cx, cy, 8, 6);
+        d.M.AddProp(Models.StoneDais, Matrix.CreateTranslation(p.X, 0, p.Y));
+        d.Add(new Pickup(st.kind, p, st.id));
+        foreach (var (lx, ly) in new[] { (1, 1), (14, 1) }) d.Add(new Breakable(d.LT(cx, cy, lx, ly), true, ItemKind.Heart));
+        d.Add(new Fire(d.LT(cx, cy, 4, 2), true));
+        d.Add(new Fire(d.LT(cx, cy, 11, 2), true));
+    }
+}

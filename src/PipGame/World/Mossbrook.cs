@@ -228,6 +228,8 @@ public static class Mossbrook
     public static Npc Ottilie(Vector2 pos) => new("Ottilie", Models.Otter, pos, 0, w =>
     {
         var s = w.Save;
+        if (Vault.ColourGone(s))
+            return new[] { "The water's down, but look at it. Grey as an old heron. Everything is.", "Folk up the road say a crow took the stones. If anyone can fetch them back, it's you." };
         if (s.Has("got:tidestone"))
             return new[] { "The water's gone down and the ferry's running again. First fare's free, for you. Forever, actually." };
         if (s.HasFlippers)
@@ -265,6 +267,8 @@ public static class Mossbrook
     public static Npc Hazel(Vector2 pos) => new("Hazel", Models.Hedgehog, pos, 0, w =>
     {
         var s = w.Save;
+        if (Vault.ColourGone(s))
+            return new[] { "My herbs have all gone grey. Not wilted, mind. Just... grey. It isn't natural, Pip.", "Take a tonic or two wherever you're going. You look like you're going somewhere." };
         if (s.Has("got:galestone") && !s.Has("got:tidestone"))
             return new[] { "All this rain! My herb patch is half under water. The mint loves it. The feverfew does not.", "If you go out to that old sanctum, take a tonic or two. Water that rises on its own is up to no good." };
         if (s.Has("got:tidestone") && s.Has("q:petal:done"))
@@ -285,6 +289,8 @@ public static class Mossbrook
         if (s.Has("shells:30"))
             return new[] { "Thirty glimmer shells, all in a row on my shelf. I count them every morning. Thank you, Pip." };
         var lines = new List<string>();
+        if (Vault.ColourGone(s))
+            lines.Add("Even my glimmer shells have lost their shine. I've seen strange times, Pip, but never a grey one.");
         if (s.Has("got:galestone") && !s.Has("got:tidestone"))
             lines.Add("A flood! I've seen four in my time, and this is the wettest. Good weather for shells, mind. The water turns them up.");
         lines.AddRange(new[]

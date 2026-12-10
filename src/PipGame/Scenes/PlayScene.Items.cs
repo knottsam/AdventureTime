@@ -50,6 +50,11 @@ public sealed partial class PlayScene
 
     public void GiveItem(ItemKind kind, bool hold)
     {
+        if (World.Map.Name == "vault" && Vault.Stones.Any(st => st.kind == kind))
+        {
+            VaultStone(kind);
+            return;
+        }
         string[] text;
         switch (kind)
         {
@@ -192,7 +197,7 @@ public sealed partial class PlayScene
             case ItemKind.Tidestone:
                 S.Set("got:tidestone");
                 text = new[] { "You took back the TIDESTONE!", "The marsh breathes out. All across Mossbrook Vale the water slips gently back between its banks, and the brook sings again." };
-                _chapterEnd = 5;
+                if (!S.Has("chapter5_done")) _chapterEnd = 5;
                 break;
             default:
                 text = new[] { "You got something!" };
@@ -200,6 +205,19 @@ public sealed partial class PlayScene
         }
         if (hold) ItemSequence(Pickup.MeshFor(kind), text);
         else Say("", text, AutoSave);
+    }
+
+    /// <summary>A season stone taken back from the Vault of Seasons, where Corvin hid it.</summary>
+    private void VaultStone(ItemKind kind)
+    {
+        string[] text = kind switch
+        {
+            ItemKind.Sunstone => new[] { "You took back the SUNSTONE!", "It's warm in your paws, and somewhere in the vault a dry vine creaks. Strike a season crystal to bring spring back to the vault." },
+            ItemKind.Emberstone => new[] { "You took back the EMBERSTONE!", "Its heat hums up through the floor. Strike a season crystal to turn the vault from one season you've won back to the next." },
+            ItemKind.Galestone => new[] { "You took back the GALESTONE!", "A rustling wind stirs your fur. Autumn is yours to call on again." },
+            _ => new[] { "You took back the SNOWHEART!", "Frost feathers out across the floor. All four season stones are yours again, and somewhere above, a seal has opened." },
+        };
+        ItemSequence(Pickup.MeshFor(kind), text);
     }
 
     private void ItemSequence(Mesh mesh, string[] text)
@@ -233,6 +251,13 @@ public sealed partial class PlayScene
                 {
                     S.Set("chapter4_done");
                     S.Chapter = 5;
+                }
+                else if (chapter == 5)
+                {
+                    // that night Corvin takes the stones
+                    S.Set("chapter5_done");
+                    S.Set(Vault.StolenFlag);
+                    S.Chapter = 6;
                 }
                 else S.Cleared = true;
                 S.Map = "overworld";

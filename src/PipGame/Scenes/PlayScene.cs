@@ -37,7 +37,7 @@ public sealed partial class PlayScene : IScene
     public bool Busy => _dlg != null || _overlay != Overlay.None || _fade > 0.01f;
 
     // ------------------------------------------------------------ lifecycle
-    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false, bool chapter4Intro = false, bool chapter5Intro = false)
+    public void Begin(string map, Vector2 pos, float facing, bool intro, bool chapter2Intro = false, bool chapter3Intro = false, bool chapter4Intro = false, bool chapter5Intro = false, bool chapter6Intro = false)
     {
         World?.Dispose();
         World = new GameWorld(_app);
@@ -53,6 +53,15 @@ public sealed partial class PlayScene : IScene
                 "Bramblewick Village, at the edge of Whisperwind Meadow.",
                 "For three nights the ground has rumbled, and the flowers have begun to wilt...",
                 "Pip the fox wakes to find the village in a worried hush.\n\nMaybe Elder Rowan knows what's going on? His house is just to the west.",
+            });
+        }
+        if (chapter6Intro)
+        {
+            Say("", new[]
+            {
+                "The first Festival of Five Stones. Lanterns hang over Bramblewick's square, and the five stones glow side by side on their plinth.",
+                "At midnight, a black shape drops out of the sky. A crow in a pointed hat snatches up the stones, all five, and is gone before anyone can shout.",
+                "By morning the colour has drained from everything: the grass, the sky, the flowers. Wren saw which way he flew. North, towards the Sunken Ruin...",
             });
         }
         if (chapter5Intro)
@@ -98,7 +107,7 @@ public sealed partial class PlayScene : IScene
         var def = Maps.Build(map);
         World.Load(def, pos, facing);
         S.Map = map;
-        if (World.Map.IsDungeon && Vector2.Distance(pos, Maps.BossCheckpointPos) < 0.01f)
+        if (World.Map.IsDungeon && Vector2.Distance(pos, Maps.BossCheckpoint(map)) < 0.01f)
         {
             // Pip fought through this room to reach the boss door: don't refill it on a respawn.
             var room = World.Map.RoomOf(pos);
@@ -266,7 +275,7 @@ public sealed partial class PlayScene : IScene
     // ------------------------------------------------------------ draw
     public void Draw(SpriteBatch sb, Point size)
     {
-        _app.GraphicsDevice.Clear(World.Map.Sky);
+        _app.GraphicsDevice.Clear(World.Map.ClearColor);
         World.Draw(_app.Renderer, size.X / (float)size.Y);
 
         sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);

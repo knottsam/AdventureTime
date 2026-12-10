@@ -182,12 +182,17 @@ public static partial class TestScripts
             Wait(30),
             Shot("t_tidestone"),
             SkipDialogue(),
-            Until(a => a.Scene is Scenes.EndingScene, 200, "final ending"),
+            Until(a => a.Scene is Scenes.EndingScene, 200, "chapter five ending"),
             Wait(60 * 16),
-            Shot("t_final_ending"),
+            Shot("t_chapter5_ending"),
             Press(Btn.Confirm),
-            Until(a => a.Scene is Scenes.TitleScene, 300, "back to title"),
-            Check(a => SaveData.Read()?.Cleared == true && SaveData.Read()?.Has("got:tidestone") == true, "game cleared"),
+            Until(a => a.Scene == a.Play && a.Play.HasDialogue, 200, "chapter six begins"),
+            Wait(40),
+            Shot("t_chapter6_intro"),
+            SkipDialogue(),
+            Check(a => a.Save.Chapter == 6 && !a.Save.Cleared && SaveData.Read()?.Has(Vault.StolenFlag) == true, "chapter six saved, the stones stolen"),
+            Check(a => W(a).Map.Greyed, "the meadow has gone grey"),
+            Drawn(2), Shot("t_grey_meadow"),
         };
     }
 

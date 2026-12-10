@@ -194,6 +194,8 @@ public static class Frostpeak
     public static Npc Pell(Vector2 pos) => new("Old Pell", Models.Owl, pos, 0, w =>
     {
         var s = w.Save;
+        if (Vault.ColourGone(s) && s.Has("got:galestone"))
+            return new[] { "Hoo. The snow's gone grey, and the wind's stopped dead. The mountain doesn't like it, Pip. It wants its seasons back." };
         if (s.Has("got:galestone"))
             return new[] { "Hoo! Feel that wind turn. Autumn, then winter, right on time. The mountain likes its seasons in the proper order." };
         if (s.Has("chapter3_done") && !s.Has("got:hp_drift"))

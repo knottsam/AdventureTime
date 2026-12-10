@@ -28,7 +28,7 @@ public sealed class TitleScene : IScene
     public TitleScene(PipApp app)
     {
         _app = app;
-        _world = new GameWorld(app);
+        _world = new GameWorld(app) { AllowGrey = false };
         _world.Load(Maps.Build("overworld"), new Vector2(24, 33), 0);
         _world.HidePlayer = true;
         if (SaveData.Exists())
@@ -212,16 +212,24 @@ public sealed class EndingScene : IScene
     private static readonly string[] Chapter5 =
     {
         "With the Tidestone set beside the other four, the rain eased, and the marsh sank gently back between its banks.",
-        "Reedholm dried its doorsteps, Ottilie's ferry ran again, and Marlo swore the shells on his shelf were glimmering brighter than ever.",
+        "Reedholm dried its doorsteps, and Bramblewick hung lanterns in its square for the first Festival of Five Stones.",
+        "But out in the dark beyond the lanterns, a crow in a pointed hat was watching the stones... and smiling.",
+    };
+
+    // the last ending: chapter six will finish this when Corvin is beaten
+    private static readonly string[] Chapter6 =
+    {
+        "With the five stones home again, colour flooded back into every land, and the seasons began to turn as they always had.",
+        "Corvin Ashfeather, a good deal smaller and a great deal sorrier, swept Bramblewick's square every morning for a year.",
         "And a small fox with a big sword was the talk of the whole land for years to come.",
     };
 
-    public EndingScene(PipApp app, int chapter = 5)
+    public EndingScene(PipApp app, int chapter = 6)
     {
         _app = app;
         _chapter = chapter;
-        Lines = chapter switch { 1 => Chapter1, 2 => Chapter2, 3 => Chapter3, 4 => Chapter4, _ => Chapter5 };
-        _world = new GameWorld(app);
+        Lines = chapter switch { 1 => Chapter1, 2 => Chapter2, 3 => Chapter3, 4 => Chapter4, 5 => Chapter5, _ => Chapter6 };
+        _world = new GameWorld(app) { AllowGrey = false };
         _world.Load(Maps.Build("overworld"), Maps.NewGameStart, MathHelper.Pi);
         _world.Map.Sky = new Color(255, 214, 170);
         _world.FreezePlayer = true;
@@ -246,6 +254,7 @@ public sealed class EndingScene : IScene
                 else if (_chapter == 2) _app.BeginChapter3();
                 else if (_chapter == 3) _app.BeginChapter4();
                 else if (_chapter == 4) _app.BeginChapter5();
+                else if (_chapter == 5) _app.BeginChapter6();
                 else _app.ShowTitle();
             }
             return;
@@ -273,14 +282,14 @@ public sealed class EndingScene : IScene
         {
             var r = new Rectangle(size.X / 2 - 330, 40, 660, 240);
             ui.DrawPanel(sb, r, new Color(255, 246, 224, (int)(235 * ca)), new Color(60, 40, 50) * ca);
-            ui.Font.DrawCentered(sb, _chapter == 1 ? "CHAPTER ONE COMPLETE" : _chapter == 2 ? "CHAPTER TWO COMPLETE" : _chapter == 3 ? "CHAPTER THREE COMPLETE" : _chapter == 4 ? "CHAPTER FOUR COMPLETE" : "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, _chapter < 5 ? 4 : 5);
+            ui.Font.DrawCentered(sb, _chapter == 1 ? "CHAPTER ONE COMPLETE" : _chapter == 2 ? "CHAPTER TWO COMPLETE" : _chapter == 3 ? "CHAPTER THREE COMPLETE" : _chapter == 4 ? "CHAPTER FOUR COMPLETE" : _chapter == 5 ? "CHAPTER FIVE COMPLETE" : "THE END", new Vector2(size.X / 2f, r.Y + 44), new Color(240, 128, 46) * ca, _chapter < 6 ? 4 : 5);
             var played = TimeSpan.FromSeconds(_app.Save.PlayTime);
             ui.Font.DrawCentered(sb, $"Gems {_app.Save.Gems}   Hearts {_app.Save.MaxHp / 2}   Time {(int)played.TotalHours}:{played.Minutes:00}:{played.Seconds:00}",
                 new Vector2(size.X / 2f, r.Y + 100), new Color(60, 40, 50) * ca, 3);
-            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple.\nThe south road to Mossbrook Vale is open too." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "Chapter four awaits:\nthe Gale Isles and the Windmill Spire." : _chapter == 4 ? "The final chapter awaits:\nthe flooded vale and the Mirewood Sanctum." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
+            var credit = _chapter == 1 ? "Your journey continues in chapter two:\nFrostpeak and the Glacier Temple.\nThe south road to Mossbrook Vale is open too." : _chapter == 2 ? "Chapter three awaits:\nCinder Peak and Ember Keep." : _chapter == 3 ? "Chapter four awaits:\nthe Gale Isles and the Windmill Spire." : _chapter == 4 ? "Chapter five awaits:\nthe flooded vale and the Mirewood Sanctum." : _chapter == 5 ? "The final chapter awaits:\nthe Vault of Seasons." : "Pip and the Sunken Ruin. Made with MonoGame:\nevery model, sound and note built in code.";
             ui.Font.DrawCentered(sb, credit, new Vector2(size.X / 2f, r.Y + 160), new Color(100, 68, 84) * ca, 2);
             if (_t > 15 && (int)(_t * 2) % 2 == 0)
-                ui.Font.DrawCentered(sb, (_app.Input.UsingGamepad ? "Press A" : "Press ENTER") + (_chapter < 5 ? " to continue" : ""), new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
+                ui.Font.DrawCentered(sb, (_app.Input.UsingGamepad ? "Press A" : "Press ENTER") + (_chapter < 6 ? " to continue" : ""), new Vector2(size.X / 2f, r.Bottom - 22), new Color(240, 128, 46) * ca, 2);
         }
         if (_fade > 0) ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), (_leaving ? Color.Black : Color.White) * _fade);
         sb.End();

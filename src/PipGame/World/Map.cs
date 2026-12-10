@@ -31,6 +31,7 @@ public enum Tile : byte
     Stone,      // a stepping stone standing in water
     Boardwalk,  // wooden planks over water
     Silt,       // the wet floor of a drained basin (the Mirewood Sanctum)
+    Vines,      // a living vine bridge over a pit (the Vault of Seasons, in spring)
 }
 
 public sealed class Warp
@@ -74,6 +75,14 @@ public sealed class Map
     public bool WindTheme; // dungeon in pale stone and timber
     public bool CaveTheme; // dungeon in packed earth and roots
     public bool MireTheme; // dungeon in green-grey stone, moss and weed (the Mirewood Sanctum)
+    public bool VaultTheme; // dungeon in old slate and gold (the Vault of Seasons)
+    /// <summary>Rooms drawn in another dungeon's style: "ice", "fire", "wind", "cave", "mire" or "vault". The Vault of Seasons gives each wing its season's look.</summary>
+    public readonly Dictionary<Point, string> RoomThemes = new();
+    /// <summary>Drained of colour (the stolen stones, chapter six): the ground and everything fixed to it are drawn nearly grey.</summary>
+    public bool Greyed;
+    public const float GreyAmount = 0.8f;
+    /// <summary>The colour behind everything, greyed with the rest when the map is.</summary>
+    public Color ClearColor => Greyed ? Renderer3D.Desaturate(Sky, GreyAmount) : Sky;
 
     // Dungeon rooms: the map is a grid of RoomW x RoomH rooms.
     public const int RoomW = 16, RoomH = 12;
@@ -152,7 +161,9 @@ public sealed class Map
     public StaticBatch BuildStatic(Renderer3D r)
     {
         var prevAmbient = r.Ambient;
+        float prevGrey = r.Grey;
         r.Ambient = Ambient;
+        r.Grey = Greyed ? GreyAmount : 0;
         var batch = new StaticBatch(r);
         if (IsDungeon)
         {
@@ -161,9 +172,12 @@ public sealed class Map
             for (int rx = 0; rx < W / RoomW; rx++)
             {
                 var tb = new MeshBuilder();
-                for (int y = ry * RoomH; y < (ry + 1) * RoomH; y++)
-                for (int x = rx * RoomW; x < (rx + 1) * RoomW; x++)
-                    AddTile(tb, x, y);
+                WithTheme(new Point(rx, ry), () =>
+                {
+                    for (int y = ry * RoomH; y < (ry + 1) * RoomH; y++)
+                    for (int x = rx * RoomW; x < (rx + 1) * RoomW; x++)
+                        AddTile(tb, x, y);
+                });
                 batch.Add(tb.Build(), Matrix.Identity, outline: false);
                 var room = new Point(rx, ry);
                 foreach (var p in Props)
@@ -184,7 +198,18 @@ public sealed class Map
             batch.Flush();
         }
         r.Ambient = prevAmbient;
+        r.Grey = prevGrey;
         return batch;
+    }
+
+    /// <summary>Runs a piece of drawing with a room's own theme in place of the map's, if it has one.</summary>
+    private void WithTheme(Point room, Action draw)
+    {
+        if (!RoomThemes.TryGetValue(room, out var th)) { draw(); return; }
+        var saved = (IceTheme, FireTheme, WindTheme, CaveTheme, MireTheme, VaultTheme);
+        (IceTheme, FireTheme, WindTheme, CaveTheme, MireTheme, VaultTheme) = (th == "ice", th == "fire", th == "wind", th == "cave", th == "mire", th == "vault");
+        try { draw(); }
+        finally { (IceTheme, FireTheme, WindTheme, CaveTheme, MireTheme, VaultTheme) = saved; }
     }
 
     private void AddTile(MeshBuilder tb, int x, int y)
@@ -284,6 +309,13 @@ public sealed class Map
                     ground = Lerp(ground, new Color(96, 74, 56), v * 0.4f);
                     if (Hash(x * 5, y * 9) > 0.93f) ground = Lerp(ground, new Color(100, 112, 62), 0.5f); // a soft patch of moss
                 }
+                else if (VaultTheme)
+                {
+                    // old slate flags, with a fleck of gold here and there
+                    ground = ((x + y) & 1) == 0 ? new Color(100, 96, 116) : new Color(90, 86, 106);
+                    ground = Lerp(ground, new Color(80, 76, 96), v * 0.4f);
+                    if (Hash(x * 5, y * 9) > 0.985f) ground = Lerp(ground, new Color(200, 170, 96), 0.22f);
+                }
                 else if (IceTheme)
                 {
                     ground = ((x + y) & 1) == 0 ? new Color(120, 150, 190) : new Color(108, 138, 178);
@@ -297,7 +329,7 @@ public sealed class Map
                 TopQuad(tb, x, y, 0, ground);
                 break;
             case Tile.Carpet:
-                ground = WindTheme ? ((x + y) % 2 == 0 ? new Color(60, 140, 150) : new Color(52, 128, 140)) : FireTheme ? ((x + y) % 2 == 0 ? new Color(170, 60, 40) : new Color(156, 52, 36)) : IceTheme ? ((x + y) % 2 == 0 ? new Color(70, 90, 170) : new Color(62, 82, 160)) : (x + y) % 2 == 0 ? new Color(150, 50, 70) : new Color(140, 44, 64);
+                ground = VaultTheme ? ((x + y) % 2 == 0 ? new Color(104, 70, 130) : new Color(94, 62, 120)) : WindTheme ? ((x + y) % 2 == 0 ? new Color(60, 140, 150) : new Color(52, 128, 140)) : FireTheme ? ((x + y) % 2 == 0 ? new Color(170, 60, 40) : new Color(156, 52, 36)) : IceTheme ? ((x + y) % 2 == 0 ? new Color(70, 90, 170) : new Color(62, 82, 160)) : (x + y) % 2 == 0 ? new Color(150, 50, 70) : new Color(140, 44, 64);
                 TopQuad(tb, x, y, 0.005f, ground);
                 break;
             case Tile.Silt:
@@ -392,9 +424,35 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] != Tile.Pit) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 break;
+            case Tile.Vines:
+            {
+                // the pit below, then a mat of living vine across it, with leaves and the odd flower
+                TopQuad(tb, x, y, -2.5f, new Color(14, 10, 18));
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                }
+                var vine = Lerp(new Color(92, 150, 66), new Color(76, 128, 56), v);
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = (i + 0.5f) / 4f;
+                    tb.SetColor(i % 2 == 0 ? vine : Lerp(vine, new Color(60, 104, 46), 0.5f));
+                    tb.Box(new Vector3(x + a, -0.04f, y + 0.5f), new Vector3(0.16f, 0.07f, 1f));
+                    tb.Box(new Vector3(x + 0.5f, -0.02f, y + a), new Vector3(1f, 0.06f, 0.14f));
+                }
+                for (int k = 0; k < 5; k++)
+                {
+                    float lx = 0.12f + Hash(x * 3 + k, y) * 0.76f, lz = 0.12f + Hash(x, y * 3 + k) * 0.76f;
+                    bool flower = Hash(x * 7 + k, y * 5) > 0.85f;
+                    tb.SetColor(flower ? new Color(244, 170, 196) : new Color(120, 182, 84));
+                    tb.Box(new Vector3(x + lx, 0.03f, y + lz), new Vector3(0.16f, 0.04f, 0.12f));
+                }
+                break;
+            }
             case Tile.Cliff:
             {
                 float h = 1.3f;
@@ -417,7 +475,7 @@ public sealed class Map
             case Tile.WallLow:
             {
                 float h = t == Tile.Wall ? 1.25f : 0.35f;
-                var top = MireTheme ? Lerp(new Color(108, 150, 92), new Color(94, 134, 80), v) : CaveTheme ? Lerp(new Color(98, 110, 64), new Color(86, 98, 58), v) : WindTheme ? Lerp(new Color(240, 236, 226), new Color(226, 220, 208), v) : FireTheme ? Lerp(new Color(122, 86, 80), new Color(106, 74, 70), v) : IceTheme ? Lerp(new Color(226, 240, 252), new Color(206, 226, 246), v) : Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
+                var top = VaultTheme ? Lerp(new Color(218, 206, 180), new Color(204, 192, 166), v) : MireTheme ? Lerp(new Color(108, 150, 92), new Color(94, 134, 80), v) : CaveTheme ? Lerp(new Color(98, 110, 64), new Color(86, 98, 58), v) : WindTheme ? Lerp(new Color(240, 236, 226), new Color(226, 220, 208), v) : FireTheme ? Lerp(new Color(122, 86, 80), new Color(106, 74, 70), v) : IceTheme ? Lerp(new Color(226, 240, 252), new Color(206, 226, 246), v) : Lerp(new Color(206, 186, 152), new Color(188, 168, 136), v);
                 TopQuad(tb, x, y, h, top);
                 for (int d = 0; d < 4; d++)
                 {
@@ -425,7 +483,7 @@ public sealed class Map
                     var n = this[x + dx, y + dy];
                     if (n != Tile.Wall && n != Tile.WallLow && n != Tile.Void || (n == Tile.WallLow && t == Tile.Wall))
                     {
-                        var side = MireTheme ? Lerp(new Color(110, 126, 116), new Color(94, 110, 100), ((x * 7 + y * 3) % 4) / 4f) : CaveTheme ? Lerp(new Color(132, 100, 72), new Color(116, 86, 62), ((x * 7 + y * 3) % 4) / 4f) : WindTheme ? Lerp(new Color(150, 168, 190), new Color(130, 148, 172), ((x * 7 + y * 3) % 4) / 4f) : FireTheme ? Lerp(new Color(88, 60, 60), new Color(72, 48, 50), ((x * 7 + y * 3) % 4) / 4f) : IceTheme ? Lerp(new Color(150, 186, 222), new Color(126, 164, 206), ((x * 7 + y * 3) % 4) / 4f) : Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
+                        var side = VaultTheme ? Lerp(new Color(146, 134, 156), new Color(128, 118, 140), ((x * 7 + y * 3) % 4) / 4f) : MireTheme ? Lerp(new Color(110, 126, 116), new Color(94, 110, 100), ((x * 7 + y * 3) % 4) / 4f) : CaveTheme ? Lerp(new Color(132, 100, 72), new Color(116, 86, 62), ((x * 7 + y * 3) % 4) / 4f) : WindTheme ? Lerp(new Color(150, 168, 190), new Color(130, 148, 172), ((x * 7 + y * 3) % 4) / 4f) : FireTheme ? Lerp(new Color(88, 60, 60), new Color(72, 48, 50), ((x * 7 + y * 3) % 4) / 4f) : IceTheme ? Lerp(new Color(150, 186, 222), new Color(126, 164, 206), ((x * 7 + y * 3) % 4) / 4f) : Lerp(new Color(160, 132, 108), new Color(136, 110, 92), ((x * 7 + y * 3) % 4) / 4f);
                         SideFace(tb, x, y, d, 0, h, side);
                         // dark trim along the top edge and a mortar line gives the blocks some definition
                         SideFace(tb, x, y, d, h - 0.06f, h, new Color(70, 52, 50), 0.004f);

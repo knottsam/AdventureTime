@@ -18,7 +18,7 @@ public sealed class SaveData
     public bool HasHookshot { get; set; }
     public bool HasBombs { get; set; }
     public bool HasFan { get; set; }            // the Gale Fan (chapter four)
-    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
+    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
     public bool HasFlippers { get; set; }       // Ottilie's Flippers (chapter five): Pip can swim in deep water
     /// <summary>The charm Pip is wearing ("" for none). Charms are found in the small caves, one in each land; one is worn at a time.</summary>
     public string Charm { get; set; } = "";
@@ -106,6 +106,14 @@ public sealed class SaveData
         if (BigKey) Set("bigkey:dungeon");
         SmallKeys = 0;
         BigKey = false;
+        // Games finished before chapter six existed carry on into it: that night, Corvin takes the stones.
+        if (Has("got:tidestone") && Chapter < 6)
+        {
+            Chapter = 6;
+            Set("chapter5_done");
+            Set("stones_stolen");
+            Cleared = false;
+        }
         // Games finished before chapter five existed carry on into it.
         if (Has("got:galestone") && !Has("got:tidestone") && Chapter < 5)
         {

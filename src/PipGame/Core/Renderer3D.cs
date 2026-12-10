@@ -21,6 +21,21 @@ public sealed class Renderer3D
     public Color OutlineColor = new Color(28, 22, 30);
     public float OutlineWidth = 0.035f;
     public Color Ambient = Color.White; // tint applied to everything (darker in dungeons)
+    /// <summary>How far colours are drained towards grey, 0 to 1 (the lands while the stones are stolen).</summary>
+    public float Grey;
+
+    /// <summary>A colour drained towards a cool grey of the same brightness.</summary>
+    public static Color Desaturate(Color c, float amount)
+    {
+        var v = new Vector3(c.R, c.G, c.B) / 255f;
+        return new Color(Desaturate(v, amount)) { A = c.A };
+    }
+
+    private static Vector3 Desaturate(Vector3 c, float amount)
+    {
+        float l = Vector3.Dot(c, new Vector3(0.3f, 0.59f, 0.11f));
+        return Vector3.Lerp(c, new Vector3(l * 0.97f, l * 0.98f, l * 1.04f), amount);
+    }
 
     private static readonly RasterizerState CullBack = new() { CullMode = CullMode.CullCounterClockwiseFace };
     private static readonly RasterizerState CullFront = new() { CullMode = CullMode.CullClockwiseFace };
@@ -69,6 +84,7 @@ public sealed class Renderer3D
         var c = new Vector3(baseColor.R, baseColor.G, baseColor.B) / 255f * s;
         c *= new Vector3(tint.R, tint.G, tint.B) / 255f;
         c *= new Vector3(Ambient.R, Ambient.G, Ambient.B) / 255f;
+        if (Grey > 0) c = Desaturate(c, Grey);
         if (flash > 0) c = Vector3.Lerp(c, Vector3.One, MathHelper.Clamp(flash, 0, 1));
         return new Color(c);
     }

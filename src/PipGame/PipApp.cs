@@ -125,7 +125,14 @@ public sealed class PipApp : Game
 
     public void ShowTitle() => Scene = new TitleScene(this);
 
-    public void ShowEnding(int chapter = 5) => Scene = new EndingScene(this, chapter);
+    public void ShowEnding(int chapter = 6) => Scene = new EndingScene(this, chapter);
+
+    /// <summary>After chapter five's ending, Corvin takes the five stones and the colour drains out of the lands.</summary>
+    public void BeginChapter6()
+    {
+        Scene = Play;
+        Play.Begin("overworld", Maps.NewGameStart, Maps.NewGameFacing, false, chapter6Intro: true);
+    }
 
     /// <summary>After chapter four's ending, the rain sets in and the vale floods.</summary>
     public void BeginChapter5()

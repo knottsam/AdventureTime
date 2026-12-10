@@ -67,6 +67,8 @@ public sealed class GameWorld : IDisposable
     public bool HidePlayer;     // title screen: no hero
     public bool FreezePlayer;   // ending: hero stands still
     public Vector3? CameraOverride;
+    /// <summary>False for the title and ending scenes, which always show the lands in colour.</summary>
+    public bool AllowGrey = true;
 
     public GameWorld(PipApp app)
     {
@@ -81,6 +83,8 @@ public sealed class GameWorld : IDisposable
         Particles.Clear();
         RoomEntered = null;
         Map = def.Map;
+        // while Corvin has the stones, the colour drains out of every land (but not the dungeons and caves)
+        Map.Greyed = AllowGrey && !Map.IsDungeon && Vault.ColourGone(Save);
         Static = Map.BuildStatic(App.Renderer);
         Player = new Player();
         Player.Pos = playerPos;
@@ -393,6 +397,7 @@ public sealed class GameWorld : IDisposable
         r.Projection = Camera.Projection(aspect);
         r.CameraPosition = Camera.Position;
         r.Ambient = Map.Ambient;
+        float grey = Map.Greyed ? Map.GreyAmount : 0;
         r.BeginFrame();
         r.DrawStatic(Static, room => room == CurrentRoom || (RoomTransition > 0 && room == PrevRoom));
 
@@ -409,14 +414,18 @@ public sealed class GameWorld : IDisposable
                 if (!visibleRoom && e != Player && !(e is Door && NearRoom(e.Pos, CurrentRoom, 1f))) continue;
             }
             else if (MathF.Abs(e.Pos.X - camT.X) > 16 || MathF.Abs(e.Pos.Y - camT.Z) > 13) continue;
+            // living things (and what they drop) keep their colour in a greyed land
+            r.Grey = e is PipGame.Entities.Player or Npc or Enemy or Pickup ? 0 : grey;
             e.Draw(r);
         }
+        r.Grey = grey;
 
         foreach (var p in Particles)
         {
             float s = p.Size * MathHelper.Clamp(p.Life / 0.3f, 0, 1);
             r.Draw(Models.Cube, Matrix.CreateScale(s) * Matrix.CreateRotationY(p.Life * 5) * Matrix.CreateTranslation(p.Pos), p.Color, p.Glow ? 0.5f : 0, false);
         }
+        r.Grey = 0;
         r.Ambient = Color.White;
     }
 

@@ -11,6 +11,9 @@ public static class Maps
     public const float NewGameFacing = MathHelper.Pi; // facing north
     public static readonly Vector2 RuinExitPos = new(24.5f, 4.2f);
     public static readonly Vector2 DungeonEntryPos = new(24.0f, 45.4f);
+    /// <summary>Chapter six: the stair down to the Vault of Seasons, in the ruin's entrance hall (tiles 28-29, 40-41), and where Pip comes back up.</summary>
+    public static readonly Rectangle RuinStair = new(28, 40, 2, 2);
+    public static readonly Vector2 RuinStairExit = new(29f, 43.2f);
 
     public static MapDef Build(string name)
     {
@@ -31,6 +34,7 @@ public static class Maps
         "mossbrook" => Mossbrook.Build(),
         "burrow" => Mossbrook.Burrow(),
         "sanctum" => Sanctum.Build(),
+        "vault" => Vault.Build(),
         _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
     };
@@ -47,6 +51,7 @@ public static class Maps
         "mossbrook" => Mossbrook.EntryPos,
         "burrow" => Mossbrook.BurrowEntryPos,
         "sanctum" => Sanctum.EntryPos,
+        "vault" => Vault.EntryPos,
         _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
     };
@@ -59,10 +64,10 @@ public static class Maps
         _ => MathHelper.Pi,
     };
 
-    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" or "sanctum" || Caves.Is(name);
+    public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" or "sanctum" or "vault" || Caves.Is(name);
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "foxglove", "icicle", "smoke", "gust", "glowworm" };
+    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -76,11 +81,15 @@ public static class Maps
         "emberkeep" => "e_boss",
         "windspire" => "w_boss",
         "sanctum" => "s_boss",
+        "vault" => "v_boss",
         _ => null,
     };
 
     /// <summary>In front of the boss door, between the two braziers, facing it.</summary>
     public static readonly Vector2 BossCheckpointPos = new(1 * Map.RoomW + 8f, 1 * Map.RoomH + 2.6f);
+
+    /// <summary>In front of a map's boss door. The Vault of Seasons has its great door in room (2,1); the others in (1,1).</summary>
+    public static Vector2 BossCheckpoint(string map) => map == "vault" ? Vault.BossCheckpointPos : BossCheckpointPos;
 
     /// <summary>
     /// Where Pip comes back on this map after a game over or when loading a save. Once a dungeon's
@@ -89,7 +98,7 @@ public static class Maps
     public static Vector2 RespawnPos(string map, SaveData save)
     {
         var door = BossDoorId(map);
-        return door != null && save.Has("door:" + door) ? BossCheckpointPos : DefaultSpawn(map);
+        return door != null && save.Has("door:" + door) ? BossCheckpoint(map) : DefaultSpawn(map);
     }
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
@@ -556,6 +565,12 @@ public static class Maps
         d.Def.OnLoad = w =>
         {
             if (w.Save.Has("eye:d_eyeBridge")) RaiseBridge(w, true);
+            // chapter six: Corvin went down through the floor of the entrance hall, and the stair he opened stays open
+            if (w.Save.Has(Vault.StolenFlag))
+            {
+                w.Add(new Stairway(new Vector2(RuinStair.Center.X, RuinStair.Center.Y)));
+                w.Map.Warps.Add(new Warp { Area = RuinStair, TargetMap = "vault", TargetPos = Vault.EntryPos, TargetFacing = MathHelper.Pi });
+            }
             restoreLair(w);
             if (w.Save.Has("switch:d_swA")) { blockA.Pos = swA.Pos; blockA.Locked = true; }
             if (w.Save.Has("switch:d_swB")) { blockB.Pos = d.LT(0, 1, 3, 3); blockB.Locked = true; }

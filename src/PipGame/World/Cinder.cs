@@ -196,6 +196,8 @@ public static class Cinder
     public static Npc Dagny(Vector2 pos) => new("Dagny", Models.Mole, pos, -MathHelper.PiOver2, w =>
     {
         var s = w.Save;
+        if (Vault.ColourGone(s) && s.Has("got:galestone"))
+            return new[] { "Even the lava's gone grey. Grey lava! I've dug these rocks fifty years and never seen the like." };
         if (s.Has("got:galestone"))
             return new[] { "Smell that? Cool air coming down off the clouds. First proper autumn the peak's had in ages. Even the lava's sulking less." };
         if (s.Has("chapter3_done"))
