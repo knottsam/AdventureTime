@@ -244,6 +244,21 @@ public sealed class Crab : Enemy, IBoss
         }
     }
 
+    /// <summary>
+    /// Where leg i (0 front to 2 back) on side sx (-1 left, 1 right) sits, relative to the body: walking,
+    /// or kicking in the air when flipped. The leg mesh reaches out along +X, so the left legs are mirrored
+    /// (as the left claw is); without that they pointed back into the shell and only one side showed.
+    /// </summary>
+    public Matrix LegMatrix(int i, float sx, bool flipped)
+    {
+        var mirror = Matrix.CreateScale(sx, 1, 1);
+        if (flipped)
+            return mirror * Matrix.CreateRotationZ(sx * (2.4f + MathF.Sin((W?.Time ?? 0) * 14 + i) * 0.3f)) * Matrix.CreateTranslation(sx * 0.7f, 0.55f, -0.4f + i * 0.4f);
+        float legSwing = MathF.Sin(_walk) * 0.35f;
+        float sw = (i % 2 == 0 ? legSwing : -legSwing) * sx;
+        return mirror * Matrix.CreateRotationY(sw) * Matrix.CreateRotationZ(sx * 0.5f) * Matrix.CreateTranslation(sx * 0.95f, 0.35f, -0.5f + i * 0.4f);
+    }
+
     public override void Draw(Renderer3D r)
     {
         if (State == S.Dormant) return;
@@ -260,20 +275,16 @@ public sealed class Crab : Enemy, IBoss
             r.Draw(Models.CrabFlipped, froot, flash: flash);
             for (int i = 0; i < 3; i++)
                 foreach (var sx in new[] { -1f, 1f })
-                    r.Draw(Models.CrabLeg, Matrix.CreateRotationZ(sx * (2.4f + MathF.Sin(W.Time * 14 + i) * 0.3f)) * Matrix.CreateTranslation(sx * 0.7f, 0.55f, -0.4f + i * 0.4f) * froot, flash: flash);
+                    r.Draw(Models.CrabLeg, LegMatrix(i, sx, true) * froot, flash: flash);
             return;
         }
 
         var root = Matrix.CreateTranslation(0, 0, 0.9f) * Matrix.CreateRotationX(-_rear * 0.75f) * Matrix.CreateTranslation(0, sink + _rear * 0.2f, -0.9f) * Root(1.1f);
         r.Draw(Models.CrabBody, root, flash: flash);
         r.Draw(Models.CrabRing, Matrix.CreateTranslation(0, 0.28f, 1.02f) * root, flash: MathF.Max(flash, glowRing));
-        float legSwing = MathF.Sin(_walk) * 0.35f;
         for (int i = 0; i < 3; i++)
             foreach (var sx in new[] { -1f, 1f })
-            {
-                float sw = (i % 2 == 0 ? legSwing : -legSwing) * sx;
-                r.Draw(Models.CrabLeg, Matrix.CreateRotationY(sw) * Matrix.CreateRotationZ(sx * 0.5f) * Matrix.CreateTranslation(sx * 0.95f, 0.35f, -0.5f + i * 0.4f) * root, flash: flash);
-            }
+                r.Draw(Models.CrabLeg, LegMatrix(i, sx, false) * root, flash: flash);
         // claws
         foreach (var sx in new[] { -1f, 1f })
         {

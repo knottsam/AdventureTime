@@ -36,6 +36,24 @@ public static partial class TestScripts
             Do(a => a.Save.Hp = 20),
             Until(a => W(a).All<Crab>().Any(g => g.State == Crab.S.Scuttle), 400, "crab wakes"),
             Wait(30), Shot("t2_crab_awake"),
+            // every leg reaches out on its own side (the left ones were once unmirrored and hid inside the shell),
+            // and when flipped the two sides kick up as mirror images
+            Check(a =>
+            {
+                var c = W(a).All<Crab>().First();
+                var tip = new Vector3(0.62f, -0.38f, 0);
+                for (int i = 0; i < 3; i++)
+                {
+                    foreach (var sx in new[] { -1f, 1f })
+                    {
+                        var p = Vector3.Transform(tip, c.LegMatrix(i, sx, false));
+                        if (p.X * sx < 0.95f) return false;
+                    }
+                    Vector3 l = Vector3.Transform(tip, c.LegMatrix(i, -1, true)), r = Vector3.Transform(tip, c.LegMatrix(i, 1, true));
+                    if (MathF.Abs(l.X + r.X) > 0.01f || MathF.Abs(l.Y - r.Y) > 0.01f || l.Y < 0) return false;
+                }
+                return true;
+            }, "the crab's legs show on both sides"),
             Until(a => W(a).All<Crab>().Any(g => g.State == Crab.S.Rear), 900, "crab rears"),
             Wait(20), Shot("t2_crab_rear"),
         };
