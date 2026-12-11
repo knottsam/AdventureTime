@@ -38,7 +38,7 @@ Every 3D model, the cel-shading, the pixel font, the HUD icons, the music and th
 
 ## Running the game
 
-1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (a newer SDK works too).
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (a newer SDK works too).
 2. From the repository folder, run:
 
    ```
@@ -245,7 +245,7 @@ The game can drive itself from a script, with virtual input at a fixed 60 fps, a
 
 ```
 dotnet build src/PipGame -c Release
-dotnet src/PipGame/bin/Release/net8.0/PipAndTheSunkenRuin.dll --test play --out screenshots
+dotnet src/PipGame/bin/Release/net10.0/PipAndTheSunkenRuin.dll --test play --out screenshots
 ```
 
 Scripts: `smoke` (title and start), `quests` and `quests4` (every side quest and Heart Piece, the Ember Blade's extra damage; the meadow's autumn after chapter four), `tour`, `tour2` and `tour3` (a visit to every area in each chapter), `menus` (pause, save, remapping controls, return to entrance, shop, game over, continue, the Healing Tonic), `dialogue` (turning pages, closing, answering), `checkpoint` (respawning by the boss door; the frost and fire foes' tricks), `action` (shield, roll, bow, room transition, boss phases), `gale` (the sky road and every use of the Gale Fan on the isles), `spawns` (no enemy in any map starts inside a tree, rock, wall or hole; nothing solid blocks a doorway), `traps` (no map has a spot Pip can reach but not leave, with puzzles unsolved and solved; with the Jump Feather, the older maps open up nothing but their jump secrets; with the Flippers, nothing but their swim secrets, and the Sanctum has no traps at either water level), `vale` (the south road, Reedholm, the whole Rootwood Burrow with the Jump Feather, Gulper, the marsh stones and Hazel's moonpetal, and every jump secret in the older lands), `caves` (into every small cave with the item it needs, each charm found, the charms page, and what each charm does), `collect` (all thirty glimmer shells can be reached and none sits on anything else; shells picked up from a bush, a stepping stone, leaves and the hookshot island; Marlo's three rewards and what each does; the whole Long Swap and the Guard Charm), `saving` (autosaves on a new area, a dungeon room and an item; quitting and closing keep progress; a damaged save loads the backup; a failed save says so), `audio` (every sound and track: none silent or clipping, loops join without a click, the stereo balanced; then live playback: each map plays its music, battle themes cut in, fades finish, sounds pan by their place on screen), `bigrooms` (the Sunken Ruin's great hall is one room two screens wide: the camera scrolls with Pip and stops at its walls, enemies chase across it, its doorways still slide, and the dungeon map shows it as one room; then Ember Keep's Cinder Pit, two screens tall: its doors shut, the second wave comes only when the first falls, the doors open and the chests appear only when the second falls, and the camera scrolls north across the moat), `play`, `play2`, `play3`, `play4`, `play5` and `play6`.

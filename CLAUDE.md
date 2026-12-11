@@ -1,6 +1,6 @@
 # Pip and the Sunken Ruin
 
-A top-down 3D action-adventure game in C# with MonoGame 3.8 DesktopGL on .NET 8. It has six chapters, each with an overworld area and a dungeon (chapter five's is the flooded Mossbrook Vale and the Mirewood Sanctum; chapter six, the last, greys every land and goes down through the Sunken Ruin into the Vault of Seasons). Everything is generated in code at start-up, including models, the pixel font, HUD icons, music and sound, so there are no asset files and no content pipeline. The README covers the game itself, the controls and the test scripts; read it for anything about what the game contains.
+A top-down 3D action-adventure game in C# with MonoGame 3.8 DesktopGL on .NET 10. It has six chapters, each with an overworld area and a dungeon (chapter five's is the flooded Mossbrook Vale and the Mirewood Sanctum; chapter six, the last, greys every land and goes down through the Sunken Ruin into the Vault of Seasons). Everything is generated in code at start-up, including models, the pixel font, HUD icons, music and sound, so there are no asset files and no content pipeline. The README covers the game itself, the controls and the test scripts; read it for anything about what the game contains.
 
 ## Working with Sam
 
