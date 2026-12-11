@@ -38,6 +38,7 @@ public static partial class TestScripts
         "caves" => CavesTour(),
         "collect" => CollectTour(),
         "bigrooms" => BigRooms(),
+        "floors" => Floors(),
         _ => Smoke(),
     };
 
@@ -306,7 +307,7 @@ public static partial class TestScripts
         }
     }
 
-    private static Step Hook(float facing) => new Lambda2(new Step[] { Face(facing), Press(Btn.Item), Until(a => P(a).State == Player.St.Normal && P(a).Hook == null, 120, "hookshot finished"), Wait(5) });
+    private static Step Hook(float facing) => new Lambda2(new Step[] { Until(a => P(a).State == Player.St.Normal, 120, "ready to fire the hookshot"), Face(facing), Press(Btn.Item), Until(a => P(a).State == Player.St.Normal && P(a).Hook == null, 120, "hookshot finished"), Wait(5) });
 
     // ------------------------------------------------------------------ helpers for chapter three: starting it, swapping items, bombs
     private static Step Chapter3Start(string map, Vector2 pos, float facing) => Do(a =>

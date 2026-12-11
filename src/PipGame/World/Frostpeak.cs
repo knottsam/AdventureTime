@@ -233,9 +233,16 @@ public static class Frostpeak
     });
 
     // ================================================================== the Glacier Temple
+    /// <summary>How many room cells east of the temple its lower floor, the Undercroft, lies.</summary>
+    public const int Below = 3;
+    /// <summary>Set once Pip has climbed from the Undercroft into the hookshot room, lifting the lid off that stair.</summary>
+    public const string UndercroftOpenFlag = "i_undercroft_open";
+
     public static MapDef Temple()
     {
-        var m = new Map("icetemple", 48, 48, Tile.Void)
+        // two floors: the temple (cells 0-2) and, three cells east, the Undercroft below it, each
+        // basement room under the room above it (so a hole in the chasm hall drops straight down)
+        var m = new Map("icetemple", 96, 48, Tile.Void)
         {
             IsDungeon = true,
             IceTheme = true,
@@ -244,7 +251,9 @@ public static class Frostpeak
             Music = "icetemple",
             DisplayName = "The Glacier Temple",
         };
-        var d = new RoomBuilder(m);
+        m.Floors.Add(new Map.Floor { Name = "1F", Cells = new Rectangle(0, 0, 3, 4) });
+        m.Floors.Add(new Map.Floor { Name = "B1", Cells = new Rectangle(Below, 0, 3, 4) });
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(new[] { (Below + 0, 2), (Below + 1, 2), (Below + 2, 2) }).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance
@@ -308,16 +317,57 @@ public static class Frostpeak
         d.Add(new Fire(d.LT(0, 2, 14, 1), true));
         d.Add(new Door(DoorKind.Shutter, "i_hookE", d.L(0, 2, 15.5f, 6), true) { OpenCondition = w => d.RoomClear(w, 0, 2) || w.Save.Has("reveal:i_hookshot"), StartsOpen = true });
         d.Add(new Trigger(d.LT(0, 2, 2, 2), "reveal:i_hookshot", w => d.RoomClear(w, 0, 2) && w.CurrentRoom == new Point(0, 2), w => hookChest.Reveal()));
+        // a stair down to the Undercroft, sealed with a stone lid until Pip climbs up to it from below
+        d.Add(new Stairs(d.LT(0, 2, 3, 1), true, d.L(Below + 0, 2, 3.5f, 2.6f), 0) { IsOpen = w => w.Save.Has(UndercroftOpenFlag) });
 
-        // ---------------- (2,2) ice rink -> small key
+        // ---------------- (2,2) ice rink -> the stair down
         d.Fill(2, 2, 1, 1, 14, 10, Tile.Ice);
         d.Fill(2, 2, 1, 5, 2, 6, Tile.Floor); // landing by the door
         d.Fill(2, 2, 11, 1, 13, 3, Tile.Floor);
         d.T(2, 2, 5, 3, Tile.Wall); d.T(2, 2, 5, 4, Tile.Wall); d.T(2, 2, 9, 6, Tile.Wall); d.T(2, 2, 9, 7, Tile.Wall);
         d.T(2, 2, 6, 8, Tile.Pit); d.T(2, 2, 7, 8, Tile.Pit); d.T(2, 2, 12, 6, Tile.Pit); d.T(2, 2, 13, 6, Tile.Pit); d.T(2, 2, 10, 3, Tile.Pit); d.T(2, 2, 10, 2, Tile.Pit);
-        d.Add(new Chest("i_keyB", d.LT(2, 2, 12, 2), ItemKind.Key));
         d.Add(new Slime(d.LT(2, 2, 7, 4), true));
         d.Add(new Slime(d.LT(2, 2, 11, 9), true));
+        // where the key once lay, a stair goes down to the Undercroft
+        d.Add(new Stairs(d.LT(2, 2, 12, 1), true, d.L(Below + 2, 2, 12.5f, 2.6f), 0));
+
+        // ================ B1, the Undercroft: three caverns under the middle row, each under the room above it
+        // the chasm hall's chasm is a hole straight down into the drop cavern
+        m.Drops.Add(new Map.Drop { Area = new Rectangle(1 * Map.RoomW + 1, 2 * Map.RoomH + 3, 14, 2), Offset = new Vector2(Below * Map.RoomW, 0) });
+        d.OpenEW(Below + 0, 2); d.OpenEW(Below + 1, 2);
+
+        // ---------------- (B+2,2) the stair cavern, under the rink
+        d.Add(new Stairs(d.LT(Below + 2, 2, 12, 1), false, d.L(2, 2, 12.5f, 2.6f), 0));
+        d.Fill(Below + 2, 2, 2, 7, 7, 10, Tile.Ice);
+        d.T(Below + 2, 2, 9, 3, Tile.Wall); d.T(Below + 2, 2, 9, 4, Tile.Wall);
+        d.Add(new Goblin(d.LT(Below + 2, 2, 5, 4), true));
+        d.Add(new Goblin(d.LT(Below + 2, 2, 11, 8), true));
+        d.Add(new Bat(d.LT(Below + 2, 2, 7, 6)));
+        d.Add(new Fire(d.LT(Below + 2, 2, 1, 1), true));
+        d.Add(new Fire(d.LT(Below + 2, 2, 14, 10), true));
+        d.Add(new Breakable(d.LT(Below + 2, 2, 14, 1), true));
+
+        // ---------------- (B+1,2) the drop cavern, under the chasm hall: a snowdrift catches whoever falls
+        d.Fill(Below + 1, 2, 1, 3, 14, 4, Tile.Snow);
+        d.Fill(Below + 1, 2, 3, 7, 12, 9, Tile.Ice);
+        d.T(Below + 1, 2, 4, 8, Tile.Wall); d.T(Below + 1, 2, 11, 8, Tile.Wall);
+        d.Add(new Slime(d.LT(Below + 1, 2, 6, 7), true));
+        d.Add(new Slime(d.LT(Below + 1, 2, 10, 6), true));
+        d.Add(new Fire(d.LT(Below + 1, 2, 1, 1), true));
+        d.Add(new Fire(d.LT(Below + 1, 2, 14, 1), true));
+        d.Add(new SignPost(d.LT(Below + 1, 2, 7, 10), "Scratched into the ice:\n\"Fell down here too, did you? The stair up is east. The way on is west.\""));
+
+        // ---------------- (B+0,2) the hook gallery, under the hookshot room: hook across for the key,
+        // then climb the stair, whose lid lifts away from below, into the hookshot room
+        d.Fill(Below + 0, 2, 6, 1, 9, 10, Tile.Pit);
+        d.Add(new HookPost(d.LT(Below + 0, 2, 4, 6)));
+        d.Add(new HookPost(d.LT(Below + 0, 2, 11, 4)));
+        d.Add(new Chest("i_keyB", d.LT(Below + 0, 2, 2, 8), ItemKind.Key));
+        d.Add(new Stairs(d.LT(Below + 0, 2, 3, 1), false, d.L(0, 2, 3.5f, 2.6f), 0) { OnUse = w => w.Save.Set(UndercroftOpenFlag) });
+        d.Add(new Bat(d.LT(Below + 0, 2, 7, 3)));
+        d.Add(new Bat(d.LT(Below + 0, 2, 8, 8)));
+        d.Add(new Fire(d.LT(Below + 0, 2, 14, 1), true));
+        d.Add(new Fire(d.LT(Below + 0, 2, 14, 10), true));
 
         // ---------------- (1,1) antechamber
         d.OpenEW(0, 1); d.OpenEW(1, 1); d.OpenNS(1, 0);

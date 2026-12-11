@@ -129,6 +129,16 @@ public sealed partial class PlayScene : IScene
         StartFade(() => LoadMap(map, pos, facing));
     }
 
+    /// <summary>Fades out, moves Pip within this map (stairs, a drop), and fades back in.</summary>
+    public bool MoveWithin(Vector2 pos, float facing, Action then = null)
+    {
+        if (_fadeDir == 1) return false;
+        StartFade(() => { World.Relocate(pos, facing); then?.Invoke(); });
+        return true;
+    }
+
+    public bool Fading => _fadeDir != 0;
+
     private void StartFade(Action atBlack, Color? color = null)
     {
         _fadeColor = color ?? Color.Black;

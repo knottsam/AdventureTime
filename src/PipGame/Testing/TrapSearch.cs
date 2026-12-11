@@ -128,6 +128,25 @@ public static class TrapSearch
             return true;
         }
 
+        // stairs: stepping onto one puts Pip by the other end (each end is its own one-way move);
+        // a drop: walking into one of its holes lands Pip on the floor below
+        Point TileOf(Vector2 v) => new((int)MathF.Floor(v.X), (int)MathF.Floor(v.Y));
+        foreach (var st in w.Entities.OfType<Stairs>())
+            if (!st.Dead && st.Open && Stand(TileOf(st.Pos)) && Stand(TileOf(st.To))) Edge(TileOf(st.Pos), TileOf(st.To), false);
+        foreach (var dr in m.Drops)
+            for (int y = dr.Area.Top; y < dr.Area.Bottom; y++)
+            for (int x = dr.Area.Left; x < dr.Area.Right; x++)
+            {
+                if (!Map.IsDrop(m[x, y])) continue;
+                var land = TileOf(new Vector2(x + 0.5f, y + 0.5f) + dr.Offset);
+                if (!Stand(land)) continue;
+                foreach (var d in Dirs)
+                {
+                    var n = new Point(x + d.X, y + d.Y);
+                    if (Stand(n)) Edge(n, land, false);
+                }
+            }
+
         var start = new Point((int)startPos.X, (int)startPos.Y);
         if (!Stand(start))
             foreach (var d in Dirs)

@@ -152,6 +152,7 @@ public sealed class TestRunner
     public static Step WalkTo(Vector2 target, int timeout = 600, float tolerance = 0.25f)
     {
         string map = null;
+        Vector2 last = Vector2.Zero;
         return new Lambda
         {
             F = (t, f) =>
@@ -163,6 +164,12 @@ public sealed class TestRunner
                     return true; // warped somewhere: stop walking
                 }
                 var p = t._app.Play.World.Player.Pos;
+                if (f > 0 && Vector2.Distance(p, last) > 3f)
+                {
+                    t._app.Input.ScriptMove = Vector2.Zero;
+                    return true; // moved within the map (stairs, a drop): stop walking
+                }
+                last = p;
             var d = target - p;
             if (d.Length() < tolerance || f >= timeout)
             {

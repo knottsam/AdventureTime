@@ -27,6 +27,7 @@ public sealed class Player : Entity
     private Vector2 _lastSafe;
     private Vector2 _vel;           // used for sliding on ice
     private bool _burning;          // fell into lava rather than a pit
+    private bool _dropping;         // fell through a hole to the floor below: waiting for the fade
     private bool _charging;         // holding the sword button after a swing
     public float Charge;            // seconds held; a spin attack is ready at ChargeTime
     public const float ChargeTime = 0.75f;
@@ -107,8 +108,16 @@ public sealed class Player : Entity
                 if (_stateTime > 0.25f) SetState(St.Normal);
                 break;
             case St.Falling:
+                if (_dropping) break;
                 if (_stateTime > 0.7f)
                 {
+                    // some holes in a dungeon floor drop Pip to the floor below, unhurt
+                    var drop = !_burning && W.Map.IsDungeon ? W.Map.DropAt((int)MathF.Floor(Pos.X), (int)MathF.Floor(Pos.Y)) : null;
+                    if (drop != null)
+                    {
+                        if (W.App.Play.MoveWithin(Pos + drop.Offset, Facing, Landed)) _dropping = true;
+                        break;
+                    }
                     Pos = W.Map.IsDungeon ? W.RoomEntryPos : _lastSafe;
                     Facing = W.Map.IsDungeon ? W.RoomEntryFacing : Facing;
                     Y = 0;
@@ -596,6 +605,26 @@ public sealed class Player : Entity
             DeadTime = 0;
             W.App.Audio.Play("die");
         }
+    }
+
+    /// <summary>Puts Pip down somewhere new in the same map, standing and still (stairs, a drop).</summary>
+    public void Arrive(Vector2 pos, float facing)
+    {
+        Pos = pos;
+        Facing = facing;
+        _vel = Vector2.Zero;
+        _lastSafe = pos;
+        _dropping = false;
+        _burning = false;
+        SetState(St.Normal);
+        Y = 0;
+    }
+
+    private void Landed()
+    {
+        W.App.Audio.Play("land");
+        W.Burst(new Vector3(Pos.X, 0.05f, Pos.Y), new Color(235, 242, 255), 10, 2f, 0.1f);
+        Invuln = 1f;
     }
 
     /// <summary>Starts the short walk into a new room, in the direction Pip crossed its edge.</summary>

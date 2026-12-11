@@ -162,38 +162,49 @@ public sealed partial class PlayScene
         }
     }
 
-    /// <summary>A small map of the dungeon's rooms: visited rooms fill in as Pip explores.</summary>
+    /// <summary>A small map of the dungeon's rooms: visited rooms fill in as Pip explores. A dungeon with floors shows the one Pip is on, named.</summary>
     private void DrawMinimap(SpriteBatch sb, Point size)
     {
         var ui = _app.Ui;
         var m = World.Map;
-        int cols = m.W / Map.RoomW, rows = m.H / Map.RoomH;
+        var floor = m.FloorOf(Map.CellOf(World.Player.Pos)).Cells;
+        int cols = floor.Width, rows = floor.Height;
         const int cw = 26, ch = 19, gap = 3;
         int w = cols * (cw + gap) + 14, h = rows * (ch + gap) + 14;
         var r = new Rectangle(size.X - w - 20, size.Y - h - 20, w, h);
         float a = HudFade(3, r);
         ui.DrawPanel(sb, r, new Color(30, 22, 40, 190) * a, new Color(255, 236, 200, 200) * a);
         bool bigKey = S.HasBigKey(m.Name);
+        var bossCell = m.BossCell;
         for (int ry = 0; ry < rows; ry++)
         for (int rx = 0; rx < cols; rx++)
         {
+            var at = new Point(floor.X + rx, floor.Y + ry);
             // only cells that are real rooms (their centre tile is floor-ish)
-            var c = m.RoomCentre(new Point(rx, ry));
+            var c = m.RoomCentre(at);
             if (m[(int)c.X, (int)c.Y] == Tile.Void) continue;
             var cell = new Rectangle(r.X + 7 + rx * (cw + gap), r.Y + 7 + ry * (ch + gap), cw, ch);
             // a big room's cells join up across the gaps between them
-            var room = m.RoomOfCell(new Point(rx, ry));
+            var room = m.RoomOfCell(at);
             var span = m.RoomCells(room);
-            if (rx < room.X + span.X - 1) cell.Width += gap;
-            if (ry < room.Y + span.Y - 1) cell.Height += gap;
+            if (at.X < room.X + span.X - 1) cell.Width += gap;
+            if (at.Y < room.Y + span.Y - 1) cell.Height += gap;
             bool seen = S.Has($"room:{m.Name}:{room.X},{room.Y}");
             bool here = World.CurrentRoom == room;
-            bool boss = ry == 0 && rx == cols / 2;
+            bool boss = at == bossCell;
             var col = here ? ((int)(World.Time * 3) % 2 == 0 ? new Color(250, 150, 60) : new Color(255, 200, 120))
                 : seen ? new Color(200, 180, 160) : new Color(80, 70, 90);
             if (!seen && !here && !(boss && bigKey)) col *= 0.6f;
             ui.Rect(sb, cell, col * a);
             if (boss && (seen || bigKey)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70) * a);
+            // a stair in a room Pip has seen: a small pale step
+            if (seen && World.Entities.Any(e => e is Stairs && Map.CellOf(e.Pos) == at))
+                ui.Rect(sb, new Rectangle(cell.Center.X - 3, cell.Center.Y - 3, 6, 6), new Color(90, 120, 170) * a);
+        }
+        if (m.Floors.Count > 1)
+        {
+            var name = m.FloorOf(Map.CellOf(World.Player.Pos)).Name;
+            ui.Text(sb, name, new Vector2(r.X + 2, r.Y - 28), new Color(255, 236, 200) * a, 3);
         }
     }
 

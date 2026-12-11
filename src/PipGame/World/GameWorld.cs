@@ -241,6 +241,20 @@ public sealed class GameWorld : IDisposable
         RoomEntered?.Invoke(r);
     }
 
+    /// <summary>
+    /// Puts Pip somewhere else in this map at once (stairs, a drop to the floor below): no slide and
+    /// no reload, so everything Pip has done here stays done. The camera cuts to the new room.
+    /// </summary>
+    public void Relocate(Vector2 pos, float facing)
+    {
+        Player.Arrive(pos, facing);
+        RoomTransition = 0;
+        UpdateRoom(true);
+        RoomEntryPos = pos;
+        RoomEntryFacing = facing;
+        Camera.Target = CameraGoal();
+    }
+
     /// <summary>How far Pip walks during a room transition (0.55 s at 3.2 tiles a second).</summary>
     public const float TransitionWalk = 0.55f * 3.2f;
 

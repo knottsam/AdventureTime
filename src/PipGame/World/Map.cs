@@ -139,6 +139,54 @@ public sealed class Map
     /// </summary>
     public readonly List<Rectangle> BigRooms = new();
 
+    /// <summary>
+    /// A dungeon's floors, each a block of room cells (all the same size, so the dungeon map keeps
+    /// its shape). Stairs join them. A dungeon with none listed is one floor, the whole map.
+    /// The first floor listed holds the boss room, in the middle of its top row.
+    /// </summary>
+    public readonly List<Floor> Floors = new();
+
+    /// <summary>Holes that drop Pip to the floor below instead of hurting: a pit inside Area (in tiles) lands Pip at the same spot moved by Offset.</summary>
+    public readonly List<Drop> Drops = new();
+
+    public sealed class Floor
+    {
+        public string Name;
+        public Rectangle Cells;
+    }
+
+    public sealed class Drop
+    {
+        public Rectangle Area;
+        public Vector2 Offset;
+    }
+
+    /// <summary>The floor a room cell lies on, or the whole map if it has no floors.</summary>
+    public Floor FloorOf(Point cell)
+    {
+        foreach (var f in Floors)
+            if (f.Cells.Contains(cell)) return f;
+        return Floors.Count > 0 ? Floors[0] : new Floor { Name = "", Cells = new Rectangle(0, 0, W / RoomW, H / RoomH) };
+    }
+
+    /// <summary>The boss's room cell: the middle of the top row of the first floor.</summary>
+    public Point BossCell
+    {
+        get
+        {
+            var c = FloorOf(Floors.Count > 0 ? Floors[0].Cells.Location : Point.Zero).Cells;
+            return new Point(c.X + c.Width / 2, c.Y);
+        }
+    }
+
+    /// <summary>The drop a tile belongs to, if falling into it takes Pip to the floor below.</summary>
+    public Drop DropAt(int x, int y)
+    {
+        foreach (var d in Drops)
+            if (d.Area.Contains(x, y)) return d;
+        return null;
+    }
+
     /// <summary>The 16x12 cell a point lies in (the same as its room, unless that room is big).</summary>
     public static Point CellOf(Vector2 pos) => new((int)MathF.Floor(pos.X / RoomW), (int)MathF.Floor(pos.Y / RoomH));
 
