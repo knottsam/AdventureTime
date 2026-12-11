@@ -58,8 +58,15 @@ public static partial class Gale
         d.Add(new Trigger(d.LT(2, 3, 2, 4), "reveal:w_fan", w => d.RoomClear(w, 2, 3) && w.CurrentRoom == new Point(2, 3), w => fanChest.Reveal()));
         d.Gear(2, 3, 2.5f, 9.5f);
 
-        // ---------------- (1,2) the hub: a pinwheel on a sky island works the north gate
-        d.OpenEW(0, 2); d.OpenEW(1, 2); d.OpenNS(1, 1);
+        // ---------------- (1,2)+(2,2) the mill floor: one hall two screens wide. At its west end the hub, where a
+        // pinwheel on a sky island works the north gate; at its east end a block to blow across the chasm.
+        // Great gears turn where a wall once split it.
+        d.BigRoom(1, 2, 2, 1);
+        d.OpenEW(0, 2); d.OpenNS(1, 1);
+        d.Fill(1, 2, 15, 1, 15, 1, Tile.Wall); d.Fill(2, 2, 0, 1, 0, 1, Tile.Wall);
+        d.Fill(1, 2, 15, 10, 15, 10, Tile.Wall); d.Fill(2, 2, 0, 10, 0, 10, Tile.Wall);
+        d.Gear(2, 2, 0, 3.5f, 0.2f);
+        d.Gear(2, 2, 0, 8.5f, 0.9f);
         d.Fill(1, 2, 5, 3, 10, 8, Tile.Sky);
         d.Fill(1, 2, 7, 5, 8, 6, Tile.Floor);
         d.Add(new Pinwheel("w_hub", d.L(1, 2, 8, 6)) { OnSpin = w => w.App.Audio.Play("door") });
@@ -95,7 +102,7 @@ public static partial class Gale
         d.Add(new Bat(d.LT(0, 2, 7, 3)) { Sky = true });
         d.Add(new Bat(d.LT(0, 2, 9, 8)) { Sky = true });
 
-        // ---------------- (2,2) blow the block across the chasm onto the switch
+        // the mill floor's east end: blow the block across the chasm onto the switch
         d.Fill(2, 2, 5, 1, 9, 10, Tile.Sky);
         var block = new PushBlock(d.LT(2, 2, 10, 5));
         d.Add(block);
@@ -194,7 +201,7 @@ public static partial class Gale
             var start = block.Pos;
             w.RoomEntered += room =>
             {
-                if (room == new Point(2, 2) && !w.Save.Has("switch:w_sw")) block.Pos = start;
+                if (room == new Point(1, 2) && !w.Save.Has("switch:w_sw")) block.Pos = start;
             };
         };
         return def;

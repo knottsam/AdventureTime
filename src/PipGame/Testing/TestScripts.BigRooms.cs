@@ -88,6 +88,7 @@ public static partial class TestScripts
             Shot("big_map"),
         });
         s.AddRange(CinderPit());
+        s.AddRange(MillFloor());
         return s;
     }
 
@@ -144,6 +145,41 @@ public static partial class TestScripts
             WalkTo(G(1, 2, 13, 6), 300, 0.3f),
             Check(a => entered == 1 && W(a).CurrentRoom == new Point(1, 2), "out of the north door into the hub"),
             Drawn(10), Shot("pit_map"),
+        };
+    }
+    /// <summary>The Windmill Spire's mill floor: the hub and the block room as one hall, both Gale Fan puzzles in it.</summary>
+    private static List<Step> MillFloor()
+    {
+        var mill = new Point(1, 2);
+        int entered = 0;
+        Vector2 blockStart = Vector2.Zero;
+        PushBlock Block(PipApp a) => W(a).All<PushBlock>().First(b => W(a).Map.RoomOf(b.Pos) == mill);
+        Step KillHere() => Do(a => { foreach (var e in W(a).All<Enemy>()) if (W(a).InCurrentRoom(e.Pos)) e.Dead = true; foreach (var p in W(a).All<Pickup>()) p.Dead = true; });
+
+        return new List<Step>
+        {
+            Note("== The Windmill Spire's mill floor"),
+            Chapter4Start("windspire", Gale.SpireEntryPos, North, fan: true), Wait(60),
+            Check(a => W(a).Map.RoomRect(mill) == new Rectangle(16, 24, 32, 12) && W(a).Map.RoomOf(G(2, 2, 8, 6)) == mill, "the hub and the block room are one hall"),
+            PathTo(G(1, 3, 8, 2), 600, 0.3f),
+            WalkTo(G(1, 2, 8, 9.6f), 300, 0.3f),
+            Until(a => W(a).CurrentRoom == mill && W(a).RoomTransition <= 0, 120, "onto the mill floor"),
+            KillHere(),
+            Do(a => { blockStart = Block(a).Pos; W(a).RoomEntered += r => entered++; }),
+            Gust(North), Wait(30),
+            Check(a => a.Save.Has("pinwheel:w_hub"), "the hub's pinwheel turns"),
+            PathTo(G(2, 2, 4.4f, 5.5f), 900, 0.08f), Wait(40),
+            Check(a => entered == 0 && W(a).Camera.Target.X > 34 && MathF.Abs(W(a).Camera.Target.X - P(a).Pos.X) < 0.3f, "walked to the east end with no slide, the camera following"),
+            Gust(East), Wait(40),
+            Check(a => Block(a).Pos != blockStart && !a.Save.Has("switch:w_sw"), "one gust moves the block, not yet onto the switch"),
+            Shot("mill_east"),
+            PathTo(G(1, 2, 8, 10), 900, 0.3f),
+            WalkTo(G(1, 3, 8, 3), 300, 0.3f),
+            Until(a => W(a).CurrentRoom == new Point(1, 3) && W(a).RoomTransition <= 0, 120, "out to the entrance"),
+            WalkTo(G(1, 2, 8, 9.6f), 300, 0.3f),
+            Until(a => W(a).CurrentRoom == mill && W(a).RoomTransition <= 0, 120, "back onto the mill floor"),
+            Check(a => Block(a).Pos == blockStart, "the unsolved block is back where it started"),
+            Drawn(10), Shot("mill_map"),
         };
     }
 }
