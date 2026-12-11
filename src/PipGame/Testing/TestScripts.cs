@@ -124,7 +124,7 @@ public static partial class TestScripts
             float dist = to.Length();
             Vector2 goal = target.Pos - (dist > 0.01f ? to / dist : Vector2.UnitY) * 1.0f;
             bool inPosition = dist < 1.35f + target.Radius * 0.5f;
-            if (target is Beetle bt && !bt.IsDizzy && a.Save.HasBow && a.Save.Arrows > 0 && dist > 1.6f && p.State == Player.St.Normal)
+            if (target is Beetle bt && !bt.IsDizzy && a.Save.HasBow && a.Save.Arrows > 0 && dist > 1.6f && dist < 8f && p.State == Player.St.Normal)
             {
                 a.Input.ScriptMove = Vector2.Zero;
                 p.Facing = Entity.AngleOf(to);

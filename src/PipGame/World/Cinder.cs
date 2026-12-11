@@ -261,17 +261,51 @@ public static class Cinder
         d.Add(new Goblin(d.LT(0, 3, 3, 8)) { Fire = true });
         d.Add(new Breakable(d.LT(0, 3, 1, 1), true));
 
-        // ---------------- (2,3) the gauntlet -> bombs
+        // ---------------- (2,2)+(2,3) the Cinder Pit: an arena two screens tall, split by a lava moat with
+        // two bridges. Both doors shut behind Pip; when the first wave falls a second bursts in, and only
+        // when that one falls do the doors open and the Bomb Bag and the red gems appear.
+        d.BigRoom(2, 2, 1, 2);
+        d.Fill(2, 2, 1, 10, 14, 11, Tile.Lava);
+        d.Fill(2, 3, 1, 0, 14, 1, Tile.Lava);
+        foreach (int bx in new[] { 3, 11 })
+        {
+            d.Fill(2, 2, bx, 10, bx + 1, 11, Tile.Floor);
+            d.Fill(2, 3, bx, 0, bx + 1, 1, Tile.Floor);
+        }
         var bombChest = new Chest("e_bombs", d.LT(2, 3, 7, 5) + new Vector2(0.5f, 0), ItemKind.BombBag, true, true);
         d.Add(bombChest);
+        var gemChest = new Chest("e_gems", d.LT(2, 2, 7, 8), ItemKind.GemRed, false, true);
+        d.Add(gemChest);
+        d.T(2, 2, 7, 3, Tile.Wall); d.T(2, 2, 8, 3, Tile.Wall);
+        // the first wave
         d.Add(new Goblin(d.LT(2, 3, 4, 3)) { Fire = true });
         d.Add(new Goblin(d.LT(2, 3, 11, 8)) { Fire = true });
-        d.Add(new Beetle(d.LT(2, 3, 11, 3)) { Magma = true });
+        d.Add(new Beetle(d.LT(2, 3, 11, 4)) { Magma = true });
         d.Add(new Bat(d.LT(2, 3, 5, 8)) { Fire = true });
-        d.Add(new Fire(d.LT(2, 3, 1, 1), true));
-        d.Add(new Fire(d.LT(2, 3, 14, 1), true));
-        d.Add(new Door(DoorKind.Shutter, "e_gauntletW", d.L(2, 3, 0.5f, 6), true) { OpenCondition = w => d.RoomClear(w, 2, 3) || w.Save.Has("reveal:e_bombs"), StartsOpen = true });
-        d.Add(new Trigger(d.LT(2, 3, 2, 2), "reveal:e_bombs", w => d.RoomClear(w, 2, 3) && w.CurrentRoom == new Point(2, 3), w => bombChest.Reveal()));
+        d.Add(new Archer(d.LT(2, 2, 12, 2)) { Fire = true });
+        d.Add(new Fire(d.LT(2, 3, 14, 10), true));
+        d.Add(new Fire(d.LT(2, 2, 1, 1), true));
+        d.Add(new Fire(d.LT(2, 2, 14, 1), true));
+        d.Add(new Breakable(d.LT(2, 2, 14, 8), true, ItemKind.Bombs));
+        d.Add(new Breakable(d.LT(2, 2, 1, 8), true, ItemKind.Bombs));
+        var pit = new Point(2, 2);
+        Enemy[] secondWave = null; // not saved: a retry after a fall in battle starts from the first wave
+        bool Won(GameWorld w) => w.Save.Has("reveal:e_bombs");
+        bool Cleared(GameWorld w) => d.RoomClear(w, 2, 2);
+        d.Add(new Door(DoorKind.Shutter, "e_gauntletW", d.L(2, 3, 0.5f, 6), true) { OpenCondition = Won, StartsOpen = true });
+        d.Add(new Door(DoorKind.Shutter, "e_pitW", d.L(2, 2, 0.5f, 6), true) { OpenCondition = Won, StartsOpen = true });
+        d.Add(new Trigger(d.LT(2, 2, 2, 2), null, w => !Won(w) && secondWave == null && Cleared(w) && w.CurrentRoom == pit, w =>
+        {
+            secondWave = PitSecondWave();
+            foreach (var e in secondWave) { w.Add(e); w.Poof(e.Pos3 + new Vector3(0, 0.3f, 0)); }
+            w.Shake(0.3f);
+            w.App.Audio.Play("boom");
+        }));
+        d.Add(new Trigger(d.LT(2, 3, 2, 2), "reveal:e_bombs", w => secondWave != null && secondWave.All(e => e.Dead) && Cleared(w) && w.CurrentRoom == pit, w =>
+        {
+            bombChest.Reveal();
+            gemChest.Reveal();
+        }));
 
         // ---------------- (1,2) the hub: cracked wall north, locked door west
         d.OpenEW(0, 2); d.OpenEW(1, 2); d.OpenNS(1, 1);
@@ -297,16 +331,6 @@ public static class Cinder
         d.Add(new Bat(d.LT(0, 2, 6, 3)) { Fire = true });
         d.Add(new Bat(d.LT(0, 2, 9, 8)) { Fire = true });
 
-        // ---------------- (2,2) magma beetle arena
-        var gemChest = new Chest("e_gems", d.LT(2, 2, 7, 8), ItemKind.GemRed, false, true);
-        d.Add(gemChest);
-        d.Add(new Beetle(d.LT(2, 2, 4, 4)) { Magma = true });
-        d.Add(new Beetle(d.LT(2, 2, 11, 7)) { Magma = true });
-        d.Add(new Archer(d.LT(2, 2, 12, 2)) { Fire = true });
-        d.T(2, 2, 7, 3, Tile.Wall); d.T(2, 2, 8, 3, Tile.Wall);
-        d.Add(new Breakable(d.LT(2, 2, 14, 10), true, ItemKind.Bombs));
-        d.Add(new Breakable(d.LT(2, 2, 1, 10), true, ItemKind.Bombs));
-        d.Add(new Trigger(d.LT(2, 2, 1, 1), "reveal:e_gems", w => d.RoomClear(w, 2, 2) && w.CurrentRoom == new Point(2, 2), w => gemChest.Reveal()));
 
         // ---------------- (1,1) antechamber
         d.OpenEW(0, 1); d.OpenEW(1, 1); d.OpenNS(1, 0);
@@ -376,6 +400,21 @@ public static class Cinder
         };
         return def;
     }
+
+    /// <summary>Where the Cinder Pit's second wave bursts in: two magma beetles above the moat, a fire goblin below it.</summary>
+    public static readonly Vector2[] PitSecondWaveAt =
+    {
+        new(2 * Map.RoomW + 4.5f, 2 * Map.RoomH + 5.5f),
+        new(2 * Map.RoomW + 11.5f, 2 * Map.RoomH + 6.5f),
+        new(2 * Map.RoomW + 12.5f, 3 * Map.RoomH + 8.5f),
+    };
+
+    private static Enemy[] PitSecondWave() => new Enemy[]
+    {
+        new Beetle(PitSecondWaveAt[0]) { Magma = true },
+        new Beetle(PitSecondWaveAt[1]) { Magma = true },
+        new Goblin(PitSecondWaveAt[2]) { Fire = true },
+    };
 
     private static void LavaBridge(GameWorld w, bool instant = false)
     {

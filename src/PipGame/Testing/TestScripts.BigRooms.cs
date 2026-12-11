@@ -87,6 +87,63 @@ public static partial class TestScripts
             Drawn(10),
             Shot("big_map"),
         });
+        s.AddRange(CinderPit());
         return s;
+    }
+
+    /// <summary>Ember Keep's Cinder Pit: an arena two screens tall, fought in two waves behind shut doors.</summary>
+    private static List<Step> CinderPit()
+    {
+        var pit = new Point(2, 2);
+        int entered = 0;
+        Door Shutter(PipApp a, string id) => W(a).All<Door>().First(d => d.Id == id);
+        bool Foes(PipApp a) => W(a).All<Enemy>().Any(e => W(a).InCurrentRoom(e.Pos));
+        float CamZ(PipApp a) => W(a).Camera.Target.Z;
+
+        return new List<Step>
+        {
+            Note("== The Cinder Pit"),
+            Chapter3Start("emberkeep", Cinder.KeepEntryPos, North), Wait(60),
+            Do(a => { foreach (var e in W(a).All<Enemy>()) if (W(a).InCurrentRoom(e.Pos)) e.Dead = true; }),
+            Check(a => W(a).Map.RoomRect(pit) == new Rectangle(32, 24, 16, 24), "the pit is 16 by 24 tiles"),
+            Check(a => Cinder.PitSecondWaveAt.All(p => W(a).TileAt(p) == Tile.Floor && W(a).Map.RoomOf(p) == pit), "the second wave arrives on open floor inside the pit"),
+            Check(a => Shutter(a, "e_gauntletW").Open && Shutter(a, "e_pitW").Open, "both doors stand open"),
+            Teleport(G(1, 3, 13, 6).X, G(1, 3, 13, 6).Y, East), Wait(20),
+            PathTo(G(2, 3, 3, 6), 600, 0.3f),
+            Check(a => W(a).CurrentRoom == pit, "into the pit from the entrance"),
+            Until(a => !Shutter(a, "e_gauntletW").Open && !Shutter(a, "e_pitW").Open, 120, "both doors shut behind Pip"),
+            Check(a => CamZ(a) > 42.5f, "the camera starts on the pit's south end"),
+            Do(a => W(a).RoomEntered += r => entered++),
+            Shot("pit_south"),
+
+            Note("== First wave"),
+            // the first wave is cleared outright: Fight would carry straight on into the second, which comes the frame after
+            Do(a => { foreach (var e in W(a).All<Enemy>()) if (W(a).InCurrentRoom(e.Pos)) e.Dead = true; }),
+            Until(a => Foes(a), 120, "the second wave bursts in"),
+            Check(a => W(a).All<Beetle>().Count(b => W(a).InCurrentRoom(b.Pos)) == 2 && W(a).All<Goblin>().Count(g => W(a).InCurrentRoom(g.Pos)) == 1, "two magma beetles and a goblin"),
+            Check(a => !Shutter(a, "e_gauntletW").Open && !Shutter(a, "e_pitW").Open && !a.Save.Has("reveal:e_bombs"), "the doors stay shut between waves"),
+            Wait(10), Shot("pit_second_wave"),
+
+            Note("== Second wave"),
+            Fight(3600),
+            Until(a => a.Save.Has("reveal:e_bombs") && a.Save.Has("reveal:e_gems"), 120, "the chests appear"),
+            Until(a => Shutter(a, "e_gauntletW").Open && Shutter(a, "e_pitW").Open, 120, "both doors open"),
+            Check(a => entered == 0, "the whole fight was in one room"),
+            Do(a => { foreach (var p in W(a).All<Pickup>()) p.Dead = true; }),
+            OpenChest(G(2, 3, 8f, 6.6f), North),
+            Check(a => a.Save.HasBombs, "the Bomb Bag"),
+
+            Note("== Across the moat"),
+            PathTo(G(2, 2, 4, 6), 900, 0.3f), Wait(60),
+            Check(a => entered == 0 && W(a).CurrentRoom == pit, "still in the pit north of the moat"),
+            Check(a => MathF.Abs(CamZ(a) - 30.6f) < 0.3f, "the camera stops at the pit's north wall"),
+            Shot("pit_north"),
+            OpenChest(G(2, 2, 7.5f, 9.6f), North),
+            Check(a => a.Save.Has("chest:e_gems"), "the red gems"),
+            PathTo(G(2, 2, 1.5f, 6), 600, 0.3f),
+            WalkTo(G(1, 2, 13, 6), 300, 0.3f),
+            Check(a => entered == 1 && W(a).CurrentRoom == new Point(1, 2), "out of the north door into the hub"),
+            Drawn(10), Shot("pit_map"),
+        };
     }
 }

@@ -199,7 +199,8 @@ public static partial class TestScripts
             PathTo(G(1, 3, 14.5f, 6f), 900, 0.3f),
             PathTo(G(2, 3, 2.5f, 6f), 600, 0.3f),
             Wait(20),
-            Fight(),
+            Fight(3600), // both of the Cinder Pit's waves: the second comes the moment the first falls
+            Until(a => a.Save.Has("reveal:e_bombs"), 120, "the Bomb Bag's chest appears"),
             Wait(30),
             OpenChest(G(2, 3, 8f, 6.6f), North),
             Check(a => a.Save.HasBombs && a.Save.Bombs == 10 && a.Save.ActiveItem == "bombs", "got the bombs"),
