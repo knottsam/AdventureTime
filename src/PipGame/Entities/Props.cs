@@ -211,7 +211,8 @@ public sealed class Door : Entity
         // a door belongs to one room's wall, but each room has its own wall either side of the doorway:
         // seen from the far room it would sit a tile behind that room's wall, so it steps across
         _home = Pos;
-        float lx = Pos.X - _room.X * Map.RoomW, ly = Pos.Y - _room.Y * Map.RoomH;
+        var cell = Map.CellOf(Pos); // the wall's side is found within its cell, which in a big room isn't the whole room
+        float lx = Pos.X - cell.X * Map.RoomW, ly = Pos.Y - cell.Y * Map.RoomH;
         var step = Vertical ? new Vector2(lx < Map.RoomW / 2f ? -1 : 1, 0) : new Vector2(0, ly < Map.RoomH / 2f ? -1 : 1);
         _mirror = Pos + step;
         _far = W.Map.RoomOf(_mirror);

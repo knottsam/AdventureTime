@@ -433,8 +433,12 @@ public static class Maps
         Door NorthDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 8, 0.5f), false);
         Door EastDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 15.5f, 6), true);
 
-        // ---------------- (1,3) entrance hall
-        d.OpenEW(0, 3); d.OpenEW(1, 3); d.OpenNS(1, 2);
+        // ---------------- (1,3)+(2,3) the great hall: one room two screens wide, the entrance at its west end
+        // and the push-block puzzle at its east end; two pairs of pillars stand where a wall once split it
+        d.BigRoom(1, 3, 2, 1);
+        d.Fill(1, 3, 15, 2, 15, 3, Tile.Wall); d.Fill(2, 3, 0, 2, 0, 3, Tile.Wall);
+        d.Fill(1, 3, 15, 8, 15, 9, Tile.Wall); d.Fill(2, 3, 0, 8, 0, 9, Tile.Wall);
+        d.OpenEW(0, 3); d.OpenNS(1, 2);
         d.Fill(1, 3, 7, 11, 8, 11, Tile.Floor); // way out
         m.Warps.Add(new Warp { Area = new Rectangle(16 + 7, 36 + 11, 2, 1), TargetMap = "overworld", TargetPos = RuinExitPos, TargetFacing = 0 });
         d.Fill(1, 3, 7, 1, 8, 10, Tile.Carpet);
@@ -447,7 +451,7 @@ public static class Maps
         d.Add(new Breakable(d.LT(1, 3, 14, 10), true));
         d.Add(new SignPost(d.LT(1, 3, 6, 9), "Carved into the stone:\n\"The guardian's eye opens after it strikes. Only an arrow can close it.\""));
 
-        // ---------------- (2,3) east: push-block puzzle -> small key
+        // the hall's east end: push-block puzzle -> small key
         var keyChestA = new Chest("d_keyA", d.LT(2, 3, 7, 8), ItemKind.Key, false, true);
         d.Add(keyChestA);
         d.T(2, 3, 8, 3, Tile.Wall); d.T(2, 3, 8, 4, Tile.Wall); d.T(2, 3, 11, 7, Tile.Wall);
@@ -585,7 +589,7 @@ public static class Maps
             var startB = blockB.Pos;
             w.RoomEntered += room =>
             {
-                if (room == new Point(2, 3) && !w.Save.Has("switch:d_swA")) blockA.Pos = startA;
+                if (room == new Point(1, 3) && !w.Save.Has("switch:d_swA")) blockA.Pos = startA;
                 if (room == new Point(0, 1) && !w.Save.Has("switch:d_swB")) blockB.Pos = startB;
             };
         };

@@ -181,8 +181,13 @@ public sealed partial class PlayScene
             var c = m.RoomCentre(new Point(rx, ry));
             if (m[(int)c.X, (int)c.Y] == Tile.Void) continue;
             var cell = new Rectangle(r.X + 7 + rx * (cw + gap), r.Y + 7 + ry * (ch + gap), cw, ch);
-            bool seen = S.Has($"room:{m.Name}:{rx},{ry}");
-            bool here = World.CurrentRoom == new Point(rx, ry);
+            // a big room's cells join up across the gaps between them
+            var room = m.RoomOfCell(new Point(rx, ry));
+            var span = m.RoomCells(room);
+            if (rx < room.X + span.X - 1) cell.Width += gap;
+            if (ry < room.Y + span.Y - 1) cell.Height += gap;
+            bool seen = S.Has($"room:{m.Name}:{room.X},{room.Y}");
+            bool here = World.CurrentRoom == room;
             bool boss = ry == 0 && rx == cols / 2;
             var col = here ? ((int)(World.Time * 3) % 2 == 0 ? new Color(250, 150, 60) : new Color(255, 200, 120))
                 : seen ? new Color(200, 180, 160) : new Color(80, 70, 90);

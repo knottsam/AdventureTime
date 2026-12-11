@@ -67,6 +67,21 @@ public sealed class RoomBuilder
         Fill(cxLeft + 1, cy, 0, 5, 0, 6, Tile.Floor);
     }
 
+    /// <summary>
+    /// Joins w by h cells, from (cx, cy), into one big room: the walls between them come down and
+    /// the camera scrolls across it with Pip. It is named by (cx, cy) from then on.
+    /// </summary>
+    public void BigRoom(int cx, int cy, int w, int h)
+    {
+        M.BigRooms.Add(new Rectangle(cx, cy, w, h));
+        for (int y = cy; y < cy + h; y++)
+        for (int x = cx; x < cx + w; x++)
+        {
+            if (x + 1 < cx + w) { Fill(x, y, 15, 1, 15, 10, Tile.Floor); Fill(x + 1, y, 0, 1, 0, 10, Tile.Floor); }
+            if (y + 1 < cy + h) { Fill(x, y, 1, 11, 14, 11, Tile.Floor); Fill(x, y + 1, 1, 0, 14, 0, Tile.Floor); }
+        }
+    }
+
     /// <summary>True once every enemy that counts towards clearing the room is gone.</summary>
     public bool RoomClear(GameWorld w, int cx, int cy)
     {

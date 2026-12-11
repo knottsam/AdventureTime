@@ -598,10 +598,11 @@ public sealed class Player : Entity
         }
     }
 
-    public void BeginTransition(Point newRoom, Point oldRoom)
+    /// <summary>Starts the short walk into a new room, in the direction Pip crossed its edge.</summary>
+    public void BeginTransition(Vector2 dir)
     {
         SetState(St.Transition);
-        _transDir = new Vector2(newRoom.X - oldRoom.X, newRoom.Y - oldRoom.Y);
+        _transDir = dir;
         if (_transDir != Vector2.Zero) Facing = AngleOf(_transDir);
     }
 

@@ -217,35 +217,48 @@ public sealed class GameWorld : IDisposable
         var old = CurrentRoom;
         PrevRoom = old;
         CurrentRoom = r;
-        if (!instant && old.X >= 0)
+        bool slide = !instant && old.X >= 0;
+        // which way Pip crossed out of the old room (the rooms' names can't say: a big room is named by its corner)
+        var d = Vector2.Zero;
+        if (slide)
         {
+            var o = Map.RoomRect(old);
+            var p = Player.Pos;
+            bool stepped = p.X > o.Left - 1 && p.X < o.Right + 1 && p.Y > o.Top - 1 && p.Y < o.Bottom + 1;
+            if (stepped) d = p.X >= o.Right ? new Vector2(1, 0) : p.X < o.Left ? new Vector2(-1, 0) : p.Y >= o.Bottom ? new Vector2(0, 1) : new Vector2(0, -1);
+            else d = new Vector2(r.X - old.X, r.Y - old.Y); // put somewhere further off (tests do this): head the way the rooms lie
             _transFrom = Camera.Target;
-            _transTo = CameraGoal();
+            // aim where Pip will be once the slide's short walk is done
+            _transTo = CameraGoal(p + d * TransitionWalk);
             RoomTransition = 0.55f;
-            Player.BeginTransition(r, old);
+            Player.BeginTransition(d);
         }
         RoomEntryPos = Player.Pos;
         RoomEntryFacing = Player.Facing;
-        if (!instant && old.X >= 0)
-        {
-            // Respawn just inside the room, in the direction of travel.
-            var d = new Vector2(r.X - old.X, r.Y - old.Y);
-            RoomEntryPos = Player.Pos + d * 1.6f;
-        }
+        // Respawn just inside the room, in the direction of travel.
+        if (slide) RoomEntryPos = Player.Pos + d * 1.6f;
         Save.Set($"room:{Map.Name}:{r.X},{r.Y}");
         RoomEntered?.Invoke(r);
     }
 
-    public Vector3 CameraGoal()
+    /// <summary>How far Pip walks during a room transition (0.55 s at 3.2 tiles a second).</summary>
+    public const float TransitionWalk = 0.55f * 3.2f;
+
+    public Vector3 CameraGoal() => CameraGoal(Player.Pos);
+
+    private Vector3 CameraGoal(Vector2 pip)
     {
         if (CameraOverride.HasValue) return CameraOverride.Value;
         if (Map.IsDungeon)
         {
-            var c = Map.RoomCentre(CurrentRoom);
-            return new Vector3(c.X, 0, c.Y + 0.6f);
+            // a one-cell room is framed whole; a big room scrolls with Pip but never looks past its own walls
+            var r = Map.RoomRect(CurrentRoom);
+            float cx = MathHelper.Clamp(pip.X, r.Left + Map.RoomW / 2f, r.Right - Map.RoomW / 2f);
+            float cz = MathHelper.Clamp(pip.Y, r.Top + Map.RoomH / 2f, r.Bottom - Map.RoomH / 2f);
+            return new Vector3(cx, 0, cz + 0.6f);
         }
         // follow the player, clamped so the map edge isn't overshot too much
-        var p = Player.Pos;
+        var p = pip;
         float halfW = 9.5f, halfTop = 4.5f, halfBottom = 6.5f;
         float x = MathHelper.Clamp(p.X, halfW, Map.W - halfW);
         float z = MathHelper.Clamp(p.Y, halfTop, Map.H - halfBottom);

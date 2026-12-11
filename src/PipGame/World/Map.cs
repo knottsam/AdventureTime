@@ -133,11 +133,40 @@ public sealed class Map
     /// <summary>A drop you fall down (not lava, which burns).</summary>
     public static bool IsDrop(Tile t) => t is Tile.Pit or Tile.Sky;
 
-    public Point RoomOf(Vector2 pos) => new((int)MathF.Floor(pos.X / RoomW), (int)MathF.Floor(pos.Y / RoomH));
+    /// <summary>
+    /// Big dungeon rooms, in room cells: each spans more than one 16x12 cell and is one room for
+    /// the camera, enemies and the map. A big room is named by its top-left cell.
+    /// </summary>
+    public readonly List<Rectangle> BigRooms = new();
 
-    public Rectangle RoomRect(Point room) => new(room.X * RoomW, room.Y * RoomH, RoomW, RoomH);
+    /// <summary>The 16x12 cell a point lies in (the same as its room, unless that room is big).</summary>
+    public static Point CellOf(Vector2 pos) => new((int)MathF.Floor(pos.X / RoomW), (int)MathF.Floor(pos.Y / RoomH));
 
-    public Vector2 RoomCentre(Point room) => new(room.X * RoomW + RoomW / 2f, room.Y * RoomH + RoomH / 2f);
+    /// <summary>The room a point lies in, named by its top-left cell.</summary>
+    public Point RoomOf(Vector2 pos) => RoomOfCell(CellOf(pos));
+
+    public Point RoomOfCell(Point cell)
+    {
+        foreach (var b in BigRooms)
+            if (b.Contains(cell)) return b.Location;
+        return cell;
+    }
+
+    /// <summary>The room's size in cells (1 by 1 unless it is a big room).</summary>
+    public Point RoomCells(Point room)
+    {
+        foreach (var b in BigRooms)
+            if (b.Location == room) return b.Size;
+        return new Point(1, 1);
+    }
+
+    public Rectangle RoomRect(Point room)
+    {
+        var s = RoomCells(room);
+        return new(room.X * RoomW, room.Y * RoomH, s.X * RoomW, s.Y * RoomH);
+    }
+
+    public Vector2 RoomCentre(Point room) => RoomRect(room).Center.ToVector2();
 
     public void Fill(int x0, int y0, int x1, int y1, Tile t)
     {
@@ -181,11 +210,11 @@ public sealed class Map
                         AddTile(tb, x, y);
                 });
                 batch.Add(tb.Build(), Matrix.Identity, outline: false);
-                var room = new Point(rx, ry);
+                var cell = new Point(rx, ry);
                 foreach (var p in Props)
-                    if (RoomOf(new Vector2(p.World.Translation.X, p.World.Translation.Z)) == room)
+                    if (CellOf(new Vector2(p.World.Translation.X, p.World.Translation.Z)) == cell)
                         batch.Add(p.Mesh, p.World, p.Tint, p.Outline);
-                batch.Flush(room);
+                batch.Flush(RoomOfCell(cell)); // a big room's cells are all drawn with it
             }
         }
         else
