@@ -301,7 +301,10 @@ public sealed partial class PlayScene
         void Row(int x, ref int y, Texture2D icon, string name, string detail, bool have)
         {
             var c = have ? Color.White : Color.Black * 0.25f;
-            sb.Draw(icon, new Rectangle(x, y + 2, 38, 38 * icon.Height / icon.Width), c);
+            // whole-pixel scaling keeps the pixel art crisp: the small icons about three times, the detailed item icons twice
+            int k = Math.Max(1, (int)MathF.Round(40f / Math.Max(icon.Width, icon.Height)));
+            int iw = icon.Width * k, ih = icon.Height * k;
+            sb.Draw(icon, new Rectangle(x + 20 - iw / 2, y + 20 - ih / 2, iw, ih), c);
             ui.Font.Draw(sb, have ? name : "???", new Vector2(x + 56, y + 2), have ? ink : ink * 0.4f, 3, false);
             if (have && detail.Length > 0) ui.Font.Draw(sb, detail, new Vector2(x + 56, y + 28), soft, 2, false);
             y += 54;

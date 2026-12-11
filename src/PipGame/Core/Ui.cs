@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 namespace PipGame.Core;
 
 /// <summary>2D drawing helpers and pixel-art icons for the HUD and menus, generated in code.</summary>
-public sealed class Ui
+public sealed partial class Ui
 {
     public readonly Texture2D Pixel;
     public readonly Texture2D Panel;
-    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, BowIcon, SwordIcon, BladeIcon, FeatherIcon, ShieldIcon, SunIcon, ButtonA, HookIcon, SnowIcon, BombIcon, EmberIcon, TonicIcon, FanIcon, GaleIcon, ShellIcon, FlippersIcon, TideIcon;
+    public readonly Texture2D HeartFull, HeartHalf, HeartEmpty, GemIcon, ArrowIcon, KeyIcon, BigKeyIcon, ShieldIcon, SunIcon, ButtonA, SnowIcon, BombSmall, EmberIcon, TonicIcon, GaleIcon, ShellIcon, FlippersIcon, TideIcon;
     /// <summary>One icon for each charm, in the order of SaveData.Charms.</summary>
     public readonly Texture2D[] CharmIcons;
     public readonly PixelFont Font;
@@ -50,17 +50,20 @@ public sealed class Ui
             "...O...",
         }, new() { ['O'] = new Color(20, 40, 30), ['G'] = new Color(80, 220, 120), ['W'] = Color.White });
 
+        // an arrow pointing up and right: a barbed steel head, a wooden shaft and red fletching
         ArrowIcon = Icon(new[]
         {
-            "......OO",
-            ".....OSO",
-            "....OSO.",
-            "...OWO..",
-            "O.OWO...",
-            "OOWO....",
-            ".OO.....",
-            "OO.O....",
-        }, new() { ['O'] = new Color(40, 30, 30), ['S'] = new Color(220, 230, 240), ['W'] = new Color(190, 130, 70) });
+            "......OOO.",
+            ".....OSSSO",
+            "......OsSO",
+            ".....OWOsO",
+            "....OWO.O.",
+            "..OOWO....",
+            ".OFWO.....",
+            "OfWFO.....",
+            "OWfO......",
+            ".OO.......",
+        }, new() { ['O'] = new Color(40, 30, 30), ['S'] = new Color(225, 232, 240), ['s'] = new Color(150, 160, 180), ['W'] = new Color(190, 130, 70), ['F'] = new Color(220, 80, 70), ['f'] = new Color(250, 236, 220) });
 
         KeyIcon = Icon(new[]
         {
@@ -90,42 +93,6 @@ public sealed class Ui
             "..OOO...",
         }, new() { ['O'] = new Color(60, 30, 40), ['Y'] = new Color(250, 200, 60), ['P'] = new Color(240, 90, 110) });
 
-        BowIcon = Icon(new[]
-        {
-            "..OO....",
-            ".OBWO...",
-            "OB.W....",
-            "OB.W....",
-            "OB.W....",
-            "OB.W....",
-            ".OBWO...",
-            "..OO....",
-        }, new() { ['O'] = new Color(50, 30, 20), ['B'] = new Color(180, 120, 60), ['W'] = new Color(240, 240, 240) });
-
-        SwordIcon = Icon(new[]
-        {
-            ".......O",
-            "......OS",
-            ".....OSO",
-            "....OSO.",
-            ".Y.OSO..",
-            "..YSO...",
-            "..BY....",
-            ".B..Y...",
-        }, new() { ['O'] = new Color(40, 40, 50), ['S'] = new Color(220, 230, 240), ['Y'] = new Color(250, 200, 60), ['B'] = new Color(120, 80, 50) });
-
-        BladeIcon = Icon(new[]
-        {
-            ".......O",
-            "......OE",
-            ".....OEO",
-            "....OEO.",
-            ".Y.OEO..",
-            "..YEO...",
-            "..BY....",
-            ".B..Y...",
-        }, new() { ['O'] = new Color(90, 30, 30), ['E'] = new Color(255, 150, 80), ['Y'] = new Color(250, 200, 60), ['B'] = new Color(60, 44, 50) });
-
         ShieldIcon = Icon(new[]
         {
             ".OOOOOO.",
@@ -149,22 +116,6 @@ public sealed class Ui
             "...O...",
         }, new() { ['O'] = new Color(120, 70, 20), ['Y'] = new Color(255, 220, 90), ['W'] = Color.White });
 
-        HookIcon = Icon(new[]
-        {
-            "....OOO...",
-            "...OSSSO..",
-            "..OS.O.SO.",
-            "..OS.O..O.",
-            "...O.OO...",
-            "....OCO...",
-            "....OCO...",
-            "...OGGGO..",
-            "...OGGGO..",
-            "...OBBO...",
-            "...OBBO...",
-            "....OO....",
-        }, new() { ['O'] = new Color(30, 30, 40), ['S'] = new Color(220, 230, 240), ['C'] = new Color(170, 180, 200), ['G'] = new Color(110, 110, 130), ['B'] = new Color(150, 100, 60) });
-
         SnowIcon = Icon(new[]
         {
             "...O...",
@@ -176,7 +127,8 @@ public sealed class Ui
             "...O...",
         }, new() { ['O'] = new Color(40, 70, 120), ['I'] = new Color(140, 220, 255), ['W'] = Color.White });
 
-        BombIcon = Icon(new[]
+        // the small bomb for the counters (the item slot has its own, larger one)
+        BombSmall = Icon(new[]
         {
             "......Y.",
             ".....YO.",
@@ -200,19 +152,6 @@ public sealed class Ui
             "..ORO..",
             "...O...",
         }, new() { ['O'] = new Color(90, 20, 20), ['R'] = new Color(255, 100, 40), ['Y'] = new Color(255, 230, 120) });
-
-        FanIcon = Icon(new[]
-        {
-            "..OOOOO..",
-            ".OBWBWBO.",
-            "OBWBWBWBO",
-            "OWBWBWBWO",
-            ".OWBWBWO.",
-            "..OOGOO..",
-            "....C....",
-            "....C....",
-            "...OCO...",
-        }, new() { ['O'] = new Color(30, 40, 70), ['B'] = new Color(120, 180, 240), ['W'] = new Color(250, 244, 226), ['G'] = new Color(250, 198, 60), ['C'] = new Color(112, 72, 44) });
 
         ShellIcon = Icon(new[]
         {
@@ -240,20 +179,6 @@ public sealed class Ui
                 "..OYYYO..",
                 "...OOO...",
             }, new() { ['O'] = new Color(40, 34, 30), ['Y'] = Pal.Gold, ['G'] = Models.CharmColours[i], ['W'] = Color.Lerp(Models.CharmColours[i], Color.White, 0.7f) });
-        FeatherIcon = Icon(new[]
-        {
-            "......OOO.",
-            ".....OWWBO",
-            "....OWWQBO",
-            "...OWWQWBO",
-            "..OWWQWBO.",
-            ".OWWQWBO..",
-            ".OWQOOO...",
-            "..QO......",
-            ".Q........",
-            "Q.........",
-        }, new() { ['O'] = new Color(40, 50, 60), ['W'] = new Color(250, 248, 236), ['B'] = new Color(110, 190, 200), ['Q'] = new Color(160, 120, 70) });
-
         GaleIcon = Icon(new[]
         {
             "...O...",
@@ -313,6 +238,8 @@ public sealed class Ui
             ".OGGGGO.",
             "..OOOO..",
         }, new() { ['O'] = new Color(20, 40, 20), ['G'] = new Color(80, 190, 90), ['W'] = Color.White });
+
+        BuildItemIcons();
     }
 
     private Texture2D Icon(string[] rows, Dictionary<char, Color> pal)

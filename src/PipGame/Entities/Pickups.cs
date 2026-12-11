@@ -26,6 +26,12 @@ public sealed class Pickup : Entity
         if (Id != null && W.Save.Has("got:" + Id)) Dead = true;
     }
 
+    /// <summary>How a floating or held-up item turns: most spin, but a key leans back to face the camera and rocks, since edge-on it is only a gold stick.</summary>
+    public static Matrix Turn(Mesh m, float time, float spin)
+        => m == Models.Key || m == Models.BigKey
+            ? Matrix.CreateRotationY(MathF.Sin(time * 1.6f) * 0.5f) * Matrix.CreateRotationX(-0.75f)
+            : Matrix.CreateRotationY(time * spin);
+
     public static Mesh MeshFor(ItemKind k) => k switch
     {
         ItemKind.Heart => Models.Heart,
@@ -183,7 +189,7 @@ public sealed class Pickup : Entity
         float scale = Kind is ItemKind.HeartContainer or ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 1.2f : Kind is ItemKind.Shell or ItemKind.GoldenShell ? 1.7f : Kind == ItemKind.Bombs ? 0.8f : 1f;
         float glow = Kind is ItemKind.Sunstone or ItemKind.Snowheart or ItemKind.Emberstone ? 0.3f + MathF.Sin(W.Time * 4) * 0.15f
             : Kind is ItemKind.Shell or ItemKind.GoldenShell ? 0.12f + MathF.Max(0, MathF.Sin(W.Time * 2.2f + Pos.X)) * 0.25f : 0; // a glimmer shell shimmers now and then
-        r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Matrix.CreateRotationY(W.Time * 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
+        r.Draw(MeshFor(Kind), Matrix.CreateScale(scale) * Turn(MeshFor(Kind), W.Time, 2.5f) * Matrix.CreateTranslation(Pos.X, Y + hover, Pos.Y), flash: glow);
         if (Kind is ItemKind.Sunstone or ItemKind.Emberstone && W.Rng.NextDouble() < 0.2)
             W.Burst(new Vector3(Pos.X, hover + 0.3f, Pos.Y), new Color(255, 240, 150), 1, 1.5f, 0.06f, true);
     }

@@ -755,7 +755,7 @@ public sealed class Player : Entity
             r.Draw(Models.PipArm, Matrix.CreateRotationX(MathHelper.Pi) * Matrix.CreateRotationZ(0.3f) * Matrix.CreateTranslation(shoulderR) * root, flash: flash);
             r.Draw(Models.PipArm, Matrix.CreateRotationX(MathHelper.Pi) * Matrix.CreateRotationZ(-0.3f) * Matrix.CreateTranslation(shoulderL) * root, flash: flash);
             if (HeldMesh != null)
-                r.Draw(HeldMesh, Matrix.CreateScale(1.4f) * Matrix.CreateRotationY(W.Time * 2) * Matrix.CreateTranslation(Pos.X, 1.75f, Pos.Y), flash: 0.15f);
+                r.Draw(HeldMesh, Matrix.CreateScale(1.4f) * Pickup.Turn(HeldMesh, W.Time, 2) * Matrix.CreateTranslation(Pos.X, 1.75f, Pos.Y), flash: 0.15f);
         }
         else
         {

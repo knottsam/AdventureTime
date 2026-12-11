@@ -83,7 +83,7 @@ public sealed partial class PlayScene
         // counters: gems, ammo, tonic and keys along the bottom left
         var counters = new List<(Texture2D icon, string text)> { (ui.GemIcon, S.Gems.ToString("000")) };
         if (S.HasBow) counters.Add((ui.ArrowIcon, S.Arrows.ToString("00")));
-        if (S.HasBombs) counters.Add((ui.BombIcon, S.Bombs.ToString("00")));
+        if (S.HasBombs) counters.Add((ui.BombSmall, S.Bombs.ToString("00")));
         if (S.Tonics > 0) counters.Add((ui.TonicIcon, S.Tonics > 1 ? "x" + S.Tonics : ""));
         if (World.Map.IsDungeon)
         {

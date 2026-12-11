@@ -1201,6 +1201,30 @@ public static partial class Models
         EyeSwitchClosed = b.Build();
     }
 
+    /// <summary>An upright key: an open ring (the bow) on top, a shaft and two teeth, so it reads as a key from any side as it spins.</summary>
+    private static Mesh BuildKey(Color bow, float s)
+    {
+        var b = new MeshBuilder();
+        b.Push(T(0, 0.16f, 0) * Matrix.CreateScale(s)); // raised so the teeth clear Pip's head when he holds it up
+        b.SetColor(bow);
+        const int Segs = 10;
+        for (int i = 0; i < Segs; i++)
+        {
+            float a = MathHelper.TwoPi * i / Segs;
+            var c = V(MathF.Cos(a) * 0.11f, 0.2f + MathF.Sin(a) * 0.11f, 0);
+            b.Push(Rz(a) * T(c.X, c.Y, 0));
+            b.Box(V(0, 0, 0), V(0.05f, 0.078f, 0.06f));
+            b.Pop();
+        }
+        b.SetColor(Pal.Gold);
+        b.Box(V(0, 0.07f, 0), V(0.13f, 0.045f, 0.075f));     // collar
+        b.Box(V(0, -0.1f, 0), V(0.06f, 0.3f, 0.06f));        // shaft
+        b.Box(V(0.065f, -0.215f, 0), V(0.075f, 0.06f, 0.06f)); // teeth
+        b.Box(V(0.055f, -0.115f, 0), V(0.055f, 0.05f, 0.06f));
+        b.Pop();
+        return b.Build();
+    }
+
     // ---------------------------------------------------------------- pickups
     private static void BuildPickups()
     {
@@ -1211,26 +1235,10 @@ public static partial class Models
         GemBlue = BuildGem(new Color(80, 150, 250));
         GemRed = BuildGem(new Color(240, 70, 90));
 
-        var b = new MeshBuilder();
-        b.SetColor(Pal.Gold);
-        b.Push(Rx(MathHelper.PiOver2));
-        b.Cylinder(V(0, -0.03f, 0.25f), 0.12f, 0.12f, 0.06f, 8);
-        b.Pop();
-        b.Box(V(0, 0, 0), V(0.06f, 0.06f, 0.4f));
-        b.Box(V(0.06f, 0, -0.15f), V(0.1f, 0.06f, 0.05f));
-        b.Box(V(0.06f, 0, -0.05f), V(0.08f, 0.06f, 0.05f));
-        Key = b.Build();
+        Key = BuildKey(Pal.Gold, 1f);
+        BigKey = BuildKey(new Color(240, 90, 110), 1.5f);
 
-        b = new MeshBuilder();
-        b.SetColor(new Color(240, 90, 110));
-        b.Push(Rx(MathHelper.PiOver2));
-        b.Cylinder(V(0, -0.05f, 0.35f), 0.2f, 0.2f, 0.1f, 8);
-        b.Pop();
-        b.SetColor(Pal.Gold);
-        b.Box(V(0, 0, 0), V(0.1f, 0.1f, 0.6f));
-        b.Box(V(0.1f, 0, -0.22f), V(0.16f, 0.1f, 0.08f));
-        b.Box(V(0.1f, 0, -0.08f), V(0.12f, 0.1f, 0.08f));
-        BigKey = b.Build();
+        var b = new MeshBuilder();
 
         b = new MeshBuilder();
         for (int i = 0; i < 3; i++)

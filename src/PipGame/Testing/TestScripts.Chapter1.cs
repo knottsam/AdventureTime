@@ -236,7 +236,10 @@ public static partial class TestScripts
             Wait(30),
             Check(a => a.Save.Has("switch:d_swA"), "block on switch"),
             Shot("p_switch_pressed"),
-            OpenChest(G(2, 3, 7.5f, 9.6f), North),
+            // open it by hand to catch Pip holding the key up
+            PathTo(G(2, 3, 7.5f, 9.6f), 600, 0.12f), Face(North), Press(Btn.Interact), Wait(40),
+            Shot("p_key_held"),
+            SkipDialogue(), Wait(5),
             Check(a => a.Save.Keys("dungeon") == 1, "got small key A"),
 
             Note("== West hall + locked door"),
@@ -303,7 +306,9 @@ public static partial class TestScripts
             Wait(20),
             Check(a => a.Save.Has("reveal:d_bigkey"), "big key chest revealed"),
             Shot("p_twin_eyes"),
-            OpenChest(G(2, 1, 8f, 7.7f), North),
+            PathTo(G(2, 1, 8f, 7.7f), 600, 0.12f), Face(North), Press(Btn.Interact), Wait(40),
+            Shot("p_bigkey_held"),
+            SkipDialogue(), Wait(5),
             Check(a => a.Save.HasBigKey("dungeon"), "got the big key"),
 
             Note("== Heart room push puzzle"),
