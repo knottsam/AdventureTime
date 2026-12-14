@@ -1,6 +1,6 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Nothing here is built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 and 1, step 1b and a restyle of the menus are done (2026-12-14); the rest is not built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
 ## Where the game stands
 
@@ -22,7 +22,7 @@ What is thin:
 2. **The dungeons are mostly linear.** In the 9-room dungeons each room holds one puzzle and the key route rarely doubles back. Only the Sanctum (tide) and the Vault (seasons) have state that changes the whole dungeon, and only the Sanctum has a mini-boss.
 3. **The story is told in endings and village lines.** Corvin appears from chapter three. His motive ("Nothing ever came when I called") arrives only in the last scene, with nothing earlier to set it up.
 4. **There is little to do apart from fighting and puzzles.** There are no mini-games, nowhere to spend gems after the shop and the Ember Blade, and nothing to do after the game but walk round.
-5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper are each drawn as one rigid mesh that only bobs, squashes or tilts: their legs never move. Rimefang, meant to be a great white wolf, has a bear's build (round body, short legs, small ears, a stub of a tail), which is why it reads as a polar bear. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
+5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper were each drawn as one rigid mesh that only bobbed, squashed or tilted, and Rimefang, meant to be a great white wolf, read as a polar bear; step 1b rebuilt all three on a rig (done). Old Hollowhat, Slagwyrm and Dredgemaw are still stiff. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
 
 ## Phase 0: play-test what exists (done)
 
@@ -117,11 +117,11 @@ The save carries on after the credits, so give it things to do:
 - **the Year's Trial** in the Vault: the four guardians and the old bosses fought again, one after another, with a reward at the end
 - Corvin, as a sweeper, with a post-game errand of his own: he wants to apologise to every land's people, and Pip helps him
 
-## Phase 5: boss and creature animation
+## Phase 5: boss and creature animation (partly done: step 1b)
 
 Every model is built in code from spheres, boxes and pyramids, and animated by moving whole meshes in `Draw`. The bosses that look best (Gravelmaw's arms and head, Shiverclaw's legs and claws, the birds' wings) are the ones split into parts. The plan is to give every boss that treatment, using a small shared helper so it doesn't have to be hand-written each time.
 
-1. **A small rig helper** (in Core): a model made of named parts, each with a pivot point and a parent (body → head → jaw, body → leg → paw). A pose sets each part's rotation, and poses blend over a few frames, so a boss eases from walking into its wind-up instead of snapping. This stays simple transform maths on the meshes, with no change to the renderer.
+1. **A small rig helper** (done: `Core/Rig.cs`; poses turn, shift and scale each part): a model made of named parts, each with a pivot point and a parent (body → head → jaw, body → leg → paw). A pose sets each part's rotation, and poses blend over a few frames, so a boss eases from walking into its wind-up instead of snapping. This stays simple transform maths on the meshes, with no change to the renderer.
 2. **Poses for every state that matters in a fight:** idle (breathing), walk or run cycle, **wind-up** (the telegraph that tells Pip what's coming), attack, hurt, dazed, death. Clear wind-ups are a gameplay matter as well as a looks one: they're how a player learns a boss.
 3. **Bosses, worst first:**
 
@@ -135,7 +135,7 @@ Every model is built in code from spheres, boxes and pyramids, and animated by m
 | **Gravelmaw, Shiverclaw, Corvin, Stormwing, Thornroot** | already in parts | smaller touches: wind-ups and hurt poses, blending between states |
 
 4. **Ordinary foes next**, the most common first: slime squash, goblin and archer arm swings, the beetle's legs. New foes from Phase 2 are built on the rig from the start.
-5. **A model gallery for review:** a `gallery` test script that puts each boss in each pose in turn and saves a screenshot, so a change can be checked by eye without fighting through the dungeon. It doubles as a test that every pose draws without errors.
+5. **A model gallery for review** (done, the `gallery` script): a `gallery` test script that puts each boss in each pose in turn and saves a screenshot, so a change can be checked by eye without fighting through the dungeon. It doubles as a test that every pose draws without errors.
 
 None of this changes how a fight plays, so the play scripts shouldn't change, except where a boss's timing changes to fit a clearer wind-up. That should be a deliberate choice, made with the play scripts updated.
 
@@ -168,6 +168,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 0 | Play-test chapters four to six (done) | Sam |
 | 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence (done) | medium |
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
+| 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
 | 3 | Meadow grown (Bramble Farm, Old Orchard, moles) and the Sunken Ruin's east wing | large |
 | 4 | Fishing and the completion tracker | medium |
@@ -176,7 +177,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 7 | Mirror Shield, charm bracelet, the remaining mini-games | medium |
 | 8 | Post-game: the Year's Trial, Corvin's apology errand | medium |
 
-Step 1b doesn't depend on anything else, so it can come at any point, or between bigger steps as a change of pace. Rimefang first: it's the clearest problem and the smallest fix.
+Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
 Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel better to play, it's better to find out there than after all five have grown.
 
@@ -186,6 +187,8 @@ Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel
 - **The music and sound stay warm and soft.** Each new region may want its own track (add it to `Audio.Tracks`).
 - **No hard-coded key names** in new text: use the action tokens.
 - **Keep the HUD in the corners.** The map page and the completion tracker belong in the pack, not on screen.
+- **Use the shared menu look** (`Core/UiFrames.cs`: `Frame`, `Tabs`, `Heading`, `Slot`, `KeyCaps`, `Bar` and so on) for new menu screens; a new pack page is a new tab.
+- **Build new creatures on the rig** (`Core/Rig.cs`) and add them to the `gallery` script.
 - **Update the README** as each piece lands, and CLAUDE.md's "Where things stand".
 
 ## Questions for Sam
