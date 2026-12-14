@@ -37,9 +37,9 @@ public static class Shells
         new("upperslopes", "fp_corner", 32, 5),              // the hollow behind the snow cornice on the ridge (fan)
         // Cinder Peak
         new("cinder", "cp_ring", 23, 34),                     // the rock inside the lava ring (jump)
-        new("cinder", "cp_pot", 41, 4, Cover.Pot),            // a pot by the north-east lava
+        new("cinder", "cp_pot", 10, 47),                      // the islet in the hot pool below the lower camp (Flippers)
         new("cinder", "cp_pool", 12, 26),                     // the island in the south-west lava
-        new("cinder", "cp_vault", 4, 31, Cover.Pot),          // the walled yard in the south-west
+        new("cinder", "cp_vault", 39, 51),                    // the ash nook by the lower camp (Gale Fan)
         // the Gale Isles
         new("galeisles", "gi_rock", 32, 36),                  // the little rock east of Landing Isle (jump)
         new("galeisles", "gi_north", 20, 3),                  // the north tip of the windmill isle

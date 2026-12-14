@@ -27,7 +27,7 @@ public static class Cinder
     // ================================================================== Cinder Peak
     public static MapDef Build()
     {
-        var m = new Map("cinder", 44, 40, Tile.Ash)
+        var m = new Map("cinder", Mine.CinderW, Mine.CinderH, Tile.Ash)
         {
             Volcanic = true,
             Sky = new Color(70, 40, 44),
@@ -156,7 +156,7 @@ public static class Cinder
         m.Fill(37, 9, 39, 9, Tile.Ash);
         m.Fill(35, 11, 41, 12, Tile.Ash);
 
-        for (int y = 9; y < m.H - 2; y++)
+        for (int y = 9; y < Mine.OldH - 2; y++)
         for (int x = 2; x < m.W - 2; x++)
         {
             if (m[x, y] != Tile.Ash) continue;
@@ -177,6 +177,9 @@ public static class Cinder
             else if (h < 0.12f) m[x, y] = Tile.Boulder;
         }
 
+        Mine.Grow(m, E);
+
+
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
         {
@@ -189,7 +192,7 @@ public static class Cinder
             else if (t == Tile.Ash && Hash(x, y, 9) < 0.03f) m.AddProp(Models.Crystal, Matrix.CreateScale(0.6f) * at, null, true);
         }
 
-        def.OnLoad = w => w.Add(new LavaGlow());
+        def.OnLoad = w => { w.Add(new LavaGlow()); Mine.OnLoad(w); };
         return def;
     }
 

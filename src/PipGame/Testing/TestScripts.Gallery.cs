@@ -21,6 +21,7 @@ public static partial class TestScripts
         ("gulper", p => new Toad(p)),
         ("mole", p => new FieldMole(p, Rectangle.Empty)),
         ("snowwolf", p => new SnowWolf(p)),
+        ("crawler", p => new RockCrawler(p)),
     };
 
     private static List<Step> Gallery()

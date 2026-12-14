@@ -149,7 +149,44 @@ public static class Quests
                 }
                 return false;
 
+            case "Flint":
+                if (s.Has(Mine.RubbleStart) || s.Has(Mine.RubbleFree)) return false;
+                s.Set(Mine.RubbleStart);
+                play.Say("Flint", new[]
+                {
+                    "Fox! You've not seen a young mole, have you? Hat too big for him? No?",
+                    "That's Rubble, Dagny's nephew. He rode a cart down to the bottom level this morning, and then the roof came in behind him.",
+                    "We can hear him knocking, so he's all right, but the fall's solid rock. It'll want blasting, and the carts are the only way down.",
+                });
+                return true;
+
+            case "Rubble":
+                if (s.Has(Mine.RubbleFree)) return false;
+                s.Set(Mine.RubbleStart);
+                play.Say("Rubble", new[]
+                {
+                    "Light! LIGHT! Oh, it's a fox. Hello, fox! Did you make that bang? That was the best bang I've ever heard.",
+                    "I've been in here AGES. I ate my sandwich at once, which was a mistake.",
+                    "I'm going straight back up to the camp. Tell Aunt Dagny I'm sorry! No, don't. I'll tell her. No... you tell her.",
+                }, () =>
+                {
+                    s.Set(Mine.RubbleFree);
+                    npc.Dead = true;
+                    w.Burst(new Microsoft.Xna.Framework.Vector3(npc.Pos.X, 0.4f, npc.Pos.Y), new Microsoft.Xna.Framework.Color(150, 140, 130), 12, 2.4f, 0.08f);
+                    w.App.Audio.Play("rumble", 0.5f);
+                });
+                return true;
+
             case "Dagny":
+                if (s.Has(Mine.RubbleFree) && !s.Has(Mine.RubbleDone))
+                {
+                    play.Say("Dagny", new[]
+                    {
+                        "Rubble came up the shaft black as a chimney and grinning like a fool. Said a fox blew the mountain open for him.",
+                        "That boy. Thank you, Pip. Here, this is the best of the month's digging. Don't argue.",
+                    }, () => { s.Set(Mine.RubbleDone); play.GiveItem(ItemKind.GemHoard, true); });
+                    return true;
+                }
                 s.Set("q:pick:start");
                 if (s.Has("got:pickaxe") && !s.Has("q:pick:done"))
                 {
@@ -436,6 +473,8 @@ public static class Quests
             "Wren wants a frost lily from somewhere quiet on Frostpeak.", "Give the frost lily to Wren.", s.Has("got:lily"));
         Add("Pell's Lost Purse", s.Has("q:purse:start") || s.Has("got:purse"), s.Has("q:purse:done"),
             "Pell dropped his purse on a ledge over the crevasse.", "Return the purse to Old Pell at his camp.", s.Has("got:purse"));
+        Add("Rubble's Cave-in", s.Has(Mine.RubbleStart), s.Has(Mine.RubbleDone),
+            "Dagny's nephew Rubble is trapped behind a cave-in at the bottom of her mine, below the lower camp on Cinder Peak.", "Rubble is free. Tell Dagny at her camp.", s.Has(Mine.RubbleFree));
         Add("Dagny's Pickaxe", s.Has("q:pick:start") || s.Has("got:pickaxe"), s.Has("q:pick:done"),
             "Dagny's pickaxe is on an island in Cinder Peak's lava pool.", "Bring the pickaxe back to Dagny.", s.Has("got:pickaxe"));
         Add("Mira's Fire Opal", s.Has("q:opal:start") || s.Has("got:fireopal"), s.Has("q:opal:done"),

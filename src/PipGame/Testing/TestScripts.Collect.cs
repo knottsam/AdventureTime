@@ -71,7 +71,7 @@ public static partial class TestScripts
             Check(a => Shells.All.Length == Shells.Total && Shells.All.Select(x => x.Id).Distinct().Count() == Shells.Total, $"{Shells.Total} shells, each with its own id"),
             Check(a => Shells.All.All(x => Maps.All.Contains(x.Map)), "every shell is on a real map"),
             Chapter4Start("overworld", Maps.NewGameStart, North, fan: true),
-            Do(a => { a.Save.HasFeather = true; a.Save.Set("pinwheel:ow_mill"); }), // the windmill turned, so its shell is out
+            Do(a => { a.Save.HasFeather = true; a.Save.HasFlippers = true; a.Save.Set("pinwheel:ow_mill"); }), // the windmill turned, so its shell is out; the Flippers for the hot pool's islet
             Wait(20),
         };
         foreach (var map in Shells.All.Select(x => x.Map).Distinct())
@@ -81,7 +81,7 @@ public static partial class TestScripts
             s.Add(Check(a =>
             {
                 var w = W(a);
-                TrapSearch.Find(w, Maps.DefaultSpawn(map), jump: true);
+                TrapSearch.Find(w, Maps.DefaultSpawn(map), jump: true, swim: true);
                 bool ok = true;
                 foreach (var sp in Shells.All.Where(x => x.Map == map))
                 {

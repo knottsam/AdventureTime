@@ -7,7 +7,7 @@ namespace PipGame.Entities;
 /// <summary>Pip the fox: walks, swings a sword, rolls, blocks with a shield and fires a bow.</summary>
 public sealed class Player : Entity
 {
-    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled, Spin, Fan, Jump }
+    public enum St { Normal, Swing, Roll, Bow, Hurt, Falling, Hold, Dead, Transition, Hook, Pulled, Spin, Fan, Jump, Ride }
 
     public St State = St.Normal;
     private float _stateTime;
@@ -102,6 +102,8 @@ public sealed class Player : Entity
                 if (_stateTime > 0.28f) SetState(St.Normal);
                 break;
             case St.Jump: UpdateJump(dt); break;
+            case St.Ride:
+                break; // the mine cart carries Pip, and puts him down at the end of the line
             case St.Hurt:
                 W.Move(this, _knock * dt);
                 _knock *= MathF.Pow(0.02f, dt);
@@ -152,16 +154,36 @@ public sealed class Player : Entity
         CheckPit();
     }
 
+    /// <summary>Climbs into a mine cart: the cart moves him from now on (stood up in it), till <see cref="LeaveCart"/>.</summary>
+    public void Board(Vector2 at, float facing)
+    {
+        SetState(St.Ride);
+        Pos = at;
+        Facing = facing;
+        Y = 0.42f;
+        StopMomentum();
+    }
+
+    /// <summary>Hops out of the cart onto the ground.</summary>
+    public void LeaveCart(Vector2 at)
+    {
+        Pos = at;
+        Y = 0;
+        SetState(St.Normal);
+        _lastSafe = at;
+    }
+
     private void SetState(St s)
     {
         if (State == St.Jump && s != St.Jump) Y = 0;
+        if (State == St.Ride && s != St.Ride) Y = 0;
         State = s;
         _stateTime = 0;
     }
 
     private void CheckPit()
     {
-        if (State is St.Falling or St.Dead or St.Transition or St.Hold or St.Pulled or St.Jump) return;
+        if (State is St.Falling or St.Dead or St.Transition or St.Hold or St.Pulled or St.Jump or St.Ride) return;
         var under = W.TileAt(Pos);
         if (Map.IsDrop(under))
         {
@@ -554,7 +576,7 @@ public sealed class Player : Entity
 
     public override bool TakeHit(Hit hit)
     {
-        if (State is St.Dead or St.Falling or St.Transition or St.Hold or St.Pulled) return false;
+        if (State is St.Dead or St.Falling or St.Transition or St.Hold or St.Pulled or St.Ride) return false;
         if (Invuln > 0) return false;
         // the shield blocks blows from in front; with the Guard Charm, from the sides as well
         if (Blocking && hit.Kind != HitKind.Explosion)

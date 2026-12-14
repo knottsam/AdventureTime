@@ -372,6 +372,7 @@ public static partial class TestScripts
     {
         ("overworld", new Rectangle(62, 48, 1, 1), false),     // the islet in the pool under the hill at Bramble Farm, up the mill race
         ("frostpeak", new Rectangle(28, 17, 1, 1), false),     // the rock in the warm spring
+        ("cinder", new Rectangle(10, 47, 1, 1), false),        // the islet in the hot pool below the lower camp
         ("mossbrook", new Rectangle(33, 21, 1, 1), false),     // the reeds in the open marsh
         ("mossbrook", new Rectangle(41, 26, 4, 1), true),      // the Sanctum's ledge, once the marsh floods...
         ("mossbrook", new Rectangle(42, 25, 2, 1), true),      // ...and its door

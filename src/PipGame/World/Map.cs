@@ -63,6 +63,8 @@ public sealed class Map
     public Color Sky = new(150, 210, 245);
     public Color Ambient = Color.White;
     public readonly List<Warp> Warps = new();
+    /// <summary>Tiles with mine-cart track on them (Dagny's mine): a cart rolls along them, over drops too.</summary>
+    public readonly HashSet<Point> Rails = new();
     public readonly List<PropInstance> Props = new();
     public string Music = "overworld";
     public string DisplayName = "";

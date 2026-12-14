@@ -147,6 +147,24 @@ public static class TrapSearch
                 }
             }
 
+        // a mine cart: from beside any end of its line, a ride to beside any other (the points lever sends it either way)
+        var carted = new HashSet<Point>();
+        foreach (var cart in w.Entities.OfType<MineCart>())
+        {
+            if (cart.Dead || !carted.Add(cart.Tile)) continue;
+            var ends = MineCart.Ends(m, cart.Tile);
+            var access = new List<Point>();
+            foreach (var end in ends)
+                foreach (var d in Dirs)
+                {
+                    var n = new Point(end.X + d.X, end.Y + d.Y);
+                    if (Stand(n) && !m.Rails.Contains(n)) access.Add(n);
+                }
+            foreach (var a in access)
+                foreach (var b in access)
+                    if (a != b) Edge(a, b, false);
+        }
+
         var start = new Point((int)startPos.X, (int)startPos.Y);
         if (!Stand(start))
             foreach (var d in Dirs)
