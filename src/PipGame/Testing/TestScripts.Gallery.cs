@@ -17,6 +17,8 @@ public static partial class TestScripts
     private static readonly (string name, Func<Vector2, Enemy> make)[] GalleryModels =
     {
         ("rimefang", p => new Rimefang(p)),
+        ("snapjaw", p => new Snapjaw(p)),
+        ("gulper", p => new Toad(p)),
     };
 
     private static List<Step> Gallery()

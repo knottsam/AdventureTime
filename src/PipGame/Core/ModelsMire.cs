@@ -67,7 +67,8 @@ public static partial class Models
         BuildMireFoes();
     }
 
-    public static Mesh TideBase, TideGem, MudCrab, Pike, PikeFin, Snapjaw, SnapjawFlipped, DredgeHead, DredgeSegment, DredgeTail;
+    public static RigModel SnapjawRig;
+    public static Mesh TideBase, TideGem, MudCrab, Pike, PikeFin, DredgeHead, DredgeSegment, DredgeTail;
 
     private static void BuildMireFoes()
     {
@@ -112,33 +113,49 @@ public static partial class Models
         b.SetColor(new Color(90, 130, 96)).Pyramid(V(0, 0, 0), new Vector2(0.04f, 0.3f), V(0, 0.28f, -0.12f));
         PikeFin = b.Build();
 
-        // Snapjaw: a huge snapping turtle with a ridged, weedy shell and a hooked beak (+Z forward)
+        // Snapjaw: a huge snapping turtle with a ridged, weedy shell and a hooked beak (+Z forward),
+        // built as a rig so its legs paddle, its head pulls into the shell and its jaw snaps
         var sjShell = new Color(96, 110, 70);
         var sjSkin = new Color(150, 150, 110);
-        b = new MeshBuilder();
-        b.SetColor(sjShell).Sphere(V(0, 0.55f, -0.05f), V(0.95f, 0.5f, 1.0f), 12, 6);
-        b.SetColor(new Color(70, 84, 52));
-        for (int i = 0; i < 4; i++) b.Pyramid(V(0, 0.95f, -0.6f + i * 0.38f), new Vector2(0.22f, 0.22f), V(0, 1.2f, -0.6f + i * 0.38f));
-        b.SetColor(MireMoss).Box(V(-0.5f, 0.75f, 0.2f), V(0.3f, 0.12f, 0.5f));
-        b.SetColor(new Color(170, 160, 120)).Box(V(0, 0.2f, -0.05f), V(1.9f, 0.18f, 1.9f));
-        b.SetColor(sjSkin).Sphere(V(0, 0.45f, 1.05f), V(0.36f, 0.3f, 0.4f), 8, 5);
-        b.SetColor(new Color(70, 60, 50)).Pyramid(V(0, 0.4f, 1.35f), new Vector2(0.3f, 0.22f), V(0, 0.3f, 1.58f));
-        b.SetColor(new Color(240, 200, 60)).Sphere(V(-0.2f, 0.6f, 1.25f), 0.07f, 5, 3);
-        b.SetColor(new Color(240, 200, 60)).Sphere(V(0.2f, 0.6f, 1.25f), 0.07f, 5, 3);
-        foreach (var (x, z) in new[] { (-0.85f, 0.6f), (0.85f, 0.6f), (-0.85f, -0.7f), (0.85f, -0.7f) })
-            b.SetColor(sjSkin).Sphere(V(x, 0.18f, z), V(0.24f, 0.18f, 0.26f), 6, 3);
-        b.SetColor(sjSkin).Pyramid(V(0, 0.3f, -1.0f), new Vector2(0.2f, 0.16f), V(0, 0.25f, -1.4f));
-        Snapjaw = b.Build();
-        // on its back: shell down, pale belly and kicking legs up
-        b = new MeshBuilder();
-        b.SetColor(sjShell).Sphere(V(0, 0.45f, -0.05f), V(0.95f, 0.45f, 1.0f), 12, 6);
-        b.SetColor(new Color(210, 196, 140)).Box(V(0, 0.92f, -0.05f), V(1.7f, 0.1f, 1.7f));
-        b.SetColor(new Color(180, 168, 120));
-        for (int i = 0; i < 3; i++) b.Box(V(0, 0.98f, -0.6f + i * 0.55f), V(1.5f, 0.04f, 0.08f));
-        foreach (var (x, z) in new[] { (-0.8f, 0.6f), (0.8f, 0.6f), (-0.8f, -0.7f), (0.8f, -0.7f) })
-            b.SetColor(sjSkin).Sphere(V(x, 1.1f, z), V(0.18f, 0.26f, 0.18f), 6, 3);
-        b.SetColor(sjSkin).Sphere(V(0, 0.75f, 1.15f), V(0.3f, 0.26f, 0.34f), 8, 4);
-        SnapjawFlipped = b.Build();
+        var rig = new RigModel();
+        Mesh Part(Action<MeshBuilder> build) { var mb = new MeshBuilder(); build(mb); return mb.Build(); }
+        rig.Add("shell", Part(s =>
+        {
+            s.SetColor(sjShell).Sphere(V(0, 0.55f, -0.05f), V(0.95f, 0.5f, 1.0f), 12, 6);
+            s.SetColor(new Color(70, 84, 52));
+            for (int i = 0; i < 4; i++) s.Pyramid(V(0, 0.95f, -0.6f + i * 0.38f), new Vector2(0.22f, 0.22f), V(0, 1.2f, -0.6f + i * 0.38f));
+            s.SetColor(MireMoss).Box(V(-0.5f, 0.75f, 0.2f), V(0.3f, 0.12f, 0.5f));
+            s.SetColor(new Color(170, 160, 120)).Cylinder(V(0, 0.11f, -0.05f), 0.98f, 0.98f, 0.18f, 14); // the rim
+            // the pale belly plate, seen when it's on its back
+            s.SetColor(new Color(210, 196, 140)).Cylinder(V(0, 0.06f, -0.05f), 0.84f, 0.84f, 0.06f, 14);
+            s.SetColor(new Color(180, 168, 120));
+            for (int i = 0; i < 3; i++) s.Box(V(0, 0.05f, -0.55f + i * 0.5f), V(i == 1 ? 1.5f : 1.1f, 0.02f, 0.08f));
+        }), V(0, 0.55f, 0));
+        rig.Add("head", Part(s =>
+        {
+            s.SetColor(sjSkin).Sphere(V(0, 0.42f, 0.85f), V(0.26f, 0.22f, 0.3f), 8, 5); // neck
+            s.SetColor(sjSkin).Sphere(V(0, 0.47f, 1.1f), V(0.34f, 0.28f, 0.34f), 8, 5);
+            s.SetColor(new Color(70, 60, 50)).Pyramid(V(0, 0.44f, 1.35f), new Vector2(0.3f, 0.16f), V(0, 0.34f, 1.6f)); // hooked upper beak
+            s.SetColor(new Color(240, 200, 60)).Sphere(V(-0.2f, 0.6f, 1.25f), 0.07f, 5, 3);
+            s.SetColor(new Color(240, 200, 60)).Sphere(V(0.2f, 0.6f, 1.25f), 0.07f, 5, 3);
+            s.SetColor(Pal.Black).Box(V(-0.2f, 0.6f, 1.31f), V(0.03f, 0.08f, 0.02f));
+            s.SetColor(Pal.Black).Box(V(0.2f, 0.6f, 1.31f), V(0.03f, 0.08f, 0.02f));
+        }), V(0, 0.42f, 0.7f), "shell");
+        rig.Add("jaw", Part(s =>
+        {
+            s.SetColor(new Color(90, 78, 62)).Pyramid(V(0, 0.33f, 1.25f), new Vector2(0.26f, 0.2f), V(0, 0.3f, 1.5f));
+            s.SetColor(new Color(160, 70, 70)).Box(V(0, 0.36f, 1.25f), V(0.2f, 0.02f, 0.2f)); // the inside of its mouth
+        }), V(0, 0.36f, 1.12f), "head");
+        foreach (var (name, x, z) in new[] { ("fl", -1f, 0.6f), ("fr", 1f, 0.6f), ("hl", -1f, -0.7f), ("hr", 1f, -0.7f) })
+            rig.Add(name, Part(s =>
+            {
+                s.SetColor(sjSkin).Sphere(V(x * 0.85f, 0.18f, z), V(0.24f, 0.18f, 0.26f), 6, 3);
+                s.SetColor(new Color(70, 60, 50));
+                foreach (float c in new[] { -0.1f, 0f, 0.1f })
+                    s.Pyramid(V(x * 0.9f + c, 0.04f, z + 0.18f), new Vector2(0.05f, 0.05f), V(x * 0.9f + c, 0.03f, z + 0.3f)); // claws
+            }), V(x * 0.6f, 0.25f, z), "shell");
+        rig.Add("tail", Part(s => s.SetColor(sjSkin).Pyramid(V(0, 0.3f, -1.0f), new Vector2(0.2f, 0.16f), V(0, 0.25f, -1.4f))), V(0, 0.3f, -0.95f), "shell");
+        SnapjawRig = rig;
 
         // Dredgemaw: a vast moss-green eel; the head (+Z forward), body segments and a finned tail
         var eel = new Color(70, 110, 80);

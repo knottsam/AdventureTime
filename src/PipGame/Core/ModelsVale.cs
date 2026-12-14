@@ -5,7 +5,8 @@ namespace PipGame.Core;
 public static partial class Models
 {
     // Mossbrook Vale, Reedholm and the Rootwood Burrow
-    public static Mesh JumpFeather, Moonpetal, Otter, Hedgehog, Beaver, ToadBody, ToadTongue, CaveMouth, Willow, Reeds, ReedHouse, ReedHouseAlt, Ripple;
+    public static RigModel GulperRig;
+    public static Mesh JumpFeather, Moonpetal, Otter, Hedgehog, Beaver, CaveMouth, Willow, Reeds, ReedHouse, ReedHouseAlt, Ripple;
 
     public static readonly Color ToadGreen = new(112, 150, 70);
     public static readonly Color ToadDark = new(78, 110, 52);
@@ -101,30 +102,51 @@ public static partial class Models
             eb.SetColor(new Color(90, 70, 60)).Push(Rx(-0.4f) * T(0, 0.08f, -0.32f)).Box(V(0, 0, 0), V(0.24f, 0.04f, 0.36f)).Pop(); // flat tail
         });
 
-        // Gulper, the old toad in the burrow: a great squat body (faces +Z)
-        b = new MeshBuilder();
-        b.SetColor(ToadGreen).Sphere(V(0, 0.7f, 0), V(1.15f, 0.72f, 1.0f), 12, 7);
-        b.SetColor(new Color(236, 222, 160)).Sphere(V(0, 0.48f, 0.42f), V(0.9f, 0.45f, 0.6f), 10, 6);
-        b.SetColor(ToadDark);
-        foreach (var (wx, wy, wz, wr) in new[] { (-0.6f, 1.15f, -0.2f, 0.16f), (0.5f, 1.2f, -0.35f, 0.13f), (0.1f, 1.35f, -0.1f, 0.12f), (-0.25f, 1.05f, -0.6f, 0.14f), (0.75f, 0.95f, 0.05f, 0.12f) })
-            b.Sphere(V(wx, wy, wz), wr, 6, 4); // warts
-        foreach (float s in new[] { -1f, 1f })
+        // Gulper, the old toad in the burrow: a great squat body (faces +Z), built as a rig so its back
+        // legs fold and kick, its throat puffs, its eyes blink and its tongue lolls out
+        var toad = new RigModel();
+        Mesh Part(Action<MeshBuilder> build) { var mb = new MeshBuilder(); build(mb); return mb.Build(); }
+        toad.Add("body", Part(s =>
         {
-            b.SetColor(ToadGreen).Sphere(V(s * 0.45f, 1.3f, 0.45f), V(0.26f, 0.24f, 0.24f), 8, 5);
-            b.SetColor(new Color(250, 200, 60)).Sphere(V(s * 0.47f, 1.34f, 0.62f), V(0.15f, 0.14f, 0.08f), 8, 5);
-            b.SetColor(Pal.Black).Box(V(s * 0.47f, 1.34f, 0.69f), V(0.18f, 0.05f, 0.02f));
-            // back legs folded at the sides, front feet splayed
-            b.SetColor(ToadDark).Sphere(V(s * 1.0f, 0.35f, -0.35f), V(0.35f, 0.3f, 0.55f), 8, 5);
-            b.SetColor(ToadDark).Sphere(V(s * 0.6f, 0.08f, 0.85f), V(0.22f, 0.08f, 0.22f), 6, 3);
+            s.SetColor(ToadGreen).Sphere(V(0, 0.7f, 0), V(1.15f, 0.72f, 1.0f), 12, 7);
+            s.SetColor(new Color(236, 222, 160)).Sphere(V(0, 0.48f, 0.42f), V(0.9f, 0.45f, 0.6f), 10, 6);
+            s.SetColor(ToadDark);
+            foreach (var (wx, wy, wz, wr) in new[] { (-0.6f, 1.15f, -0.2f, 0.16f), (0.5f, 1.2f, -0.35f, 0.13f), (0.1f, 1.35f, -0.1f, 0.12f), (-0.25f, 1.05f, -0.6f, 0.14f), (0.75f, 0.95f, 0.05f, 0.12f) })
+                s.Sphere(V(wx, wy, wz), wr, 6, 4); // warts
+            foreach (float x in new[] { -1f, 1f })
+            {
+                s.SetColor(ToadGreen).Sphere(V(x * 0.45f, 1.3f, 0.45f), V(0.26f, 0.24f, 0.24f), 8, 5);
+                s.SetColor(new Color(250, 200, 60)).Sphere(V(x * 0.47f, 1.34f, 0.62f), V(0.15f, 0.14f, 0.08f), 8, 5);
+                s.SetColor(Pal.Black).Box(V(x * 0.47f, 1.34f, 0.69f), V(0.18f, 0.05f, 0.02f));
+            }
+            s.SetColor(new Color(120, 60, 60)).Box(V(0, 0.82f, 1.0f), V(1.0f, 0.04f, 0.04f)); // the wide mouth line
+        }), V(0, 0, 0));
+        foreach (var (name, x) in new[] { ("lidL", -1f), ("lidR", 1f) })
+            toad.Add(name, Part(s => s.SetColor(ToadDark).Sphere(V(x * 0.47f, 1.36f, 0.58f), V(0.17f, 0.16f, 0.08f), 8, 5)), V(x * 0.47f, 1.36f, 0.58f), "body");
+        toad.Add("throat", Part(s => s.SetColor(new Color(244, 232, 180)).Sphere(V(0, 0.55f, 0.86f), V(0.48f, 0.26f, 0.22f), 8, 5)), V(0, 0.6f, 0.75f), "body");
+        toad.Add("tongue", Part(s =>
+        {
+            // built lying flat out of the mouth; the pose tips it down and stretches it out
+            s.SetColor(new Color(240, 110, 130)).Box(V(0, 0.62f, 1.4f), V(0.26f, 0.06f, 0.9f));
+            s.SetColor(new Color(240, 110, 130)).Sphere(V(0, 0.62f, 1.87f), V(0.17f, 0.07f, 0.14f), 6, 3);
+        }), V(0, 0.62f, 0.95f), "body");
+        foreach (var (name, x) in new[] { ("armL", -1f), ("armR", 1f) })
+            toad.Add(name, Part(s =>
+            {
+                s.SetColor(ToadGreen).Box(V(x * 0.62f, 0.25f, 0.8f), V(0.14f, 0.36f, 0.14f));
+                s.SetColor(ToadDark).Sphere(V(x * 0.62f, 0.08f, 0.88f), V(0.22f, 0.08f, 0.22f), 6, 3);
+            }), V(x * 0.6f, 0.42f, 0.75f), "body");
+        foreach (var (name, x) in new[] { ("thighL", -1f), ("thighR", 1f) })
+        {
+            // folded: the thigh runs back from the hip to the knee, the shin forward again along the side
+            toad.Add(name, Part(s => s.SetColor(ToadDark).Sphere(V(x * 0.98f, 0.38f, -0.42f), V(0.3f, 0.28f, 0.48f), 8, 5)), V(x * 0.8f, 0.45f, -0.05f), "body");
+            toad.Add(name.Replace("thigh", "shin"), Part(s =>
+            {
+                s.SetColor(ToadGreen).Sphere(V(x * 1.18f, 0.16f, -0.5f), V(0.14f, 0.14f, 0.4f), 6, 4);
+                s.SetColor(ToadDark).Sphere(V(x * 1.2f, 0.05f, -0.1f), V(0.22f, 0.05f, 0.2f), 6, 3); // webbed foot
+            }), V(x * 1.1f, 0.22f, -0.85f), name);
         }
-        b.SetColor(new Color(120, 60, 60)).Box(V(0, 0.82f, 1.0f), V(1.0f, 0.04f, 0.04f)); // the wide mouth line
-        ToadBody = b.Build();
-
-        // its tongue, lolling out while it's winded (along +Z from the mouth)
-        b = new MeshBuilder();
-        b.SetColor(new Color(240, 110, 130)).Box(V(0, 0, 0.45f), V(0.26f, 0.06f, 0.9f));
-        b.SetColor(new Color(240, 110, 130)).Sphere(V(0, 0, 0.92f), V(0.17f, 0.07f, 0.14f), 6, 3);
-        ToadTongue = b.Build();
+        GulperRig = toad;
 
         // one bump of earth in a shockwave ring, long along X (the ring is drawn from many of these)
         b = new MeshBuilder();

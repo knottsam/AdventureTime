@@ -40,18 +40,21 @@ public sealed class RigModel
 /// </summary>
 public sealed class Pose
 {
-    public readonly Vector3[] Turn, Shift;
+    public readonly Vector3[] Turn, Shift, Size;
 
     public Pose(RigModel model)
     {
         Turn = new Vector3[model.Count];
         Shift = new Vector3[model.Count];
+        Size = new Vector3[model.Count];
+        Array.Fill(Size, Vector3.One);
     }
 
     public Pose Clear()
     {
         Array.Clear(Turn);
         Array.Clear(Shift);
+        Array.Fill(Size, Vector3.One);
         return this;
     }
 
@@ -73,10 +76,20 @@ public sealed class Pose
         return this;
     }
 
+    /// <summary>Stretches a part about its pivot (children stretch with it); a part shrunk to nothing is not drawn.</summary>
+    public Pose Scale(int part, float x, float y, float z)
+    {
+        Size[part] = new Vector3(x, y, z);
+        return this;
+    }
+
+    public Pose Scale(int part, float all) => Scale(part, all, all, all);
+
     public void CopyFrom(Pose o)
     {
         Array.Copy(o.Turn, Turn, Turn.Length);
         Array.Copy(o.Shift, Shift, Shift.Length);
+        Array.Copy(o.Size, Size, Size.Length);
     }
 }
 
@@ -115,6 +128,7 @@ public sealed class Rig
         {
             Now.Turn[i] += (Target.Turn[i] - Now.Turn[i]) * k;
             Now.Shift[i] += (Target.Shift[i] - Now.Shift[i]) * k;
+            Now.Size[i] += (Target.Size[i] - Now.Size[i]) * k;
         }
     }
 
@@ -134,7 +148,7 @@ public sealed class Rig
         {
             var pv = Model.Pivots[i];
             var t = Now.Turn[i];
-            var m = Matrix.CreateTranslation(-pv) * Matrix.CreateFromYawPitchRoll(t.Y, t.X, t.Z) * Matrix.CreateTranslation(pv + Now.Shift[i]);
+            var m = Matrix.CreateTranslation(-pv) * Matrix.CreateScale(Now.Size[i]) * Matrix.CreateFromYawPitchRoll(t.Y, t.X, t.Z) * Matrix.CreateTranslation(pv + Now.Shift[i]);
             int p = Model.Parents[i];
             _world[i] = p >= 0 ? m * _world[p] : m;
         }
@@ -144,6 +158,10 @@ public sealed class Rig
     {
         Solve();
         for (int i = 0; i < Model.Count; i++)
+        {
+            var s = Now.Size[i];
+            if (MathF.Min(s.X, MathF.Min(s.Y, s.Z)) < 0.03f) continue;
             r.Draw(Model.Meshes[i], _world[i] * root, tint, flash);
+        }
     }
 }

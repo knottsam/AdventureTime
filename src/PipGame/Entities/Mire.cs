@@ -232,7 +232,7 @@ public sealed class Pike : Enemy
 /// lines up with Pip and charges; if it slams into a wall it's knocked onto its back, kicking, and
 /// open to the sword. A bomb blast flips it too. Three flips' worth of hits finish it.
 /// </summary>
-public sealed class Snapjaw : Enemy, IBoss
+public sealed class Snapjaw : Enemy, IBoss, IPosable
 {
     public enum S { Dormant, Prowl, Aim, Charge, Flipped, Dying }
     public S State = S.Dormant;
@@ -302,7 +302,7 @@ public sealed class Snapjaw : Enemy, IBoss
         PlaySound("roar");
     }
 
-    public override void Update(float dt)
+    private void Act(float dt)
     {
         if (State == S.Dying)
         {
@@ -374,23 +374,136 @@ public sealed class Snapjaw : Enemy, IBoss
         }
     }
 
+    public override void Update(float dt)
+    {
+        Act(dt);
+        Animate(dt);
+    }
+
+    // ------------------------------------------------------------------ poses
+    private enum Look { Asleep, Prowl, Aim, Charge, Flipped, Hurt, Dying }
+
+    public IReadOnlyList<string> Poses { get; } = Enum.GetNames<Look>().Select(n => n.ToLowerInvariant()).ToArray();
+    public string GalleryPose { get; set; }
+
+    private readonly Rig _rig = new(Models.SnapjawRig);
+    private static readonly int Shell = Models.SnapjawRig["shell"], Head = Models.SnapjawRig["head"], Jaw = Models.SnapjawRig["jaw"], Tail = Models.SnapjawRig["tail"],
+        Fl = Models.SnapjawRig["fl"], Fr = Models.SnapjawRig["fr"], Hl = Models.SnapjawRig["hl"], Hr = Models.SnapjawRig["hr"];
+    private Vector2 _lastPos;
+    private float _stride;
+
+    private Look Current()
+    {
+        if (GalleryPose != null) return Enum.Parse<Look>(GalleryPose, true);
+        return State switch
+        {
+            S.Dormant => Look.Asleep,
+            S.Aim => Look.Aim,
+            S.Charge => Look.Charge,
+            S.Flipped => HurtTime > 0 ? Look.Hurt : Look.Flipped,
+            S.Dying => Look.Dying,
+            _ => Look.Prowl,
+        };
+    }
+
+    private void Animate(float dt)
+    {
+        float moved = Vector2.Distance(Pos, _lastPos);
+        _lastPos = Pos;
+        if (moved < 1f) _stride += moved * 5f;
+        bool still = GalleryPose != null;
+        float t = still ? 0.4f : W.Time;
+        var look = Current();
+        var g = _rig.Target.Clear();
+        float rate = 10;
+        // paddling: each leg swings fore and aft about its hip and lifts as it comes forward; diagonal pairs together
+        void Paddle(float ph, float swing, float lift)
+        {
+            foreach (var (leg, side, off) in new[] { (Fl, -1f, 0f), (Hr, 1f, 0f), (Fr, 1f, MathF.PI), (Hl, -1f, MathF.PI) })
+            {
+                float a = ph + off;
+                g.Set(leg, 0, -side * MathF.Sin(a) * swing, side * MathF.Max(0, -MathF.Cos(a)) * lift);
+            }
+        }
+        switch (look)
+        {
+            case Look.Asleep:
+                // pulled into its shell, sunk low in the mud
+                g.Move(Shell, y: -0.12f + MathF.Sin(t * 1.2f) * 0.01f);
+                g.Move(Head, z: -0.5f).Scale(Head, 0.85f);
+                foreach (var leg in new[] { Fl, Fr, Hl, Hr }) g.Scale(leg, 0.6f);
+                g.Scale(Tail, 0.5f);
+                break;
+            case Look.Prowl:
+                Paddle(still ? 0.8f : _stride, 0.45f, 0.35f);
+                g.Move(Shell, y: MathF.Abs(MathF.Sin(still ? 0.8f : _stride)) * 0.04f);
+                g.Set(Shell, 0, 0, MathF.Sin(still ? 0.8f : _stride) * 0.04f);
+                // the head sways, and the jaw snaps now and then
+                g.Set(Head, 0, MathF.Sin(t * 1.3f) * 0.2f);
+                float snap = MathF.Max(0, MathF.Sin(t * 2.6f) - 0.85f) / 0.15f;
+                g.Set(Jaw, snap * 0.5f);
+                g.Set(Tail, 0, MathF.Sin(t * 2) * 0.3f);
+                break;
+            case Look.Aim:
+                // the wind-up: head drawn back into the shell, claws scrabbling at the floor, rocking forward
+                Paddle(still ? 0.8f : _walk, 0.3f, 0.2f);
+                g.Move(Head, z: -0.42f).Set(Head, -0.15f);
+                g.Set(Jaw, 0.25f);
+                g.Set(Shell, 0.08f).Move(Shell, y: -0.05f);
+                g.Set(Tail, -0.2f);
+                rate = 16;
+                break;
+            case Look.Charge:
+                // running flat out, head thrust forward, beak wide
+                Paddle(still ? 0.8f : _walk * 0.8f, 0.6f, 0.45f);
+                g.Move(Head, z: 0.12f).Set(Head, -0.1f);
+                g.Set(Jaw, 0.6f);
+                g.Set(Shell, -0.06f).Move(Shell, y: 0.05f);
+                g.Set(Tail, 0.1f);
+                rate = 20;
+                break;
+            case Look.Flipped:
+            case Look.Hurt:
+            {
+                // on its back, rocking, legs waving in the air and the head straining to turn it over
+                g.Set(Shell, 0, 0, MathF.PI + MathF.Sin(t * 12) * 0.08f).Move(Shell, y: 0.08f);
+                foreach (var (leg, k) in new[] { (Fl, 0f), (Fr, 1.6f), (Hl, 3.1f), (Hr, 4.7f) })
+                    g.Set(leg, MathF.Sin(t * 14 + k) * 0.5f, MathF.Sin(t * 11 + k) * 0.4f);
+                g.Set(Head, -0.35f + MathF.Sin(t * 7) * 0.2f, MathF.Sin(t * 5) * 0.4f);
+                g.Set(Jaw, 0.3f + MathF.Sin(t * 9) * 0.25f);
+                g.Set(Tail, MathF.Sin(t * 10) * 0.3f);
+                if (look == Look.Hurt)
+                {
+                    // struck: legs pulled tight, head jerked back
+                    foreach (var leg in new[] { Fl, Fr, Hl, Hr }) g.Set(leg).Scale(leg, 0.75f);
+                    g.Set(Head, -0.7f).Set(Jaw, 0.7f);
+                }
+                rate = 18;
+                break;
+            }
+            case Look.Dying:
+                // on its back, going still, legs and head drooping out
+                g.Set(Shell, 0, 0, MathF.PI).Move(Shell, y: 0.08f);
+                foreach (var leg in new[] { Fl, Fr, Hl, Hr }) g.Set(leg, 0.2f);
+                g.Set(Head, 0.4f).Set(Jaw, 0.4f);
+                rate = 4;
+                break;
+        }
+        if (still) _rig.Snap();
+        else _rig.Ease(dt, rate);
+    }
+
     public override void Draw(Renderer3D r)
     {
         Shadow(r, 1.1f);
-        if (State == S.Flipped || State == S.Dying)
-        {
-            float wob = MathF.Sin(W.Time * 12) * 0.08f;
-            r.Draw(Models.SnapjawFlipped, Matrix.CreateRotationZ(wob) * Root(), flash: Flash);
-            if (State == S.Flipped)
-                for (int i = 0; i < 3; i++)
-                {
-                    float a = W.Time * 5 + i * MathHelper.TwoPi / 3;
-                    r.Draw(Models.Cube, Matrix.CreateScale(0.12f) * Matrix.CreateRotationY(a * 2) * Matrix.CreateTranslation(Pos.X + MathF.Cos(a) * 0.6f, 1.4f, Pos.Y + MathF.Sin(a) * 0.6f), Pal.Gold, 0.4f, false);
-                }
-            return;
-        }
-        float bob = MathF.Abs(MathF.Sin(_walk)) * 0.05f;
-        r.Draw(Models.Snapjaw, Matrix.CreateTranslation(0, bob, 0) * Root(), flash: State == S.Aim ? 0.35f : Flash);
+        var look = Current();
+        _rig.Draw(r, Root(), look == Look.Aim ? MathF.Max(Flash, 0.35f) : Flash);
+        if (look is Look.Flipped or Look.Hurt)
+            for (int i = 0; i < 3; i++)
+            {
+                float a = W.Time * 5 + i * MathHelper.TwoPi / 3;
+                r.Draw(Models.Cube, Matrix.CreateScale(0.12f) * Matrix.CreateRotationY(a * 2) * Matrix.CreateTranslation(Pos.X + MathF.Cos(a) * 0.6f, 1.4f, Pos.Y + MathF.Sin(a) * 0.6f), Pal.Gold, 0.4f, false);
+            }
     }
 }
 
