@@ -468,6 +468,8 @@ public sealed partial class PlayScene
         return door == null ? null : new Vector2(door.Area.Center.X, door.Area.Center.Y);
     }
 
+    private static readonly Color PerchColour = new(110, 150, 220);
+
     private void DrawMapPage(SpriteBatch sb, Point size)
     {
         var ui = _app.Ui;
@@ -519,6 +521,15 @@ public sealed partial class PlayScene
             ui.Rect(sb, c, under ? new Color(200, 56, 64) : new Color(250, 246, 236));
         }
 
+        // owl perches Pip has found
+        foreach (var p in OwlPost.Perches)
+            if (p.Land == m.Name && S.Has(OwlPost.FoundFlag(p.Land)))
+            {
+                var c = new Rectangle(o.X + p.Tile.X * px + px / 2 - 6, o.Y + p.Tile.Y * px + px / 2 - 6, 12, 12);
+                ui.Rect(sb, new Rectangle(c.X - 2, c.Y - 2, c.Width + 4, c.Height + 4), ink);
+                ui.Rect(sb, c, PerchColour);
+            }
+
         var pip = MapPagePip(m);
         if (pip.HasValue)
         {
@@ -541,6 +552,7 @@ public sealed partial class PlayScene
         Key(new Color(250, 150, 60), "Pip");
         Key(new Color(200, 56, 64), "Dungeon or cave");
         Key(new Color(250, 246, 236), "The road on");
+        if (OwlPost.Known(S)) Key(PerchColour, "Owl perch");
         Key(unseen, "Not explored yet");
         int pct = blocks == 0 ? 0 : seenBlocks * 100 / blocks;
         ui.Font.Draw(sb, $"Explored {pct}%", new Vector2(rx, r.Bottom - 72), ink, 3, false);

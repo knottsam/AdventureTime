@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using PipGame.Core;
+using PipGame.Entities;
 using PipGame.World;
 using static PipGame.Testing.TestRunner;
 
@@ -111,6 +112,84 @@ public static partial class TestScripts
         s.Add(Do(a => a.Play.WarpTo("frostpeak", Maps.DefaultSpawn("frostpeak"), North)));
         s.Add(Until(a => W(a).Map.Name == "frostpeak", 200, "back to frostpeak"));
         s.Add(Check(a => W(a).Seed == GameWorld.SeedFor("frostpeak", 1), "a second visit doesn't repeat the first's sequence"));
+        s.AddRange(OwlPerches());
+        s.Add(Note("== Every door lands Pip on open ground, clear of anything solid and of other doors"));
+        s.Add(Do(a => _badDoors = BadDoors()));
+        s.Add(Probe(a => _badDoors.Count == 0 ? "all doors land clear" : "bad doors:\n  " + string.Join("\n  ", _badDoors)));
+        s.Add(Check(a => _badDoors.Count == 0, "every door's landing is clear"));
         return s;
     }
+
+    private static List<string> _badDoors = new();
+
+    private static List<string> BadDoors()
+    {
+        var defs = Maps.All.ToDictionary(n => n, Maps.Build);
+        // a map can change as the story goes: Mossbrook floods in chapter five, raising the Sanctum's ledge and door
+        var flooded = Maps.Build("mossbrook");
+        Mossbrook.Flood(flooded.Map);
+        var sources = defs.ToList();
+        sources.Add(new("mossbrook (flooded)", flooded));
+        var bad = new List<string>();
+        foreach (var (name, def) in sources)
+            foreach (var w in def.Map.Warps)
+            {
+                string door = $"{name} {w.Area.X},{w.Area.Y} -> {w.TargetMap} {w.TargetPos.X:0.0},{w.TargetPos.Y:0.0}";
+                if (!defs.TryGetValue(w.TargetMap, out var to)) { bad.Add(door + ": no such map"); continue; }
+                // the Sanctum is only there in the flood; every other door into the vale works flooded or dry
+                var targets = w.TargetMap != "mossbrook" ? new[] { to } : name == "sanctum" ? new[] { flooded } : new[] { to, flooded };
+                foreach (var target in targets)
+                {
+                    var m = target.Map;
+                    int tx = (int)MathF.Floor(w.TargetPos.X), ty = (int)MathF.Floor(w.TargetPos.Y);
+                    var t = m[tx, ty];
+                    if (Map.IsSolid(t) || Map.IsHole(t)) bad.Add(door + $": lands on {t}");
+                    if (m.Warps.Any(o => o.Area.Contains(tx, ty))) bad.Add(door + ": lands on another door");
+                    // what Pip clears to open a way in (a cracked boulder, a leaf drift) is gone by the time he comes out
+                    var e = target.Entities.FirstOrDefault(e => e.Solid && e is not CrackedWall and not LeafPile && Vector2.Distance(e.Pos, w.TargetPos) < e.Radius + 0.35f);
+                    if (e != null) bad.Add(door + $": lands on a {e.GetType().Name}");
+                }
+            }
+        return bad.Distinct().ToList();
+    }
+
+    private static Step AtPerch(string land) => Talk(OwlPost.Landing(land), North);
+
+    private static List<Step> OwlPerches() => new()
+    {
+        Note("== Pell's owl perches"),
+        Check(a => OwlPost.Perches.All(p => Maps.Build(p.Land).Entities.OfType<OwlPerch>().Count(e => e.Land == p.Land) == 1), "every land has its perch"),
+        Do(a => a.Play.WarpTo("overworld", OwlPost.Landing("overworld"), North)),
+        Until(a => W(a).Map.Name == "overworld", 200, "back in the meadow"),
+        Wait(30),
+        AtPerch("overworld"),
+        Check(a => a.Play.DialogueText?.Contains("worn smooth") == true, "before Pell, it's just an old perch"),
+        SkipDialogue(),
+        Check(a => a.Save.Has(OwlPost.FoundFlag("overworld")) && !OwlPost.Known(a.Save), "but it counts as found"),
+
+        Do(a => a.Play.WarpTo("frostpeak", new Vector2(12.9f, 31.9f), North)),
+        Until(a => W(a).Map.Name == "frostpeak", 200, "up to Frostpeak"),
+        Wait(30),
+        Talk(new Vector2(12.9f, 31.9f), North),
+        Check(a => a.Play.HasDialogue, "talking to Pell"),
+        SkipDialogue(),
+        Check(a => OwlPost.Known(a.Save), "Pell tells Pip about his owls"),
+
+        AtPerch("frostpeak"),
+        Check(a => a.Play.DialogueText?.Contains("little brown owl") == true, "an owl comes to the perch the first time"),
+        AdvanceUntil(a => a.Play.DialogueText == "Hoo? Where to?", 200, "the owl asks where to"),
+        Until(a => !a.Play.DialogueTyping, 200, "the question typed out"),
+        Drawn(2), Shot("w_perch_ask"),
+        Press(Btn.Up), Wait(4), Press(Btn.Confirm), Wait(20),
+        Check(a => !a.Play.HasDialogue && W(a).Map.Name == "frostpeak", "\"Stay here\" stays"),
+
+        AtPerch("frostpeak"),
+        Until(a => a.Play.DialogueText == "Hoo? Where to?" && !a.Play.DialogueTyping, 200, "asked straight away the second time"),
+        Press(Btn.Confirm),
+        Until(a => W(a).Map.Name == "overworld", 200, "the owls fly Pip to Bramblewick"),
+        Wait(30),
+        Check(a => Vector2.Distance(P(a).Pos, OwlPost.Landing("overworld")) < 0.5f, "landing by the meadow's perch"),
+        Drawn(2), Shot("w_perch_landed"),
+        Press(Btn.Inventory), Wait(10), Drawn(2), Shot("w_map_perch"), Press(Btn.Inventory), Wait(10),
+    };
 }

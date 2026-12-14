@@ -214,7 +214,7 @@ public static class Mossbrook
     /// Chapter five: the brook has burst into the marsh, drowning its east bank, and the Mirewood Sanctum
     /// has risen out of the water with a ledge before its door. Only a swimmer gets there.
     /// </summary>
-    private static void Flood(Map m)
+    internal static void Flood(Map m)
     {
         m.Fill(44, 19, 45, 28, Tile.Water);
         m.Fill(41, 21, 44, 25, Tile.Solid);

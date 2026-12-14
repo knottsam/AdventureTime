@@ -19,6 +19,7 @@ public static class Maps
     {
         var def = BuildMap(name);
         Shells.Place(def);
+        OwlPost.Place(def);
         return def;
     }
 

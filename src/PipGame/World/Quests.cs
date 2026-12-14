@@ -85,6 +85,13 @@ public static class Quests
                     }, () => { s.Set("q:purse:done"); play.GiveItem(ItemKind.HeartPiece, true); });
                     return true;
                 }
+                if (!OwlPost.Known(s))
+                {
+                    // the first talk: his usual news, then his owls
+                    s.Set(OwlPost.KnownFlag);
+                    play.Say("Old Pell", npc.Lines(w).Concat(OwlPost.PellLines).ToArray());
+                    return true;
+                }
                 return false;
 
             case "Dagny":

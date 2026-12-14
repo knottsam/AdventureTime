@@ -91,6 +91,90 @@ public sealed class SignPost : Entity
     }
 }
 
+/// <summary>One of Old Pell's owl perches (see <see cref="OwlPost"/>): found, it flies Pip to any other perch found.</summary>
+public sealed class OwlPerch : Entity
+{
+    public readonly string Land;
+    private float _look;
+
+    public OwlPerch(string land, Vector2 pos)
+    {
+        Land = land;
+        Pos = pos;
+        Solid = true;
+        Radius = 0.3f;
+    }
+
+    public override bool CanInteract => true;
+    public override string InteractLabel => "Perch";
+
+    private bool OwlHome => W.Save.Has(OwlPost.FoundFlag(Land)) && OwlPost.Known(W.Save);
+
+    public override void Interact()
+    {
+        var s = W.Save;
+        var play = W.App.Play;
+        bool first = !s.Has(OwlPost.FoundFlag(Land));
+        s.Set(OwlPost.FoundFlag(Land));
+        if (!OwlPost.Known(s))
+        {
+            PlaySound("talk");
+            play.Say("", new[] { "An old wooden perch, its crossbar worn smooth by talons. Something roosts here, now and then." });
+            return;
+        }
+        var others = OwlPost.Perches.Where(p => p.Land != Land && s.Has(OwlPost.FoundFlag(p.Land))).ToList();
+        if (first)
+        {
+            PlaySound("secret");
+            play.Say("", new[]
+            {
+                "A little brown owl drops onto the perch and blinks at Pip. Pell's owls will know this place now.",
+                others.Count == 0 ? "There are perches in the other lands too. Find another, and the owls will fly Pip between them." : "",
+            }.Where(l => l != "").ToArray(), () => { if (others.Count > 0) AskWhere(others); });
+            return;
+        }
+        if (others.Count == 0)
+        {
+            PlaySound("talk");
+            play.Say("Owl", new[] { "Hoo. No other perch yet. Find one in another land, and I'll take you there." });
+            return;
+        }
+        AskWhere(others);
+    }
+
+    private void AskWhere(List<(string Land, Point Tile, string Name)> others)
+    {
+        PlaySound("talk");
+        var choices = others.Select(p => p.Name).Append("Stay here").ToArray();
+        W.App.Play.Ask("Owl", "Hoo? Where to?", choices, i =>
+        {
+            if (i >= others.Count) return;
+            var to = others[i].Land;
+            W.App.Audio.Play("gust");
+            W.App.Play.WarpTo(to, OwlPost.Landing(to), MathHelper.Pi);
+        });
+    }
+
+    public override void Update(float dt)
+    {
+        // the owl turns its head to keep an eye on Pip
+        var d = W.Player.Pos - Pos;
+        float want = d.LengthSquared() < 25 ? MathF.Atan2(d.X, d.Y) : 0;
+        _look += MathHelper.WrapAngle(want - _look) * Math.Min(1, dt * 4);
+    }
+
+    public override void Draw(Renderer3D r)
+    {
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.35f);
+        r.Draw(Models.OwlPerch, Root());
+        if (OwlHome)
+        {
+            float bob = MathF.Max(0, MathF.Sin(W.Time * 1.3f + Pos.X)) * 0.03f;
+            r.Draw(Models.PerchOwl, Matrix.CreateRotationY(_look) * Matrix.CreateTranslation(Pos.X, 1.12f + bob, Pos.Y));
+        }
+    }
+}
+
 // ---------------------------------------------------------------- chests
 public sealed class Chest : Entity
 {

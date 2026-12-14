@@ -28,7 +28,7 @@ What is thin:
 
 Done on 2026-12-14: Sam has played the whole game, and it works well with little to report. Phase 1 can start without bug fixing first.
 
-## Phase 1: groundwork for bigger lands (under way: draw culling, per-map random sequences and the map page done)
+## Phase 1: groundwork for bigger lands (done, 2026-12-14)
 
 These are engine changes with no new content. Bigger maps need them first.
 
@@ -36,7 +36,7 @@ These are engine changes with no new content. Bigger maps need them first.
 2. **An overworld map page in the pack.** It shows the current land, fills in as Pip explores (like the dungeon minimap), and marks villages, dungeons, caves, found Heart Pieces and quest targets. Bigger lands need this, or players get lost.
 3. **Fast travel: Pell's owl perches.** One perch per land, lit when Pip first reaches it. At a lit perch, Old Pell's owls carry Pip to any other lit perch. Pell is an owl hermit, so this fits the story, and it unlocks in chapter two, when the trips start getting long. (Alternative: Bryn's kites, after chapter four.)
 4. **One random sequence per map.** `GameWorld.Rng` is one sequence for the whole game, so removing a tree in the meadow can change a fight in Ember Keep. Reseed it on each map load from a fixed seed and the map's name. Every play script will need one round of repair after this change. Afterwards, adding content to one land stops breaking scripts in the others. Do this before the big map edits, not after.
-5. **Linked sub-areas.** Some new regions work better as separate small maps behind a warp, like the caves, than as a bigger main map: a hidden valley, a mine, an island. This needs only `Warp`. Add a helper for warp pairs that build each other's entry points, so the coordinates can't drift apart.
+5. **Linked sub-areas.** Some new regions work better as separate small maps behind a warp, like the caves, than as a bigger main map: a hidden valley, a mine, an island. This needs only `Warp`. The `world` script now checks every door in every map lands Pip on open ground, clear of solid things and other doors (Mossbrook both flooded and dry). A helper that builds both ends of a door from one entry waits for Phase 2's first new area, where it will have something to build.
 6. **Test cost.** `traps` and `spawns` search every map, and their time grows with map area. Check the run time after each land grows. Keep the full run under about a minute (eight at a time).
 
 **Tests:** a `world` script (perch travel between every pair of lit perches, the map page fills in and its markers are right, draw-chunk culling hides far scenery), plus every existing script passing after the reseed.
@@ -166,7 +166,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | Step | What | Size |
 |---|---|---|
 | 0 | Play-test chapters four to six (done) | Sam |
-| 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence | medium |
+| 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence (done) | medium |
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper | medium |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
 | 3 | Meadow grown (Bramble Farm, Old Orchard, moles) and the Sunken Ruin's east wing | large |

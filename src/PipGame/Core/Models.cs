@@ -50,7 +50,7 @@ public static partial class Models
     public static Mesh Slime, Goblin, GoblinSpear, Archer, BeetleBody, BeetleFlipped;
     public static Mesh GolemBody, GolemHead, GolemArm, GolemEyeOpen, GolemEyeClosed, Rock;
     // Props
-    public static Mesh Tree, PineTree, BushMesh, Boulder, House, HouseAlt, Fence, FencePost, Sign, ChestBase, ChestLid, BigChestBase, BigChestLid,
+    public static Mesh Tree, PineTree, BushMesh, Boulder, House, HouseAlt, Fence, FencePost, Sign, OwlPerch, PerchOwl, ChestBase, ChestLid, BigChestBase, BigChestLid,
         Pot, Torch, Flame, Flower, GrassTuft, Well, Arch, Pillar, Statue, Stump, Lilypad, Mushroom, Barrel;
     public static Mesh WallBlock, WallBlockLow, FloorTile, Door, LockedDoor, BossDoor, ShutterDoor, PushBlock, SwitchUp, SwitchDown,
         EyeSwitchOpen, EyeSwitchClosed, Brazier;
@@ -985,6 +985,37 @@ public static partial class Models
         b.SetColor(Pal.WoodDark).Box(V(0, 0.76f, 0.09f), V(0.45f, 0.04f, 0.01f));
         b.SetColor(Pal.WoodDark).Box(V(0, 0.66f, 0.09f), V(0.45f, 0.04f, 0.01f));
         Sign = b.Build();
+
+        // Old Pell's owl perch: a weathered post with a crossbar worn by talons
+        b = new MeshBuilder();
+        b.SetColor(Pal.WoodDark).Box(V(0, 0.55f, 0), V(0.12f, 1.1f, 0.12f));
+        b.SetColor(Pal.Wood).Box(V(0, 1.1f, 0), V(0.62f, 0.07f, 0.1f));
+        b.SetColor(Pal.WoodDark).Box(V(-0.24f, 1.02f, 0), V(0.05f, 0.14f, 0.05f));
+        b.SetColor(Pal.WoodDark).Box(V(0.24f, 1.02f, 0), V(0.05f, 0.14f, 0.05f));
+        b.SetColor(Pal.WoodDark).Box(V(0, 0.05f, 0), V(0.3f, 0.1f, 0.3f));
+        OwlPerch = b.Build();
+
+        // one of Pell's owls: a round little tawny owl with ear tufts
+        var tawny = new Color(150, 108, 70);
+        var buff = new Color(226, 196, 150);
+        b = new MeshBuilder();
+        b.SetColor(tawny).Sphere(V(0, 0.18f, 0), V(0.16f, 0.18f, 0.15f), 10, 6);
+        b.SetColor(buff).Sphere(V(0, 0.15f, 0.07f), V(0.11f, 0.13f, 0.09f), 8, 5);
+        b.SetColor(tawny).Sphere(V(0, 0.38f, 0.01f), V(0.15f, 0.13f, 0.14f), 10, 6);
+        b.SetColor(buff).Sphere(V(-0.06f, 0.39f, 0.1f), V(0.06f, 0.06f, 0.04f), 6, 4);
+        b.SetColor(buff).Sphere(V(0.06f, 0.39f, 0.1f), V(0.06f, 0.06f, 0.04f), 6, 4);
+        b.SetColor(Pal.Gold).Sphere(V(-0.06f, 0.39f, 0.13f), V(0.035f, 0.035f, 0.02f), 6, 4);
+        b.SetColor(Pal.Gold).Sphere(V(0.06f, 0.39f, 0.13f), V(0.035f, 0.035f, 0.02f), 6, 4);
+        b.SetColor(Pal.Black).Sphere(V(-0.06f, 0.39f, 0.145f), V(0.018f, 0.018f, 0.01f), 5, 3);
+        b.SetColor(Pal.Black).Sphere(V(0.06f, 0.39f, 0.145f), V(0.018f, 0.018f, 0.01f), 5, 3);
+        b.SetColor(Pal.Gold).Pyramid(V(0, 0.34f, 0.12f), new Vector2(0.03f, 0.03f), V(0, 0.3f, 0.17f));
+        b.SetColor(tawny).Pyramid(V(-0.09f, 0.47f, 0), new Vector2(0.05f, 0.04f), V(-0.12f, 0.57f, 0));
+        b.SetColor(tawny).Pyramid(V(0.09f, 0.47f, 0), new Vector2(0.05f, 0.04f), V(0.12f, 0.57f, 0));
+        b.SetColor(Color.Lerp(tawny, Pal.Black, 0.25f)).Sphere(V(-0.15f, 0.18f, -0.01f), V(0.04f, 0.13f, 0.1f), 6, 4);
+        b.SetColor(Color.Lerp(tawny, Pal.Black, 0.25f)).Sphere(V(0.15f, 0.18f, -0.01f), V(0.04f, 0.13f, 0.1f), 6, 4);
+        b.SetColor(Pal.Gold).Box(V(-0.05f, 0.0f, 0.04f), V(0.05f, 0.03f, 0.07f));
+        b.SetColor(Pal.Gold).Box(V(0.05f, 0.0f, 0.04f), V(0.05f, 0.03f, 0.07f));
+        PerchOwl = b.Build();
 
         ChestBase = BuildChestBase(1f, Pal.Wood);
         ChestLid = BuildChestLid(1f, Pal.Wood);
