@@ -127,7 +127,7 @@ Every model is built in code from spheres, boxes and pyramids, and animated by m
 
 | Boss | Now | Rework |
 |---|---|---|
-| **Rimefang** | one mesh; reads as a bear | rebuild as a wolf: leaner, longer body, longer legs, a long snout, tall ears, a big bushy tail. Four legs in a trot cycle, a low crouch with the tail stiff before the lunge, a skid on the ice when it misses, its head shaking when dazed on the shield |
+| **Rimefang** (done) | one mesh; reads as a bear | rebuild as a wolf: leaner, longer body, longer legs, a long snout, tall ears, a big bushy tail. Four legs in a trot cycle, a low crouch with the tail stiff before the lunge, a skid on the ice when it misses, its head shaking when dazed on the shield |
 | **Snapjaw** | one mesh, separate flipped mesh | legs paddling as it walks, the head pulling back into the shell before a charge, legs waving when flipped, the jaw snapping |
 | **Gulper** | body and tongue; squash and stretch | back legs that fold and kick out on the leap, a throat that puffs while he's winded, eyes that blink |
 | **Old Hollowhat** | body and hat; hops | straw arms swinging, a scurrying run after its hat, a startled pose when the hat blows off |
@@ -167,7 +167,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 |---|---|---|
 | 0 | Play-test chapters four to six (done) | Sam |
 | 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence (done) | medium |
-| 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper | medium |
+| 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf (done, 2026-12-14); then Snapjaw and Gulper | medium |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
 | 3 | Meadow grown (Bramble Farm, Old Orchard, moles) and the Sunken Ruin's east wing | large |
 | 4 | Fishing and the completion tracker | medium |

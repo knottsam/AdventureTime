@@ -69,7 +69,7 @@ public static partial class Models
 public static partial class Models
 {
     // the vault's four wing guardians (+Z is forward)
-    public static Mesh ThornrootBase, ThornrootPetal, ThornrootHeart, SlagHead, SlagHeadCracked, SlagSegment, SlagMound, HollowhatBody, HollowhatHat, Rimefang;
+    public static Mesh ThornrootBase, ThornrootPetal, ThornrootHeart, SlagHead, SlagHeadCracked, SlagSegment, SlagMound, HollowhatBody, HollowhatHat;
 
     private static void BuildGuardians()
     {
@@ -160,31 +160,99 @@ public static partial class Models
         b.SetColor(new Color(232, 118, 62)).Box(V(0.45f, 0.13f, 0.3f), V(0.25f, 0.04f, 0.12f));
         HollowhatHat = b.Build();
 
-        // Rimefang: a great white wolf with an icy blue ruff
+        BuildRimefang();
+    }
+
+    /// <summary>
+    /// Rimefang: a great white wolf with an icy blue ruff, built as a rig so it can trot, crouch,
+    /// lunge, skid and sprawl. Lean and long in the body, on long legs, with a long snout, tall ears
+    /// and a big bushy tail. Every part is built where it sits in the standing pose.
+    /// </summary>
+    public static RigModel RimefangRig;
+
+    private static void BuildRimefang()
+    {
         var fur = new Color(236, 240, 248);
+        var shade = new Color(206, 216, 232);
         var ice = new Color(150, 200, 250);
-        b = new MeshBuilder();
-        b.SetColor(fur).Sphere(V(0, 0.75f, -0.1f), V(0.45f, 0.4f, 0.8f), 10, 6);
-        b.SetColor(fur).Sphere(V(0, 1.0f, 0.7f), V(0.32f, 0.3f, 0.34f), 8, 5);
-        b.SetColor(Color.Lerp(fur, ice, 0.3f)).Box(V(0, 0.92f, 1.05f), V(0.2f, 0.16f, 0.35f));
-        b.SetColor(Pal.Black).Box(V(0, 0.96f, 1.24f), V(0.1f, 0.08f, 0.04f));
-        b.SetColor(new Color(120, 200, 255)).Sphere(V(-0.14f, 1.1f, 0.95f), 0.05f, 4, 3);
-        b.SetColor(new Color(120, 200, 255)).Sphere(V(0.14f, 1.1f, 0.95f), 0.05f, 4, 3);
-        foreach (float x in new[] { -1f, 1f })
+        var rig = new RigModel();
+        Mesh M(Action<MeshBuilder> build) { var mb = new MeshBuilder(); build(mb); return mb.Build(); }
+
+        rig.Add("body", M(b =>
         {
-            b.SetColor(fur).Pyramid(V(0.18f * x, 1.22f, 0.65f), new Vector2(0.14f, 0.1f), V(0.22f * x, 1.5f, 0.6f));
-            b.SetColor(fur).Box(V(0.26f * x, 0.25f, 0.45f), V(0.14f, 0.5f, 0.14f));
-            b.SetColor(fur).Box(V(0.26f * x, 0.25f, -0.6f), V(0.14f, 0.5f, 0.14f));
-        }
-        for (int i = 0; i < 5; i++)
+            b.SetColor(fur).Sphere(V(0, 1.02f, 0.28f), V(0.36f, 0.38f, 0.5f), 10, 6);  // deep chest
+            b.SetColor(fur).Sphere(V(0, 1.06f, -0.38f), V(0.28f, 0.29f, 0.5f), 10, 6); // lean loins
+            b.SetColor(shade).Sphere(V(0, 0.86f, -0.05f), V(0.24f, 0.18f, 0.5f), 8, 4); // belly
+            for (int i = 0; i < 7; i++)
+            {
+                // the icy ruff round the neck
+                float a = -1.2f + i * 0.4f;
+                var p = V(MathF.Sin(a) * 0.36f, 1.12f + MathF.Cos(a) * 0.2f, 0.5f);
+                b.SetColor(ice).Pyramid(p, new Vector2(0.15f, 0.15f), p + V(MathF.Sin(a) * 0.22f, 0.24f, -0.28f));
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                // frost hackles down the spine
+                var p = V(0, 1.3f - i * 0.03f, 0.05f - i * 0.28f);
+                b.SetColor(ice).Pyramid(p, new Vector2(0.1f, 0.14f), p + V(0, 0.2f - i * 0.04f, -0.18f));
+            }
+        }), V(0, 1.0f, 0));
+
+        rig.Add("head", M(b =>
         {
-            float a = -0.9f + i * 0.45f;
-            var p = V(MathF.Sin(a) * 0.36f, 1.0f + MathF.Cos(a) * 0.12f, 0.35f);
-            b.SetColor(ice).Pyramid(p, new Vector2(0.14f, 0.14f), p + V(MathF.Sin(a) * 0.25f, 0.3f, -0.25f));
+            b.SetColor(fur).Sphere(V(0, 1.26f, 0.68f), V(0.22f, 0.26f, 0.24f), 8, 5);  // neck
+            b.SetColor(fur).Sphere(V(0, 1.42f, 0.92f), V(0.25f, 0.23f, 0.26f), 8, 5);  // skull
+            b.SetColor(fur).Sphere(V(-0.17f, 1.34f, 0.9f), V(0.1f, 0.12f, 0.12f), 6, 4); // cheek fluff
+            b.SetColor(fur).Sphere(V(0.17f, 1.34f, 0.9f), V(0.1f, 0.12f, 0.12f), 6, 4);
+            b.SetColor(Color.Lerp(fur, ice, 0.25f)).Box(V(0, 1.37f, 1.22f), V(0.2f, 0.15f, 0.42f)); // long snout
+            b.SetColor(fur).Box(V(0, 1.45f, 1.08f), V(0.16f, 0.06f, 0.2f));                        // the bridge of the nose
+            b.SetColor(Pal.Black).Box(V(0, 1.41f, 1.44f), V(0.11f, 0.08f, 0.05f));
+            b.SetColor(new Color(120, 200, 255)).Sphere(V(-0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
+            b.SetColor(new Color(120, 200, 255)).Sphere(V(0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
+            b.SetColor(Pal.Black).Box(V(-0.13f, 1.55f, 1.1f), V(0.1f, 0.025f, 0.05f)); // brows
+            b.SetColor(Pal.Black).Box(V(0.13f, 1.55f, 1.1f), V(0.1f, 0.025f, 0.05f));
+        }), V(0, 1.2f, 0.6f), "body");
+
+        rig.Add("jaw", M(b =>
+        {
+            b.SetColor(shade).Box(V(0, 1.26f, 1.18f), V(0.16f, 0.07f, 0.36f));
+            b.SetColor(new Color(170, 60, 70)).Box(V(0, 1.3f, 1.16f), V(0.12f, 0.02f, 0.28f)); // mouth
+            foreach (float x in new[] { -0.05f, 0.05f })
+                b.SetColor(Color.White).Pyramid(V(x, 1.3f, 1.3f), new Vector2(0.03f, 0.03f), V(x, 1.36f, 1.3f)); // fangs
+        }), V(0, 1.3f, 1.02f), "head");
+
+        foreach (var (name, x) in new[] { ("earL", -0.13f), ("earR", 0.13f) })
+            rig.Add(name, M(b =>
+            {
+                b.SetColor(fur).Pyramid(V(x, 1.58f, 0.86f), new Vector2(0.15f, 0.09f), V(x * 1.3f, 1.95f, 0.82f));
+                b.SetColor(ice).Pyramid(V(x, 1.6f, 0.9f), new Vector2(0.08f, 0.02f), V(x * 1.25f, 1.84f, 0.87f));
+            }), V(x, 1.6f, 0.86f), "head");
+
+        foreach (var (name, x, z, hind) in new[] { ("fl", -0.21f, 0.42f, false), ("fr", 0.21f, 0.42f, false), ("hl", -0.2f, -0.55f, true), ("hr", 0.2f, -0.55f, true) })
+        {
+            float top = hind ? 0.98f : 1.0f;
+            rig.Add(name + "_up", M(b =>
+            {
+                if (hind) b.SetColor(fur).Sphere(V(x, 0.82f, z + 0.03f), V(0.15f, 0.26f, 0.21f), 8, 5); // haunch
+                b.SetColor(fur).Box(V(x, (top + 0.5f) / 2, z), V(0.17f, top - 0.5f, 0.2f));
+            }), V(x, top, z), "body");
+            rig.Add(name + "_lo", M(b =>
+            {
+                b.SetColor(fur).Box(V(x, 0.29f, z), V(0.12f, 0.44f, 0.13f));
+                b.SetColor(shade).Box(V(x, 0.05f, z + 0.05f), V(0.17f, 0.1f, 0.24f)); // paw
+                foreach (float cx in new[] { -0.05f, 0f, 0.05f })
+                    b.SetColor(ice).Box(V(x + cx, 0.03f, z + 0.18f), V(0.03f, 0.04f, 0.05f)); // claws
+            }), V(x, 0.5f, z), name + "_up");
         }
-        b.SetColor(fur).Pyramid(V(0, 0.85f, -0.85f), new Vector2(0.2f, 0.2f), V(0, 0.7f, -1.45f));
-        b.SetColor(ice).Pyramid(V(0, 0.76f, -1.3f), new Vector2(0.1f, 0.1f), V(0, 0.7f, -1.5f));
-        Rimefang = b.Build();
+
+        rig.Add("tail", M(b =>
+        {
+            b.SetColor(fur).Sphere(V(0, 1.08f, -1.02f), V(0.16f, 0.16f, 0.3f), 8, 5);
+            b.SetColor(fur).Sphere(V(0, 0.98f, -1.32f), V(0.21f, 0.21f, 0.32f), 8, 5);
+            b.SetColor(ice).Sphere(V(0, 0.9f, -1.62f), V(0.13f, 0.13f, 0.15f), 6, 4);
+        }), V(0, 1.12f, -0.8f), "body");
+
+        RimefangRig = rig;
     }
 }
 

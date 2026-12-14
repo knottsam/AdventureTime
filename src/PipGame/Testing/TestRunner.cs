@@ -88,6 +88,9 @@ public sealed class TestRunner
 
     private int _warmup;
 
+    /// <summary>A screenshot has been asked for and not yet saved.</summary>
+    public bool ShotPending => _shot != null;
+
     public void RequestShot(string name)
     {
         _shot = name;

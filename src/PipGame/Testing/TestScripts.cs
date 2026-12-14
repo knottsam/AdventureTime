@@ -40,6 +40,7 @@ public static partial class TestScripts
         "bigrooms" => BigRooms(),
         "floors" => Floors(),
         "world" => WorldScript(),
+        "gallery" => Gallery(),
         _ => Smoke(),
     };
 

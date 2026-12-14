@@ -521,20 +521,29 @@ public sealed class Hollowhat : Guardian
 /// the sword; anything else and it bites. Hitting a wall just stops it. At half health it breathes
 /// a fan of ice shards (the shield stops those too) before it lunges, and lunges faster.
 /// </summary>
-public sealed class Rimefang : Guardian
+public sealed class Rimefang : Guardian, IPosable
 {
     public enum S { Prowl, Crouch, Lunge, Dazed }
     public S State = S.Prowl;
-    private Vector2 _dir;
-    private float _orbit = 1, _walk;
+    private Vector2 _dir, _lastPos;
+    private float _orbit = 1, _walk, _stride, _skid, _flinch;
     private int _dazeHits;
     public int Blocks;
+
+    // the rig, and the part numbers it uses
+    private readonly Rig _rig = new(Models.RimefangRig);
+    private static readonly int Body = Models.RimefangRig["body"], Head = Models.RimefangRig["head"], Jaw = Models.RimefangRig["jaw"],
+        EarL = Models.RimefangRig["earL"], EarR = Models.RimefangRig["earR"], Tail = Models.RimefangRig["tail"],
+        FlUp = Models.RimefangRig["fl_up"], FlLo = Models.RimefangRig["fl_lo"], FrUp = Models.RimefangRig["fr_up"], FrLo = Models.RimefangRig["fr_lo"],
+        HlUp = Models.RimefangRig["hl_up"], HlLo = Models.RimefangRig["hl_lo"], HrUp = Models.RimefangRig["hr_up"], HrLo = Models.RimefangRig["hr_lo"];
+    private readonly Random _fx = new(5); // for the skid's ice spray, so it leaves the map's own random sequence alone
 
     public Rimefang(Vector2 pos) : base(pos, 6)
     {
         Radius = 0.7f;
         ContactDamage = 1;
         ContactChill = 1.5f;
+        _lastPos = pos;
     }
 
     public override string BossName => "RIMEFANG";
@@ -548,6 +557,7 @@ public sealed class Rimefang : Guardian
 
     protected override void OnHurt(Hit hit)
     {
+        _flinch = 0.3f;
         if (++_dazeHits >= 2) T = MathF.Min(T, 0.3f);
     }
 
@@ -629,11 +639,11 @@ public sealed class Rimefang : Guardian
                     else
                     {
                         p.TakeHit(new Hit { Damage = 2, Kind = HitKind.Contact, From = Pos, Source = this, Chill = 2f });
-                        EndLunge();
+                        EndLunge(false);
                     }
                     break;
                 }
-                if (bx || by || T <= 0) EndLunge();
+                if (bx || by || T <= 0) EndLunge(true);
                 break;
             }
             case S.Dazed:
@@ -648,24 +658,190 @@ public sealed class Rimefang : Guardian
         }
     }
 
-    private void EndLunge()
+    /// <summary>A missed lunge ends in a skid on the ice (only for looks: it prowls on as before).</summary>
+    private void EndLunge(bool missed)
     {
         State = S.Prowl;
         T = Phase2 ? 1.6f : 2.2f;
         ContactDamage = 1;
+        if (missed) _skid = 0.5f;
+    }
+
+    public override void Update(float dt)
+    {
+        base.Update(dt);
+        Animate(dt);
+    }
+
+    // ------------------------------------------------------------------ poses
+    private enum Look { Asleep, Prowl, Crouch, Lunge, Skid, Dazed, Hurt, Dying }
+
+    public IReadOnlyList<string> Poses { get; } = Enum.GetNames<Look>().Select(n => n.ToLowerInvariant()).ToArray();
+    public string GalleryPose { get; set; }
+
+    private Look Current()
+    {
+        if (GalleryPose != null) return Enum.Parse<Look>(GalleryPose, true);
+        if (Dying) return Look.Dying;
+        if (!Awake) return Look.Asleep;
+        return State switch
+        {
+            S.Crouch => Look.Crouch,
+            S.Lunge => Look.Lunge,
+            S.Dazed => _flinch > 0 ? Look.Hurt : Look.Dazed,
+            _ => _skid > 0 ? Look.Skid : Look.Prowl,
+        };
+    }
+
+    private void Animate(float dt)
+    {
+        _skid = MathF.Max(0, _skid - dt);
+        _flinch = MathF.Max(0, _flinch - dt);
+        float moved = Vector2.Distance(Pos, _lastPos);
+        _lastPos = Pos;
+        if (moved < 1f) _stride += moved * 4.2f; // about a stride and a half each step cycle
+        var look = Current();
+        float t = GalleryPose != null ? 0.35f : W.Time;
+        float ph = GalleryPose != null ? 0.6f : _stride;
+        var g = _rig.Target.Clear();
+        float rate = 12;
+
+        // the standing pose: the hind legs angled as a wolf's are
+        void Stand()
+        {
+            g.Set(HlUp, -0.25f).Set(HrUp, -0.25f).Set(HlLo, 0.5f).Set(HrLo, 0.5f);
+        }
+        void Legs(int up, int lo, float swing, float lift)
+        {
+            g.Add(up, swing).Add(lo, lift);
+        }
+
+        switch (look)
+        {
+            case Look.Asleep:
+                // curled on the ice with its head on its paws, breathing slowly
+                g.Move(Body, y: -0.68f).Set(Body, z: 0.04f);
+                g.Move(Body, y: MathF.Sin(t * 1.6f) * 0.015f);
+                g.Set(FlUp, -1.42f).Set(FrUp, -1.42f).Set(FlLo, 0.1f).Set(FrLo, 0.1f);
+                g.Set(HlUp, -1.3f, z: -0.3f).Set(HrUp, -1.3f, z: 0.3f).Set(HlLo, 2.5f).Set(HrLo, 2.5f);
+                g.Set(Head, 0.38f, 0.15f).Move(Head, y: -0.08f);
+                g.Set(EarL, -0.5f).Set(EarR, -0.5f);
+                g.Set(Tail, -0.35f, 0.9f);
+                break;
+            case Look.Prowl:
+            {
+                // a trot: the diagonal pairs swing together
+                Stand();
+                float a = MathF.Sin(ph), b = MathF.Sin(ph + MathF.PI);
+                float la = MathF.Max(0, -MathF.Cos(ph)) * 0.9f, lb = MathF.Max(0, -MathF.Cos(ph + MathF.PI)) * 0.9f;
+                Legs(FlUp, FlLo, a * 0.5f, la);
+                Legs(HrUp, HrLo, a * 0.45f, la * 0.8f);
+                Legs(FrUp, FrLo, b * 0.5f, lb);
+                Legs(HlUp, HlLo, b * 0.45f, lb * 0.8f);
+                g.Move(Body, y: MathF.Abs(MathF.Sin(ph)) * 0.05f - 0.02f);
+                g.Set(Head, 0.12f + MathF.Sin(ph * 2) * 0.04f);
+                g.Set(Tail, 0.05f, MathF.Sin(t * 3) * 0.3f);
+                g.Set(EarL, 0.1f).Set(EarR, 0.1f);
+                break;
+            }
+            case Look.Crouch:
+            {
+                // the wind-up: low at the front, hind legs gathered, tail stiff, snarling, trembling
+                float shiver = MathF.Sin(t * 45) * 0.025f;
+                g.Move(Body, y: -0.2f).Set(Body, 0.14f, 0, shiver);
+                g.Set(FlUp, -0.75f).Set(FrUp, -0.75f).Set(FlLo, 1.15f).Set(FrLo, 1.15f);
+                g.Set(HlUp, -0.95f).Set(HrUp, -0.95f).Set(HlLo, 1.55f).Set(HrLo, 1.55f);
+                g.Set(Head, -0.12f);
+                g.Set(Jaw, 0.32f);
+                g.Set(EarL, -0.7f).Set(EarR, -0.7f);
+                g.Set(Tail, 0.75f, shiver * 4);
+                rate = 16;
+                break;
+            }
+            case Look.Lunge:
+            {
+                // a flat-out spring: legs reaching and gathering, jaws wide
+                float s = MathF.Sin(GalleryPose != null ? MathF.PI / 2 : _walk * 0.55f);
+                g.Set(Body, -0.1f);
+                g.Set(FlUp, -0.35f - 0.75f * s).Set(FrUp, -0.25f - 0.75f * s).Set(FlLo, 0.4f - 0.4f * s).Set(FrLo, 0.45f - 0.4f * s);
+                g.Set(HlUp, 0.15f + 0.85f * s).Set(HrUp, 0.25f + 0.85f * s).Set(HlLo, 0.4f + 0.2f * s).Set(HrLo, 0.4f + 0.2f * s);
+                g.Move(Body, y: 0.08f * s);
+                g.Set(Head, -0.05f);
+                g.Set(Jaw, 0.6f);
+                g.Set(EarL, -0.8f).Set(EarR, -0.8f);
+                g.Set(Tail, 0.3f);
+                rate = 30;
+                break;
+            }
+            case Look.Skid:
+                // braking on the ice: forelegs braced out in front, sitting back on its haunches
+                g.Move(Body, y: -0.1f).Set(Body, -0.08f);
+                g.Set(FlUp, -0.35f).Set(FrUp, -0.35f).Set(FlLo, 0.05f).Set(FrLo, 0.05f);
+                g.Set(HlUp, -0.85f).Set(HrUp, -0.85f).Set(HlLo, 1.25f).Set(HrLo, 1.25f);
+                g.Set(Head, -0.25f).Set(Jaw, 0.25f);
+                g.Set(EarL, -0.5f).Set(EarR, -0.5f);
+                g.Set(Tail, -0.15f);
+                rate = 20;
+                if (GalleryPose == null && _fx.NextDouble() < 0.6) Spray();
+                break;
+            case Look.Dazed:
+            case Look.Hurt:
+            {
+                // sprawled on its belly with its legs splayed, head swaying, ears drooping
+                float sway = MathF.Sin(t * 5.5f), bob = MathF.Sin(t * 3.7f);
+                g.Move(Body, y: -0.58f).Set(Body, 0.05f, 0, 0.12f);
+                g.Set(FlUp, -0.9f, z: -0.75f).Set(FrUp, -0.9f, z: 0.75f).Set(FlLo, 0.4f).Set(FrLo, 0.4f);
+                g.Set(HlUp, 0.9f, z: -0.7f).Set(HrUp, 0.9f, z: 0.7f).Set(HlLo, 0.3f).Set(HrLo, 0.3f);
+                g.Set(Head, 0.2f + bob * 0.08f, sway * 0.45f, sway * 0.2f);
+                g.Set(Jaw, 0.3f);
+                g.Set(EarL, -0.2f, z: 0.8f).Set(EarR, -0.2f, z: -0.8f);
+                g.Set(Tail, -0.35f, sway * 0.2f);
+                if (look == Look.Hurt)
+                {
+                    // flinching from the blow: the head snaps up and back
+                    g.Set(Head, -0.45f, 0, 0).Set(Jaw, 0.55f);
+                    g.Set(EarL, -0.9f).Set(EarR, -0.9f);
+                    rate = 30;
+                }
+                break;
+            }
+            case Look.Dying:
+                // slumped over on its side
+                g.Move(Body, y: -0.6f).Set(Body, z: 1.35f);
+                g.Set(FlUp, -0.5f).Set(FrUp, -0.35f).Set(FlLo, 0.8f).Set(FrLo, 0.6f).Set(HlUp, -0.4f).Set(HrUp, -0.25f).Set(HlLo, 0.9f).Set(HrLo, 0.7f);
+                g.Set(Head, 0.25f, 0, -0.2f).Set(Jaw, 0.2f);
+                g.Set(EarL, -0.9f).Set(EarR, -0.9f);
+                g.Set(Tail, -0.2f);
+                rate = 4;
+                break;
+        }
+        if (GalleryPose != null) _rig.Snap();
+        else _rig.Ease(dt, rate);
+    }
+
+    /// <summary>Ice kicked up from under its forepaws.</summary>
+    private void Spray()
+    {
+        var f = FacingDir;
+        var at = new Vector3(Pos.X + f.X * 0.9f, 0.08f, Pos.Y + f.Y * 0.9f);
+        var dir = new Vector3(f.X + ((float)_fx.NextDouble() - 0.5f) * 0.8f, 0.8f, f.Y + ((float)_fx.NextDouble() - 0.5f) * 0.8f);
+        W.Particles.Add(new Particle
+        {
+            Pos = at,
+            Vel = dir * (2 + (float)_fx.NextDouble() * 1.5f),
+            Color = new Color(230, 245, 255),
+            Size = 0.08f + (float)_fx.NextDouble() * 0.06f,
+            Life = 0.5f,
+            MaxLife = 0.5f,
+        });
     }
 
     public override void Draw(Renderer3D r)
     {
-        Shadow(r, 0.9f);
-        if (State == S.Dazed)
-        {
-            r.Draw(Models.Rimefang, Matrix.CreateRotationZ(1.3f) * Matrix.CreateTranslation(0, 0.25f, 0) * Root(), flash: Flash);
-            Stars(r, 1.2f);
-            return;
-        }
-        float bob = MathF.Abs(MathF.Sin(_walk)) * 0.06f;
-        float crouch = State == S.Crouch ? 0.8f : 1;
-        r.Draw(Models.Rimefang, Matrix.CreateScale(1, crouch, 1) * Matrix.CreateTranslation(0, bob, 0) * Root(), flash: State == S.Crouch ? 0.4f : Flash);
+        Shadow(r, 1.0f);
+        var look = Current();
+        float flash = look == Look.Crouch ? MathF.Max(Flash, 0.3f + MathF.Sin(W.Time * 30) * 0.1f) : Flash;
+        _rig.Draw(r, Root(), flash);
+        if (look is Look.Dazed or Look.Hurt) Stars(r, 1.3f);
     }
 }

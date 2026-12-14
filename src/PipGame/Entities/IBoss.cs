@@ -19,3 +19,13 @@ public interface IBoss
     Action<GameWorld> OnAwake { get; set; }
     void Wake();
 }
+
+/// <summary>
+/// A creature the model gallery (the `gallery` test script) can hold in each of its poses in turn.
+/// Setting <see cref="GalleryPose"/> to one of <see cref="Poses"/> holds it there, still; null lets it move as usual.
+/// </summary>
+public interface IPosable
+{
+    IReadOnlyList<string> Poses { get; }
+    string GalleryPose { get; set; }
+}
