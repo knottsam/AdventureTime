@@ -1,0 +1,198 @@
+# Expansion plan: a bigger, deeper Pip
+
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Nothing here is built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+
+## Where the game stands
+
+| | Now |
+|---|---|
+| Overworlds | five lands, 44–48 × 40–44 tiles each. The screen shows about 19 × 11 tiles, so each land is about ten screens. |
+| Dungeons | Sunken Ruin 9 rooms, Rootwood Burrow 5, Glacier Temple 9 plus the Undercroft, Ember Keep 9, Windmill Spire 9, Mirewood Sanctum 11, Vault of Seasons 15 |
+| Caves | five, two rooms each, one charm each |
+| Items | sword, shield, bow, hookshot, bombs, Gale Fan, Jump Feather, Flippers, tonics, charms |
+| Foes | about a dozen kinds, mostly recoloured per land (slime, goblin, archer, beetle, bat, turret, crab, pike, hawk), plus 7 bosses, a mini-boss and 4 guardians |
+| Side content | 10 quests, the Long Swap, 21 Heart Pieces, 30 glimmer shells, 7 charms |
+| NPCs | Bramblewick 4, Reedholm 4, one hermit in each other land (Pell, Dagny, Bryn) |
+
+What works well, and should be kept: every item has uses in every later land (jump and swim secrets), the Sanctum's tide and the Vault's seasons are good dungeon-wide mechanics, and every chapter changes the villagers' lines.
+
+What is thin:
+
+1. **The lands are corridors.** Each land is one route to its dungeon with a few side pockets. There is little to find off the path, and only one NPC outside the two villages.
+2. **The dungeons are mostly linear.** In the 9-room dungeons each room holds one puzzle and the key route rarely doubles back. Only the Sanctum (tide) and the Vault (seasons) have state that changes the whole dungeon, and only the Sanctum has a mini-boss.
+3. **The story is told in endings and village lines.** Corvin appears from chapter three. His motive ("Nothing ever came when I called") arrives only in the last scene, with nothing earlier to set it up.
+4. **There is little to do apart from fighting and puzzles.** There are no mini-games, nowhere to spend gems after the shop and the Ember Blade, and nothing to do after the game but walk round.
+5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper are each drawn as one rigid mesh that only bobs, squashes or tilts: their legs never move. Rimefang, meant to be a great white wolf, has a bear's build (round body, short legs, small ears, a stub of a tail), which is why it reads as a polar bear. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
+
+## Phase 0: play-test what exists (done)
+
+Done on 2026-12-14: Sam has played the whole game, and it works well with little to report. Phase 1 can start without bug fixing first.
+
+## Phase 1: groundwork for bigger lands
+
+These are engine changes with no new content. Bigger maps need them first.
+
+1. **Draw only nearby overworld scenery.** `Map.BuildStatic` builds an overworld as a single batch that is drawn whole every frame. Split it into chunks (16 × 12 tiles, like dungeon rooms) keyed by position, and draw only the chunks near the camera. `StaticBatch.Chunk.Key` and `DrawStatic`'s visibility test already support this. Measure frame time on today's largest map before and after.
+2. **An overworld map page in the pack.** It shows the current land, fills in as Pip explores (like the dungeon minimap), and marks villages, dungeons, caves, found Heart Pieces and quest targets. Bigger lands need this, or players get lost.
+3. **Fast travel: Pell's owl perches.** One perch per land, lit when Pip first reaches it. At a lit perch, Old Pell's owls carry Pip to any other lit perch. Pell is an owl hermit, so this fits the story, and it unlocks in chapter two, when the trips start getting long. (Alternative: Bryn's kites, after chapter four.)
+4. **One random sequence per map.** `GameWorld.Rng` is one sequence for the whole game, so removing a tree in the meadow can change a fight in Ember Keep. Reseed it on each map load from a fixed seed and the map's name. Every play script will need one round of repair after this change. Afterwards, adding content to one land stops breaking scripts in the others. Do this before the big map edits, not after.
+5. **Linked sub-areas.** Some new regions work better as separate small maps behind a warp, like the caves, than as a bigger main map: a hidden valley, a mine, an island. This needs only `Warp`. Add a helper for warp pairs that build each other's entry points, so the coordinates can't drift apart.
+6. **Test cost.** `traps` and `spawns` search every map, and their time grows with map area. Check the run time after each land grows. Keep the full run under about a minute (eight at a time).
+
+**Tests:** a `world` script (perch travel between every pair of lit perches, the map page fills in and its markers are right, draw-chunk culling hides far scenery), plus every existing script passing after the reseed.
+
+## Phase 2: bigger lands
+
+Grow each land by about half to double its area (for example the meadow from 48 × 44 to about 72 × 60), or add one or two linked sub-areas. Each land gets:
+
+- **a new region** with its own look, off the main route
+- **a small settlement or camp** with two or three NPCs, so the lands feel lived in
+- **a new foe**, not a recolour
+- **secrets for later items**, so every land is worth revisiting with every item, as jump and swim secrets already are
+- **two or three new Heart Pieces and glimmer shells**, keeping the totals tidy (for example 28 pieces making 7 hearts; 40 shells, with a fourth reward from Marlo)
+
+Ideas per land (to be agreed one at a time, as chapter six was):
+
+| Land | New region | People | New foe | Later-item secrets |
+|---|---|---|---|---|
+| Whisperwind Meadow | **Bramble Farm** to the south-east: fields, a windmill, a scarecrow; **the Old Orchard** to the north-west | the farmer badger family | **burrowing moles** that pop up and throw dirt (bomb the holes, or hit them as they surface) | fan the farm's windmill, hook across the orchard brook, swim under the mill race |
+| Frostpeak Pass | **the Upper Slopes** above the frozen lake, with a cable car worked by a pinwheel | a hot-spring lodge run by a family of snow hares | **snow wolves** that hunt in pairs and circle | a fan-blown snow cornice, a jump route over ice floes |
+| Cinder Peak | **Dagny's mine**, grown from a shaft into a three-room mine with mine carts | the mole miners' camp (Dagny's crew) | **rock crawlers**, armoured like beetles, that roll at Pip | swim the hot pools, fan the ash clouds away to find paths |
+| Gale Isles | **two more islands**: a lighthouse isle and a cloud-whale's back | **Aerie**, Bryn's village of kite-makers | **storm sprites** that ride the wind and can only be hit after a gust | a feather jump between islands, swimming in a rain lake |
+| Mossbrook Vale | **the Mirewood** east of the marsh, a drowned forest | Reedholm grows: a ferry stop and a fisher's hut | **marsh lights** that lure Pip into deep water | dive spots, hook across the canopy, bomb root walls |
+
+**Tests:** each grown land gets its tour updated, a check that every new Heart Piece and shell is reachable with only the items it lists (extend `collect`), and `JumpSecrets` / `SwimSecrets` updated.
+
+## Phase 3: more complex dungeons
+
+Prefer **adding to** the existing dungeons over rebuilding them. The play scripts walk through every room, so a rebuilt room means a rewritten script, while new wings leave the old route alone.
+
+### Ideas to use across dungeons
+
+- **A dungeon-wide mechanic for every dungeon**, like the Sanctum's tide and the Vault's seasons. It is the most effective way to make a dungeon feel deep: the same room has to be solved two ways. Ideas:
+  - *Sunken Ruin*: **sunlight shutters**. Opening one lights a set of rooms, where hidden walkways show and shadow foes melt.
+  - *Glacier Temple*: **thaw and freeze**. Braziers melt the ice floors to water and turn ice blocks into floating rafts; crystals refreeze them.
+  - *Ember Keep*: **lava level**. Cooling valves lower the lava so lower walkways appear; opening them again floods it back.
+  - *Windmill Spire*: **the wind vane**. Turning the great vane changes which way every bellows in the spire blows.
+  - *Rootwood Burrow*: **roots that grow**. Watering a root-heart grows root bridges and closes other paths.
+- **A mini-boss in each dungeon**, guarding the dungeon's item, as Snapjaw does in the Sanctum.
+- **Loops and shortcuts**: one-way doors that open from the far side, ladders kicked down, a block pushed through a doorway into the next room, and switches in one room that open things in another. The player should look at the map and plan a route.
+- **Map and compass chests**, Zelda-style: the dungeon map item shows every room at once (otherwise the minimap fills in as now), and the compass marks the chests and the boss. This gives two more things to find in every dungeon.
+- **A second floor or a basement** in more dungeons, now that `Map.Floors`, `Stairs` and `Drops` exist.
+- **Each dungeon's item used three or four times** after it is found, with one use that is a surprise.
+
+### Room count targets
+
+| Dungeon | Now | Target | How |
+|---|---|---|---|
+| Sunken Ruin | 9 | 12–13 | a sunlit east wing with the shutter mechanic, and a mini-boss (a stone hound) |
+| Rootwood Burrow | 5 | 9 | a lower burrow through the floor holes, root-growth puzzles, and a mini-boss before the feather |
+| Glacier Temple | 9 + Undercroft | 14 | thaw and freeze across both floors |
+| Ember Keep | 9 | 14 | a lava-level basement |
+| Windmill Spire | 9 | 13 | a top floor above the mill and the wind vane |
+| Mirewood Sanctum | 11 | 13 | a sunken wing reached only at low tide |
+| Vault of Seasons | 15 | 15 | already the biggest. Add only what the lore needs (Phase 4). |
+
+The **caves** can grow from two rooms to four or five, each with a small guardian before its charm. That makes them true mini-dungeons, a fair trade for a charm.
+
+**Tests:** each grown dungeon's play script continues through the new wing, `traps` covers every mechanic state (as it does for the Sanctum's water levels), and `bigrooms` / `floors` cover any new big rooms or floors.
+
+## Phase 4: story
+
+### The thread through the game
+
+1. **Corvin from chapter one.** A crow watches from the ruin's arch as Pip arrives, and a black feather lies by Gravelmaw's dais after the fight. In chapter two, Pell mentions a crow asking him about the old songs. When Corvin appears in chapter three, the player has met him already.
+2. **The Old Song, in verses.** One carved verse in every dungeon and in some hidden places outdoors (about twelve in all), collected into a new pack page. Together they tell how the five stones were set in the Vault to keep the year, and how a young crow who called for the seasons again and again was never answered. That sets up his last line ("Nothing ever came when I called"). Finding all the verses opens one last room in the Vault (a Heart Piece, or a quiet scene with Corvin before the fight).
+3. **Villagers who change.** Give each Bramblewick villager a small arc across the six chapters, not just new lines. For example, Wren goes from wanting to come along, to helping (the flower quest), to standing guard at the festival. Mira's shop grows. Tobbin teaches Pip to fish (Phase 6).
+
+### Between the chapters
+
+At present each chapter begins as soon as the last one ends. Add a short **interlude** at each chapter start: a scene in the village (a feast, the festival being built, the rain starting) and one new errand that leads to the next land. This gives the story some breathing space.
+
+### After the ending
+
+The save carries on after the credits, so give it things to do:
+
+- **a completion tracker** on the title screen's save summary and in the pack: hearts, shells, verses, quests, charms, as a percentage
+- **the Year's Trial** in the Vault: the four guardians and the old bosses fought again, one after another, with a reward at the end
+- Corvin, as a sweeper, with a post-game errand of his own: he wants to apologise to every land's people, and Pip helps him
+
+## Phase 5: boss and creature animation
+
+Every model is built in code from spheres, boxes and pyramids, and animated by moving whole meshes in `Draw`. The bosses that look best (Gravelmaw's arms and head, Shiverclaw's legs and claws, the birds' wings) are the ones split into parts. The plan is to give every boss that treatment, using a small shared helper so it doesn't have to be hand-written each time.
+
+1. **A small rig helper** (in Core): a model made of named parts, each with a pivot point and a parent (body → head → jaw, body → leg → paw). A pose sets each part's rotation, and poses blend over a few frames, so a boss eases from walking into its wind-up instead of snapping. This stays simple transform maths on the meshes, with no change to the renderer.
+2. **Poses for every state that matters in a fight:** idle (breathing), walk or run cycle, **wind-up** (the telegraph that tells Pip what's coming), attack, hurt, dazed, death. Clear wind-ups are a gameplay matter as well as a looks one: they're how a player learns a boss.
+3. **Bosses, worst first:**
+
+| Boss | Now | Rework |
+|---|---|---|
+| **Rimefang** | one mesh; reads as a bear | rebuild as a wolf: leaner, longer body, longer legs, a long snout, tall ears, a big bushy tail. Four legs in a trot cycle, a low crouch with the tail stiff before the lunge, a skid on the ice when it misses, its head shaking when dazed on the shield |
+| **Snapjaw** | one mesh, separate flipped mesh | legs paddling as it walks, the head pulling back into the shell before a charge, legs waving when flipped, the jaw snapping |
+| **Gulper** | body and tongue; squash and stretch | back legs that fold and kick out on the leap, a throat that puffs while he's winded, eyes that blink |
+| **Old Hollowhat** | body and hat; hops | straw arms swinging, a scurrying run after its hat, a startled pose when the hat blows off |
+| **Slagwyrm, Dredgemaw** | segments | a jaw that opens to spit or swallow, segments that ripple in a wave instead of following the head stiffly |
+| **Gravelmaw, Shiverclaw, Corvin, Stormwing, Thornroot** | already in parts | smaller touches: wind-ups and hurt poses, blending between states |
+
+4. **Ordinary foes next**, the most common first: slime squash, goblin and archer arm swings, the beetle's legs. New foes from Phase 2 are built on the rig from the start.
+5. **A model gallery for review:** a `gallery` test script that puts each boss in each pose in turn and saves a screenshot, so a change can be checked by eye without fighting through the dungeon. It doubles as a test that every pose draws without errors.
+
+None of this changes how a fight plays, so the play scripts shouldn't change, except where a boss's timing changes to fit a clearer wind-up. That should be a deliberate choice, made with the play scripts updated.
+
+## Phase 6: more to do
+
+### Mini-games, one per land
+
+| Land | Mini-game | Reward |
+|---|---|---|
+| Bramblewick | **fishing** with Tobbin: cast, wait, strike in time; a fish log with sizes | a Heart Piece for the biggest fish, gems |
+| Frostpeak | **the ice slide**: a timed run down the Upper Slopes | a glimmer shell, then a charm for a record time |
+| Cinder Peak | **the mine-cart run** in Dagny's mine | gems, a Heart Piece |
+| Gale Isles | **Bryn's kite race**: fly a kite through rings with the Gale Fan's wind | a Heart Piece (alongside her runaway kite) |
+| Mossbrook | **the reed archery range** at Reedholm | a bigger quiver |
+
+### Things to spend gems on
+
+- **Mira's shop grows** each chapter: a third tonic bottle, a stronger tonic, bait for fishing.
+- **Dagny forges a shield upgrade**: the **Mirror Shield**, which throws magic shots back. That gives the later bosses a second way to be fought.
+- **A charm bracelet** (a quest reward) to wear two charms at once.
+
+### More quests
+
+Aim for two quests per land, so about twenty in all. A good pattern is a quest that crosses lands, like the Long Swap, and one that needs the new mini-games or regions. The new settlements in Phase 2 give the quests their characters.
+
+## Suggested order
+
+| Step | What | Size |
+|---|---|---|
+| 0 | Play-test chapters four to six (done) | Sam |
+| 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence | medium |
+| 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper | medium |
+| 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
+| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) and the Sunken Ruin's east wing | large |
+| 4 | Fishing and the completion tracker | medium |
+| 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
+| 6 | Chapter interludes, villager arcs | medium |
+| 7 | Mirror Shield, charm bracelet, the remaining mini-games | medium |
+| 8 | Post-game: the Year's Trial, Corvin's apology errand | medium |
+
+Step 1b doesn't depend on anything else, so it can come at any point, or between bigger steps as a change of pace. Rimefang first: it's the clearest problem and the smallest fix.
+
+Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel better to play, it's better to find out there than after all five have grown.
+
+## Things to keep in mind
+
+- **Old saves must still load.** New regions and quests are found by flags that default to off. A cleared save should be able to go and find everything new without replaying a chapter.
+- **The music and sound stay warm and soft.** Each new region may want its own track (add it to `Audio.Tracks`).
+- **No hard-coded key names** in new text: use the action tokens.
+- **Keep the HUD in the corners.** The map page and the completion tracker belong in the pack, not on screen.
+- **Update the README** as each piece lands, and CLAUDE.md's "Where things stand".
+
+## Questions for Sam
+
+1. Bigger main maps, linked sub-areas behind warps, or a mix? (A mix is suggested: grow each land by about half, and put special places like the mine or the drowned forest behind warps.)
+2. Rebuild the existing dungeons' rooms, or only add wings? (Adding wings is suggested: it keeps the play scripts and what has been play-tested.)
+3. Which mini-games appeal? Fishing is the natural first one.
+4. Should the Old Song verses unlock anything in the Vault, and how much of Corvin's past should they tell?
+5. Is a post-game (the Year's Trial) wanted, or should the game end at the credits with exploration only?
+6. Which other bosses or foes look wrong or stiff in play? The animation list above comes from reading the code, so play-testing will turn up more.
