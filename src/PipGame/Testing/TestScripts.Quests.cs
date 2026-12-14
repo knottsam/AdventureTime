@@ -75,7 +75,7 @@ public static partial class TestScripts
             // a full quest log: every quest started, most unfinished, must still fit the page
             Do(a => { _flagsBefore = a.Save.Flags.ToHashSet(); foreach (var f in new[] { "q:lure:start", "q:lily:start", "q:lily:done", "q:purse:start", "q:pick:start", "got:pickaxe", "q:opal:start", "q:blade:start" }) a.Save.Set(f); }),
             Check(a => Quests.Log(a.Save).Count == 7, "seven quests in the log"),
-            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10),
+            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), // items, map, quests
             Shot("q4_full_quest_log"),
             Press(Btn.Inventory), Wait(10),
             Do(a => a.Save.Flags = _flagsBefore),
@@ -227,7 +227,7 @@ public static partial class TestScripts
             Talk(new Vector2(37.5f, 37.0f), North), AdvanceUntil(a => a.Save.Has("q:opal:done") && !a.Play.HasDialogue, 900, "opal given to Mira"),
             Check(a => a.Save.HeartPieces == 8 && a.Save.MaxHp == 18, "all eight pieces: two extra hearts"),
             Check(a => a.Save.MaxArrows == 50 && a.Save.MaxBombs == 30, "big quiver and bomb bag"),
-            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10),
+            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), // items, map, quests
             Shot("s_quest_log"),
             Press(Btn.Right), Wait(10),
             Shot("s_inventory"),

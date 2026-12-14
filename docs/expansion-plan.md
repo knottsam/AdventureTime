@@ -28,7 +28,7 @@ What is thin:
 
 Done on 2026-12-14: Sam has played the whole game, and it works well with little to report. Phase 1 can start without bug fixing first.
 
-## Phase 1: groundwork for bigger lands
+## Phase 1: groundwork for bigger lands (under way: draw culling, per-map random sequences and the map page done)
 
 These are engine changes with no new content. Bigger maps need them first.
 
@@ -49,9 +49,9 @@ Grow each land by about half to double its area (for example the meadow from 48 
 - **a small settlement or camp** with two or three NPCs, so the lands feel lived in
 - **a new foe**, not a recolour
 - **secrets for later items**, so every land is worth revisiting with every item, as jump and swim secrets already are
-- **two or three new Heart Pieces and glimmer shells**, keeping the totals tidy (for example 28 pieces making 7 hearts; 40 shells, with a fourth reward from Marlo)
+- **some of the existing Heart Pieces and glimmer shells moved out into the new regions**: the totals stay at 21 pieces and 30 shells, spread more thinly over more ground
 
-Ideas per land (to be agreed one at a time, as chapter six was):
+Ideas per land (Sam agreed these on 2026-12-14; the details of each are still to be agreed as each land is built, as chapter six was):
 
 | Land | New region | People | New foe | Later-item secrets |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel
 
 ## Questions for Sam
 
-1. Bigger main maps, linked sub-areas behind warps, or a mix? (A mix is suggested: grow each land by about half, and put special places like the mine or the drowned forest behind warps.)
+1. Bigger main maps, linked sub-areas behind warps, or a mix? **Answered: both.** Also agreed on 2026-12-14: the meadow first, the ideas per land, one new foe per land, and the Heart Piece and shell counts kept as they are. (A mix is suggested: grow each land by about half, and put special places like the mine or the drowned forest behind warps.)
 2. Rebuild the existing dungeons' rooms, or only add wings? (Adding wings is suggested: it keeps the play scripts and what has been play-tested.)
 3. Which mini-games appeal? Fishing is the natural first one.
 4. Should the Old Song verses unlock anything in the Vault, and how much of Corvin's past should they tell?

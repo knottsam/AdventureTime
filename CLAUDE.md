@@ -35,11 +35,11 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 
 - The exit code is 1 if any check failed; search the output for `FAIL`.
 - `tools/run-tests.sh` (Git Bash) builds to `$TEMP/pip-build` and runs every script eight at a time in about 20 seconds, slowest first, then prints one summary. Give names to run only those; `--no-build`, `-j N` and `--silent` as in its header. Output goes to `$TEMP/pip-tests/<name>` and `<name>.txt`. Under that load the game runs slower than real time, so a wait on background work (music building) must use `UntilSeconds`, not a frame count. About one full run in five takes about three minutes instead of 20 seconds: a few of the first scripts to start run very slowly while the rest run normally, and every check still passes. The cause is unknown (perhaps Windows throttling some game windows); it costs only time.
-- The 26 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving vale caves collect play5 play6 bigrooms floors. One after another they take about two minutes.
+- The 27 scripts: smoke menus action tour tour2 tour3 quests play play2 play3 checkpoint dialogue gale play4 quests4 spawns traps audio saving vale caves collect play5 play6 bigrooms floors world. One after another they take about two minutes.
 - In test mode the save and settings go to the `--out` folder (via `PIP_SAVE_DIR`), never Sam's real save. That save folder is emptied when a run starts, so re-running a script into the same folder starts fresh (otherwise Continue would top the title menu and the script would carry on the old game).
 - Shared helpers (in TestScripts.cs, or TestRunner.cs for the basic steps): `Do`, `Wait`, `Check`, `Until`, `Press`, `Move`, `PathTo`, `WalkTo`, `Fight`, `Hook`, `OpenChest`, `SkipDialogue`, `Teleport`, `Room`, `G(cx, cy, lx, ly)` (a point in dungeon room cx,cy), `Chapter2Start` to `Chapter6Start`, `Shot(name)`. Test mode only draws for screenshots, so checks on what's drawn (HUD fades, banners) wait with `Drawn(frames)`.
 - `Room` and `Teleport` into another dungeon room trigger the room-transition slide; teleport within the current room when that matters.
-- **The game's random numbers are one shared sequence** (`GameWorld.Rng`, seeded 1234). Changing how an enemy moves, or removing a single tree or boulder, can change drops and fights later in a long script. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
+- **Each map has its own random sequence** (`GameWorld.Rng`), restarted as the map loads from its name and how many times it has loaded (`GameWorld.SeedFor`). So a change to one map can no longer upset another, but within a map, changing how an enemy moves or removing a single tree or boulder can still change its drops and fights later on. When a script breaks far from the change, look for that before blaming the change; fix the script's fragile step (clear drops, kill bats first and so on) rather than the game.
 - `spawns` checks no enemy starts inside anything solid and no doorway is blocked; `traps` searches every map for spots Pip can reach but not leave (`TrapSearch.cs`), and with jump edges checks the Jump Feather opens nothing new on the older maps but the listed jump secrets (`JumpSecrets` in TestScripts.Systems.cs: and with swimming checks the Flippers open nothing but the listed `SwimSecrets` (same file), while the Sanctum has no traps at either water level and the Vault of Seasons none at any season (checked in `play6`). Add any new one there).
 - `audio` builds every sound offline and checks it (silence, clipping, loop clicks, stereo), then checks live playback. It always runs with real audio at zero volume, even with `--mute`; `--silent` does the same for any other script. Every script fails if the game asks for a music track missing from `Audio.Tracks`. `--dump-audio <dir>` writes all sounds to WAV for listening.
 
@@ -61,7 +61,7 @@ src/PipGame/
               (pause, Controls screen, inventory, game over) as partial-class files, MenuScenes (title,
               chapter endings)
   Testing/    TestRunner, TestScripts (list and helpers) with .Chapter1-.Chapter4, .Quests and
-              .Systems, .Vale, .Caves, .Collect, .Chapter5 (play5), .Chapter6 (play6), TrapSearch
+              .Systems, .Vale, .Caves, .Collect, .World, .Chapter5 (play5), .Chapter6 (play6), TrapSearch
 ```
 
 Conventions worth knowing:

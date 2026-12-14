@@ -39,6 +39,7 @@ public static partial class TestScripts
         "collect" => CollectTour(),
         "bigrooms" => BigRooms(),
         "floors" => Floors(),
+        "world" => WorldScript(),
         _ => Smoke(),
     };
 

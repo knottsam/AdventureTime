@@ -328,7 +328,7 @@ public static partial class TestScripts
             Check(a => a.Save.HeartPieces == hp + 1, "a heart piece from Hazel"),
             Talk(new Vector2(13.9f, 26.4f), North), Wait(20), Shot("v_pim_tips"), SkipDialogue(),
             Press(Btn.Inventory), Wait(10), Shot("v_pack_feather"),
-            Press(Btn.Right), Wait(10), Shot("v_quest_log"),
+            Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), Shot("v_quest_log"),
             Press(Btn.Inventory), Wait(10),
 
             Note("== Jump secrets on the older maps"),

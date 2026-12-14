@@ -263,11 +263,12 @@ public sealed partial class PlayScene
     }
 
     /// <summary>The pack's pages in the order Left and Right step through them (charms only once Pip has one).</summary>
-    private string[] PackPageList => S.AnyCharm ? new[] { "items", "quests", "charms", "controls" } : new[] { "items", "quests", "controls" };
+    private string[] PackPageList => S.AnyCharm ? new[] { "items", "map", "quests", "charms", "controls" } : new[] { "items", "map", "quests", "controls" };
 
     private static string PackPageTitle(string page) => page switch
     {
         "items" => "ITEMS",
+        "map" => "MAP",
         "quests" => "SIDE QUESTS",
         "charms" => "CHARMS",
         _ => "CONTROLS",
@@ -285,6 +286,7 @@ public sealed partial class PlayScene
     {
         switch (PackPageList[_invPage % PackPageList.Length])
         {
+            case "map": DrawMapPage(sb, size); return;
             case "quests": DrawQuests(sb, size); return;
             case "charms": DrawCharms(sb, size); return;
             case "controls": DrawPackControls(sb, size); return;
@@ -436,6 +438,112 @@ public sealed partial class PlayScene
         string help = In.Expand("Pip can wear one charm at a time. Each small cave in the five lands keeps one; the rest are rewards.\n\nUp / Down: choose.\n{Interact}: wear it, or take it off.");
         ui.Font.Draw(sb, ui.Font.Wrap(help, 2, 320), new Vector2(rx, r.Y + 200), ink, 2, false);
         ui.Font.Draw(sb, $"Found {SaveData.Charms.Count(S.HasCharm)} of {SaveData.Charms.Length}", new Vector2(rx, r.Bottom - 72), ink, 3, false);
+        ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
+    }
+
+    // ------------------------------------------------------------ map page
+    /// <summary>The land Pip last walked in: the map page shows it from a dungeon or cave beneath it, as it was left (flooded, bridged and so on).</summary>
+    private Map _lastLand;
+    private Map _builtLand; // a land built just for the page, when the game was loaded underground
+
+    /// <summary>The land the map page shows: the one Pip is in, or the one above the dungeon or cave he's in.</summary>
+    /// <summary>The pack page showing, or null with the pack shut (for the tests).</summary>
+    internal string OpenPackPage => _overlay == Overlay.Inventory ? PackPageList[_invPage % PackPageList.Length] : null;
+
+    internal Map MapPageLand()
+    {
+        if (!World.Map.IsDungeon) return World.Map;
+        string land = Maps.LandOf(World.Map.Name);
+        if (_lastLand?.Name == land) return _lastLand;
+        if (_builtLand?.Name != land) _builtLand = Maps.Build(land).Map;
+        return _builtLand;
+    }
+
+    /// <summary>Where Pip is on the map page's land: where he stands, or the door he went down through.</summary>
+    internal Vector2? MapPagePip(Map land)
+    {
+        if (World.Map == land) return World.Player.Pos;
+        string via = World.Map.Name == "vault" ? "dungeon" : World.Map.Name; // the vault is reached through the Sunken Ruin
+        var door = land.Warps.FirstOrDefault(w => w.TargetMap == via);
+        return door == null ? null : new Vector2(door.Area.Center.X, door.Area.Center.Y);
+    }
+
+    private void DrawMapPage(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), new Color(20, 10, 30) * 0.6f);
+        var r = new Rectangle(size.X / 2 - 560, size.Y / 2 - 300, 1120, 600);
+        ui.DrawPanel(sb, r);
+        var ink = new Color(60, 40, 50);
+        var soft = new Color(100, 68, 84);
+        var accent = new Color(240, 128, 46);
+
+        var m = MapPageLand();
+        int b = SaveData.ExploreBlock, bw = (m.W + b - 1) / b;
+        // the land scaled to fit, a whole number of pixels a tile so it stays crisp
+        var area = new Rectangle(r.X + 40, r.Y + 40, 740, r.Height - 80);
+        int px = Math.Max(2, Math.Min(area.Width / m.W, area.Height / m.H));
+        var o = new Point(area.X + (area.Width - m.W * px) / 2, area.Y + (area.Height - m.H * px) / 2);
+        ui.Rect(sb, new Rectangle(o.X - 4, o.Y - 4, m.W * px + 8, m.H * px + 8), ink * 0.5f);
+        bool grey = Vault.ColourGone(S);
+        var unseen = new Color(218, 200, 172);
+        int seenBlocks = 0, blocks = 0;
+        for (int by = 0; by * b < m.H; by++)
+        for (int bx = 0; bx < bw; bx++)
+        {
+            blocks++;
+            bool seen = S.IsExplored(m.Name, bx, by, bw);
+            if (!seen)
+            {
+                ui.Rect(sb, new Rectangle(o.X + bx * b * px, o.Y + by * b * px, Math.Min(b, m.W - bx * b) * px, Math.Min(b, m.H - by * b) * px), unseen);
+                continue;
+            }
+            seenBlocks++;
+            for (int y = by * b; y < Math.Min(m.H, (by + 1) * b); y++)
+            for (int x = bx * b; x < Math.Min(m.W, (bx + 1) * b); x++)
+            {
+                var c = Map.MapColour(m[x, y]);
+                if (grey) c = Renderer3D.Desaturate(c, Map.FullGrey);
+                ui.Rect(sb, new Rectangle(o.X + x * px, o.Y + y * px, px, px), c);
+            }
+        }
+
+        // doors: into a dungeon or cave (red), or on to another land (white); only where Pip has looked
+        foreach (var w in m.Warps)
+        {
+            var at = w.Area.Center;
+            if (!S.IsExplored(m.Name, at.X / b, at.Y / b, bw)) continue;
+            bool under = Maps.IsDungeonMap(w.TargetMap);
+            var c = new Rectangle(o.X + w.Area.X * px + w.Area.Width * px / 2 - 6, o.Y + w.Area.Y * px + w.Area.Height * px / 2 - 6, 12, 12);
+            ui.Rect(sb, new Rectangle(c.X - 2, c.Y - 2, c.Width + 4, c.Height + 4), ink);
+            ui.Rect(sb, c, under ? new Color(200, 56, 64) : new Color(250, 246, 236));
+        }
+
+        var pip = MapPagePip(m);
+        if (pip.HasValue)
+        {
+            var p = new Point(o.X + (int)(pip.Value.X * px), o.Y + (int)(pip.Value.Y * px));
+            bool on = (int)(World.Time * 3) % 2 == 0;
+            ui.Rect(sb, new Rectangle(p.X - 9, p.Y - 9, 18, 18), ink);
+            ui.Rect(sb, new Rectangle(p.X - 7, p.Y - 7, 14, 14), on ? new Color(250, 150, 60) : new Color(255, 214, 140));
+        }
+
+        int rx = r.X + 810;
+        ui.Font.Draw(sb, ui.Font.Wrap(m.DisplayName.ToUpperInvariant(), 3, 280), new Vector2(rx, r.Y + 40), accent, 3, false);
+        int ly = r.Y + 140;
+        void Key(Color c, string what)
+        {
+            ui.Rect(sb, new Rectangle(rx - 2, ly - 2, 20, 20), ink);
+            ui.Rect(sb, new Rectangle(rx, ly, 16, 16), c);
+            ui.Font.Draw(sb, what, new Vector2(rx + 30, ly), ink, 2, false);
+            ly += 34;
+        }
+        Key(new Color(250, 150, 60), "Pip");
+        Key(new Color(200, 56, 64), "Dungeon or cave");
+        Key(new Color(250, 246, 236), "The road on");
+        Key(unseen, "Not explored yet");
+        int pct = blocks == 0 ? 0 : seenBlocks * 100 / blocks;
+        ui.Font.Draw(sb, $"Explored {pct}%", new Vector2(rx, r.Bottom - 72), ink, 3, false);
         ui.Font.DrawCentered(sb, PackPageHint(), new Vector2(r.Center.X, r.Bottom - 22), soft, 2);
     }
 

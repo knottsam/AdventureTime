@@ -50,13 +50,14 @@ public static partial class TestScripts
         AdvanceUntil(a => done(a), 1200, what),
     });
 
-    /// <summary>Opens the pack and takes a picture of each of its three pages (it opens on whichever was last shown).</summary>
+    /// <summary>Opens the pack and takes a picture of each of its pages (it opens on whichever was last shown).</summary>
     private static Step[] PackPages(string name) => new[]
     {
         Press(Btn.Inventory), Wait(10), Drawn(2), Shot(name + "_page1"),
         Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page2"),
         Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page3"),
         Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page4"),
+        Press(Btn.Right), Wait(10), Drawn(2), Shot(name + "_page5"),
         Press(Btn.Inventory), Wait(10),
     };
 
@@ -142,7 +143,7 @@ public static partial class TestScripts
             TalkTo("Marlo", a => a.Save.Has("q:shells:start") && !a.Play.HasDialogue, "Marlo tells Pip about the shells"),
             TalkTo("Marlo", a => !a.Play.HasDialogue, "and with three, just says how many"),
             Check(a => !a.Save.Has("shells:10") && a.Save.MaxTonics == 1, "no reward yet"),
-            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10),
+            Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), // items, map, quests
             Drawn(2), Shot("s_quests_page"),
             Check(a => Quests.Log(a.Save).Any(q => q.Title == "Marlo's Glimmer Shells" && q.Status.Contains("3 of 30") && q.Status.Contains("reward at 10")), "the side quests list the shells"),
             Press(Btn.Inventory), Wait(10),

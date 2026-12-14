@@ -107,6 +107,7 @@ public sealed partial class PlayScene : IScene
         var def = Maps.Build(map);
         World.Load(def, pos, facing);
         S.Map = map;
+        if (!World.Map.IsDungeon) _lastLand = World.Map;
         if (World.Map.IsDungeon && Vector2.Distance(pos, Maps.BossCheckpoint(map)) < 0.01f)
         {
             // Pip fought through this room to reach the boss door: don't refill it on a respawn.
@@ -195,7 +196,7 @@ public sealed partial class PlayScene : IScene
                 return;
             case Overlay.Inventory:
                 {
-                    // pages: items, side quests, charms once Pip has one, and controls
+                    // pages: items, the map, side quests, charms once Pip has one, and controls
                     int pages = PackPageList.Length;
                     if (_invPage >= pages) _invPage = 0;
                     if (In.Pressed(Btn.Right) || In.Pressed(Btn.Swap)) { _invPage = (_invPage + 1) % pages; _app.Audio.Play("menu"); }

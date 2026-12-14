@@ -51,6 +51,7 @@ public sealed class GameWorld : IDisposable
     public readonly Camera Camera = new();
     public readonly List<Particle> Particles = new();
     public float Time;
+    /// <summary>The random sequence for drops and fights: restarted for each map as it loads (see MapSeed).</summary>
     public Random Rng = new(1234);
 
     // Dungeon room handling
@@ -83,6 +84,7 @@ public sealed class GameWorld : IDisposable
         Particles.Clear();
         RoomEntered = null;
         Map = def.Map;
+        Rng = new Random(MapSeed(Map.Name));
         // while Corvin has the stones, the colour drains out of every land (but not the dungeons and caves)
         Map.Greyed = AllowGrey && !Map.IsDungeon && Vault.ColourGone(Save);
         Static = Map.BuildStatic(App.Renderer);
@@ -99,6 +101,41 @@ public sealed class GameWorld : IDisposable
         Camera.Target = CameraGoal();
         RoomEntryPos = playerPos;
         RoomEntryFacing = facing;
+    }
+
+    /// <summary>The pack's map page fills in with whatever of a land has been on screen.</summary>
+    private void Explore()
+    {
+        if (Map.IsDungeon || App.Play?.World != this || HidePlayer) return;
+        int b = SaveData.ExploreBlock, bw = (Map.W + b - 1) / b, bh = (Map.H + b - 1) / b;
+        var c = Camera.Target;
+        for (int by = (int)MathF.Floor((c.Z - 6) / b); by <= (int)MathF.Floor((c.Z + 6) / b); by++)
+        for (int bx = (int)MathF.Floor((c.X - 10) / b); bx <= (int)MathF.Floor((c.X + 10) / b); bx++)
+            Save.Explore(Map.Name, bx, by, bw, bh);
+    }
+
+    private readonly Dictionary<string, int> _loads = new();
+
+    /// <summary>
+    /// Each map starts its own random sequence when it loads, from its name and how many times it has been
+    /// loaded: what happens in one land (a tree moved, a fight changed) can't change the drops in another.
+    /// </summary>
+    private int MapSeed(string name)
+    {
+        _loads.TryGetValue(name, out int n);
+        _loads[name] = n + 1;
+        return Seed = SeedFor(name, n);
+    }
+
+    /// <summary>The seed the current map's random sequence started from.</summary>
+    public int Seed { get; private set; }
+
+    /// <summary>The seed for a map's nth load (counting from 0).</summary>
+    public static int SeedFor(string name, int load)
+    {
+        uint h = 2166136261; // FNV-1a: string.GetHashCode differs from run to run
+        foreach (char c in name) h = (h ^ c) * 16777619;
+        return (int)(h & 0x7FFFFFFF) ^ (load * 7919);
     }
 
     public void RebuildStatic()
@@ -183,6 +220,7 @@ public sealed class GameWorld : IDisposable
 
         UpdateRoom(false);
         UpdateParticles(dt);
+        Explore();
 
         // camera
         var goal = CameraGoal();

@@ -100,8 +100,37 @@ public sealed class SaveData
         Equipped = owned[(i + 1) % owned.Count];
     }
 
+    /// <summary>
+    /// What Pip has seen of each land, for the pack's map page: one character per block of
+    /// <see cref="ExploreBlock"/> tiles, row by row, '1' seen and '0' not. "*" is a land seen whole.
+    /// </summary>
+    public Dictionary<string, string> Explored { get; set; } = new();
+    public const int ExploreBlock = 4;
+
+    public bool IsExplored(string map, int bx, int by, int blocksW) =>
+        Explored.TryGetValue(map, out var s) && (s == "*" || (bx >= 0 && by >= 0 && bx < blocksW && by * blocksW + bx < s.Length && s[by * blocksW + bx] == '1'));
+
+    /// <summary>Marks a block of a land seen; true if it wasn't before.</summary>
+    public bool Explore(string map, int bx, int by, int blocksW, int blocksH)
+    {
+        if (bx < 0 || by < 0 || bx >= blocksW || by >= blocksH) return false;
+        Explored.TryGetValue(map, out var s);
+        if (s == "*") return false;
+        if (s == null || s.Length != blocksW * blocksH) s = new string('0', blocksW * blocksH); // a land that has grown starts again
+        int i = by * blocksW + bx;
+        if (s[i] == '1') return false;
+        var c = s.ToCharArray();
+        c[i] = '1';
+        Explored[map] = new string(c);
+        return true;
+    }
+
     private void Migrate()
     {
+        // Saves from before the map page: a land whose dungeon or cave Pip has been in counts as seen whole.
+        foreach (var (land, under) in World.Maps.Underground)
+            if (!Explored.ContainsKey(land) && Flags.Any(f => under.Any(u => f.StartsWith($"room:{u}:"))))
+                Explored[land] = "*";
         if (SmallKeys > 0) AddKeys("dungeon", SmallKeys);
         if (BigKey) Set("bigkey:dungeon");
         SmallKeys = 0;

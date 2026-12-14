@@ -130,7 +130,7 @@ public static partial class TestScripts
 
             Note("== Gust Hollow (Gale Isles): Gale Fan"),
             Do(a => a.Play.WarpTo("galeisles", new Vector2(40.5f, 26.6f), North)), Wait(80),
-            ClearFoes(8),
+            ClearFoes(20), Heal(), Wait(40), // a hawk dives in from well off screen
             Shot("c_gust_outside"),
             Equip("fan"),
             Gust(North),

@@ -178,12 +178,21 @@ public sealed class Renderer3D
         Device.RasterizerState = CullBack;
     }
 
+    /// <summary>How many static chunks, and how many of their vertices, the last DrawStatic drew (tests check the culling with these).</summary>
+    public int StaticChunksDrawn, StaticVertsDrawn;
+
     public void DrawStatic(StaticBatch batch, Func<Point, bool> roomVisible = null)
     {
         _fx.World = Matrix.Identity;
+        // only what the camera can see: a big land is drawn a few chunks at a time
+        var view = new BoundingFrustum(View * Projection);
+        StaticChunksDrawn = StaticVertsDrawn = 0;
         foreach (var chunk in batch.Chunks)
         {
             if (chunk.Key.HasValue && roomVisible != null && !roomVisible(chunk.Key.Value)) continue;
+            if (view.Contains(chunk.Bounds) == ContainmentType.Disjoint) continue;
+            StaticChunksDrawn++;
+            StaticVertsDrawn += (chunk.Main?.VertexCount ?? 0) + (chunk.Outline?.VertexCount ?? 0);
             if (chunk.Main != null)
             {
                 Device.RasterizerState = CullBack;
@@ -211,7 +220,8 @@ public sealed class StaticBatch : IDisposable
     {
         public VertexBuffer Main;
         public VertexBuffer Outline;
-        public Point? Key; // dungeon room this chunk belongs to (null = always drawn)
+        public Point? Key; // dungeon room this chunk belongs to (null = drawn whenever it's in view)
+        public BoundingBox Bounds; // everything in it, outlines included: a chunk out of view isn't drawn
     }
 
     public readonly List<Chunk> Chunks = new();
@@ -245,7 +255,11 @@ public sealed class StaticBatch : IDisposable
     public void Flush(Point? key = null)
     {
         if (_main.Count == 0 && _outline.Count == 0) return;
-        var c = new Chunk { Key = key };
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        foreach (var v in _main) { min = Vector3.Min(min, v.Position); max = Vector3.Max(max, v.Position); }
+        foreach (var v in _outline) { min = Vector3.Min(min, v.Position); max = Vector3.Max(max, v.Position); }
+        var c = new Chunk { Key = key, Bounds = new BoundingBox(min, max) };
         if (_main.Count > 0)
         {
             c.Main = new VertexBuffer(_device, typeof(VertexPositionColor), _main.Count, BufferUsage.WriteOnly);

@@ -66,6 +66,22 @@ public static class Maps
 
     public static bool IsDungeonMap(string name) => name is "dungeon" or "icetemple" or "emberkeep" or "windspire" or "burrow" or "sanctum" or "vault" || Caves.Is(name);
 
+    /// <summary>The five outdoor lands: the ones the pack's map page shows.</summary>
+    public static readonly string[] Lands = { "overworld", "frostpeak", "cinder", "galeisles", "mossbrook" };
+
+    /// <summary>The dungeons and caves whose doors open onto each land.</summary>
+    public static readonly Dictionary<string, string[]> Underground = new()
+    {
+        ["overworld"] = new[] { "dungeon", "vault", "foxglove" },
+        ["frostpeak"] = new[] { "icetemple", "icicle" },
+        ["cinder"] = new[] { "emberkeep", "smoke" },
+        ["galeisles"] = new[] { "windspire", "gust" },
+        ["mossbrook"] = new[] { "burrow", "sanctum", "glowworm" },
+    };
+
+    /// <summary>The land a map is in or under (itself for a land).</summary>
+    public static string LandOf(string map) => Lands.Contains(map) ? map : Underground.FirstOrDefault(kv => kv.Value.Contains(map)).Key ?? "overworld";
+
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
     public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 

@@ -109,6 +109,31 @@ public sealed class Map
         }
     }
 
+    /// <summary>A tile's colour on the pack's map page: flat and a little muted, like an inked chart.</summary>
+    public static Color MapColour(Tile t) => t switch
+    {
+        Tile.Grass => new(122, 176, 96),
+        Tile.Flowers => new(140, 186, 106),
+        Tile.Path or Tile.RuinFloor or Tile.Floor or Tile.Carpet => new(214, 186, 134),
+        Tile.Cliff or Tile.Wall or Tile.WallLow => new(128, 112, 104),
+        Tile.Water => new(92, 150, 210),
+        Tile.Tree => new(64, 118, 70),
+        Tile.Pine => new(52, 102, 72),
+        Tile.Boulder => new(146, 138, 128),
+        Tile.Fence or Tile.Bridge or Tile.Boardwalk => new(160, 118, 76),
+        Tile.Solid => new(176, 140, 104),
+        Tile.Pit or Tile.Void => new(52, 46, 58),
+        Tile.Snow => new(236, 240, 246),
+        Tile.Ice => new(184, 220, 242),
+        Tile.Ash => new(108, 96, 96),
+        Tile.Lava => new(232, 112, 52),
+        Tile.Sky => new(196, 222, 240),
+        Tile.Stone => new(150, 150, 146),
+        Tile.Silt => new(132, 118, 88),
+        Tile.Vines => new(96, 150, 70),
+        _ => new(122, 176, 96),
+    };
+
     /// <summary>Water, or something standing in it: banks are drawn where wet meets dry.</summary>
     public static bool IsWet(Tile t) => t is Tile.Water or Tile.Stone or Tile.Boardwalk;
 
@@ -267,18 +292,36 @@ public sealed class Map
         }
         else
         {
-            var tb = new MeshBuilder();
-            for (int y = 0; y < H; y++)
-            for (int x = 0; x < W; x++)
-                AddTile(tb, x, y);
-            batch.Add(tb.Build(), Matrix.Identity, outline: false);
-            foreach (var p in Props)
+            // chunks a room's size, so only those near the camera are drawn: what lets a land grow big
+            var props = Props.GroupBy(p => ChunkOf(p.World.Translation)).ToDictionary(g => g.Key, g => g.ToList());
+            int cw = (W + RoomW - 1) / RoomW, ch = (H + RoomH - 1) / RoomH;
+            for (int cy = 0; cy < ch; cy++)
+            for (int cx = 0; cx < cw; cx++)
+            {
+                var tb = new MeshBuilder();
+                for (int y = cy * RoomH; y < Math.Min(H, (cy + 1) * RoomH); y++)
+                for (int x = cx * RoomW; x < Math.Min(W, (cx + 1) * RoomW); x++)
+                    AddTile(tb, x, y);
+                batch.Add(tb.Build(), Matrix.Identity, outline: false);
+                if (props.Remove(new Point(cx, cy), out var here))
+                    foreach (var p in here)
+                        batch.Add(p.Mesh, p.World, p.Tint, p.Outline);
+                batch.Flush();
+            }
+            // props past the map's edge (the forest rim's overhang, say) go in a chunk of their own
+            foreach (var p in props.Values.SelectMany(l => l))
                 batch.Add(p.Mesh, p.World, p.Tint, p.Outline);
             batch.Flush();
         }
         r.Ambient = prevAmbient;
         r.Grey = prevGrey;
         return batch;
+    }
+
+    private Point ChunkOf(Vector3 at)
+    {
+        var c = CellOf(new Vector2(at.X, at.Z));
+        return c.X >= 0 && c.Y >= 0 && c.X * RoomW < W && c.Y * RoomH < H ? c : new Point(-1, -1);
     }
 
     /// <summary>Runs a piece of drawing with a room's own theme in place of the map's, if it has one.</summary>
