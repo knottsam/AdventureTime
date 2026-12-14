@@ -66,6 +66,45 @@ public static partial class TestScripts
         }
     }
 
+    /// <summary>
+    /// Every tile Pip can walk to from a spot with no items but the sword: round water, trees and
+    /// rock, and stopped by an ice wall or a cracked boulder. For checking the new ground opens no
+    /// way round a barrier the story puts in Pip's path.
+    /// </summary>
+    private static HashSet<Point> WalkReach(GameWorld w, Vector2 from)
+    {
+        var m = w.Map;
+        var wall = new HashSet<Point>();
+        foreach (var e in w.Entities.Where(e => !e.Dead && e is IceBarrier or CrackedWall))
+        {
+            var h = e.CollHalf;
+            for (int y = (int)MathF.Floor(e.Pos.Y - h.Y); y <= (int)MathF.Floor(e.Pos.Y + h.Y - 0.01f); y++)
+                for (int x = (int)MathF.Floor(e.Pos.X - h.X); x <= (int)MathF.Floor(e.Pos.X + h.X - 0.01f); x++)
+                    wall.Add(new Point(x, y));
+        }
+        var start = new Point((int)from.X, (int)from.Y);
+        var seen = new HashSet<Point> { start };
+        var q = new Queue<Point>();
+        q.Enqueue(start);
+        while (q.Count > 0)
+        {
+            var p = q.Dequeue();
+            foreach (var d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) })
+            {
+                var n = new Point(p.X + d.X, p.Y + d.Y);
+                if (n.X < 0 || n.Y < 0 || n.X >= m.W || n.Y >= m.H || seen.Contains(n) || wall.Contains(n)) continue;
+                var t = m[n.X, n.Y];
+                if (Map.IsSolid(t) || Map.IsHole(t)) continue;
+                seen.Add(n);
+                q.Enqueue(n);
+            }
+        }
+        return seen;
+    }
+
+    private static bool Reaches(HashSet<Point> reach, GameWorld w, string target) =>
+        w.Map.Warps.Where(x => x.TargetMap == target).Any(x => Enumerable.Range(x.Area.X, x.Area.Width).Any(px => Enumerable.Range(x.Area.Y, x.Area.Height).Any(py => reach.Contains(new Point(px, py)))));
+
     private static List<Step> FarmTour()
     {
         FieldMole held = null;
@@ -73,12 +112,27 @@ public static partial class TestScripts
         return new List<Step>
         {
             Wait(30),
+            // ---------------- the new ground opens no way round chapter one's barriers
+            Note("== no way round the ice wall or the flooded ford"),
+            Do(a =>
+            {
+                a.Save = new SaveData { HasSword = true, HasShield = true, MaxHp = 6, Hp = 6, Chapter = 1 };
+                a.Play.Begin("overworld", Maps.NewGameStart, North, false);
+            }),
+            Wait(30),
+            Check(a =>
+            {
+                var reach = WalkReach(W(a), Maps.NewGameStart);
+                bool frost = Reaches(reach, W(a), "frostpeak"), moss = Reaches(reach, W(a), "mossbrook");
+                Console.WriteLine($"[farm] chapter one on foot: {reach.Count} tiles, Frostpeak {frost}, Mossbrook {moss}, the farm {reach.Contains(new Point(56, 33))}, the orchard {Reaches(reach, W(a), "orchard")}");
+                return !frost && !moss && reach.Contains(new Point(56, 33)) && Reaches(reach, W(a), "orchard");
+            }, "in chapter one the farm and orchard can be walked to, but not Frostpeak past the ice or Mossbrook past the ford"),
             Chapter3Start("overworld", Maps.NewGameStart, North),
             Wait(30),
             Check(a => W(a).Map.W == Maps.MeadowW && W(a).Map.H == Maps.MeadowH, "the meadow has grown to 68 by 56"),
-            Check(a => W(a).Map.Warps.Any(w => w.TargetMap == "frostpeak" && w.Area.X == Maps.MeadowW - 1)
+            Check(a => W(a).Map.Warps.Any(w => w.TargetMap == "frostpeak" && w.Area.X == 47)
                 && W(a).Map.Warps.Any(w => w.TargetMap == "mossbrook" && w.Area.Y == Maps.MeadowH - 1)
-                && W(a).Map.Warps.Any(w => w.TargetMap == "orchard"), "the trails to Frostpeak and Mossbrook run to the new edges, and one leads to the orchard"),
+                && W(a).Map.Warps.Any(w => w.TargetMap == "orchard"), "the Frostpeak trail ends where it always did, the Mossbrook road runs to the new south edge, and a trail leads to the orchard"),
 
             // ---------------- an older save's map page keeps what it saw of the smaller meadow
             Note("== the map page after the meadow grew"),
@@ -121,6 +175,8 @@ public static partial class TestScripts
             Check(a => held.Hp == 1, "and then the sword lands"),
             Do(a => { P(a).Pos = new Vector2(38.5f, 44.6f); P(a).Facing = South; P(a).StopMomentum(); }),
             Until(a => held.Underground, 300, "the struck mole ducks back down"),
+            Wait(240),
+            Check(a => FieldMoles(a).All(m => m.Underground) && !W(a).All<EnemyShot>().Any(), "moles leave Pip alone on the track outside their fence"),
 
             TalkTo("Burdock", a => a.Save.Has(Farm.MolesStart) && !a.Play.HasDialogue, "Burdock asks Pip to clear the moles"),
             Check(a => Quests.Log(a.Save).Any(q => q.Title == "Moles in the Turnips" && !q.Done), "the errand is in the quest log"),

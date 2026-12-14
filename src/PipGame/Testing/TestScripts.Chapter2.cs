@@ -143,7 +143,7 @@ public static partial class TestScripts
             Press(Btn.Interact), Wait(10), SkipDialogue(),
             Until(a => a.Save.Has("ice_melted"), 400, "ice melted"),
             Shot("q_melted"),
-            WalkTo(new Vector2(Maps.MeadowW - 0.4f, 19.9f), 900, 0.2f),
+            WalkTo(new Vector2(47.6f, 19.9f), 300, 0.2f),
             Until(a => W(a).Map.Name == "frostpeak", 120, "arrived at Frostpeak"),
             Wait(40),
             Shot("q_frostpeak"),

@@ -187,6 +187,8 @@ public static partial class Models
         b.SetColor(new Color(24, 26, 36)).Box(V(-0.3f, 0.55f, 0), V(0.42f, 0.5f, 1.96f));
         b.SetColor(Pal.Stone);
         for (int i = 0; i < 5; i++) b.Box(V(-0.52f, 0.82f, -0.8f + i * 0.4f), V(0.06f, 0.2f, 0.34f));
+        b.SetColor(Pal.Stone).Box(V(-0.42f, 1.42f, 0), V(0.16f, 0.24f, 2.0f)); // a low parapet over the mouth, so it reads as a culvert
+        b.SetColor(Pal.StoneDark).Box(V(-0.42f, 1.55f, 0), V(0.18f, 0.04f, 2.02f));
         b.SetColor(Pal.Moss).Box(V(-0.4f, 1.31f, 0.4f), V(0.3f, 0.05f, 0.8f));
         MillRace = b.Build();
 
@@ -195,10 +197,9 @@ public static partial class Models
         for (int i = 0; i < 4; i++)
         {
             b.Push(Rz(i * MathHelper.PiOver2 + MathHelper.PiOver4));
-            b.SetColor(Pal.WoodDark).Box(V(0, 0.95f, 0), V(0.09f, 1.9f, 0.07f));
-            b.SetColor(new Color(244, 234, 210)).Box(V(0.19f, 1.1f, 0.03f), V(0.3f, 1.5f, 0.02f));
-            b.SetColor(Pal.Wood);
-            for (int k = 0; k < 4; k++) b.Box(V(0.19f, 0.45f + k * 0.42f, 0.05f), V(0.34f, 0.04f, 0.02f));
+            b.SetColor(Pal.WoodDark).Box(V(0, 0.95f, 0), V(0.07f, 1.9f, 0.06f));
+            b.SetColor(new Color(244, 234, 210)).Box(V(0.27f, 1.12f, 0.03f), V(0.46f, 1.5f, 0.02f));
+            b.SetColor(new Color(226, 212, 184)).Box(V(0.27f, 1.12f, 0.045f), V(0.46f, 0.05f, 0.01f)); // a seam across the canvas
             b.Pop();
         }
         b.SetColor(Pal.WoodDark).Sphere(V(0, 0, 0.06f), 0.14f, 7, 4);

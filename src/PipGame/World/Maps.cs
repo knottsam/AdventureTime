@@ -129,11 +129,11 @@ public static class Maps
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     /// <summary>Arriving back from the Old Orchard, at the meadow end of the north-west trail.</summary>
     public static readonly Vector2 OrchardTrailPos = new(1.8f, 4.0f);
-    public static readonly Vector2 EastTrailPos = new(MeadowW - 4.0f, 19.9f);
+    public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
     /// <summary>Arriving back from Mossbrook Vale, at the south edge of the village.</summary>
     public static readonly Vector2 SouthTrailPos = new(27.0f, MeadowH - 1.8f);
-    /// <summary>The ford on the south road, flooded until chapter one is over.</summary>
-    public static readonly Rectangle SouthFord = new(26, 40, 2, 2);
+    /// <summary>The ford on the south road, flooded until chapter one is over: south of where the track from Bramble Farm joins the road, so the farm is no way round it.</summary>
+    public static readonly Rectangle SouthFord = new(26, 46, 2, 2);
 
     private static float Hash(int x, int y, int salt = 0)
     {
@@ -236,19 +236,19 @@ public static class Maps
         E.Add(new Pickup(ItemKind.HeartPiece, C(44, 13), "hp_nook"));
         m.AddProp(Models.Stump, Matrix.CreateTranslation(42.5f, 0, 21.5f));
         m[42, 21] = Tile.Solid;
-        // the east trail to Frostpeak, sealed by ice until the Sunstone is found; it runs on past the
-        // north gate of Bramble Farm, with thick woods to the north of it
-        for (int y = 12; y <= 18; y++)
+        // the east trail to Frostpeak, sealed by ice until the Sunstone is found; thick woods beyond it
+        // cover the ground north of Bramble Farm, so there's no way round the ice
+        for (int y = 12; y <= 21; y++)
             for (int x = 48; x < m.W - 2; x++)
                 m[x, y] = Hash(x, y) < 0.5f ? Tile.Tree : Tile.Pine;
-        m.Fill(43, 19, m.W - 1, 20, Tile.Path);
-        for (int x = 43; x < m.W; x++)
+        m.Fill(43, 19, 47, 20, Tile.Path);
+        for (int x = 43; x <= 47; x++)
         {
             m[x, 18] = Hash(x, 18) < 0.5f ? Tile.Tree : Tile.Pine;
             m[x, 21] = Hash(x, 21) < 0.5f ? Tile.Tree : Tile.Pine;
         }
         E.Add(new IceBarrier(new Vector2(45.5f, 20f)));
-        m.Warps.Add(new Warp { Area = new Rectangle(m.W - 1, 19, 1, 2), TargetMap = "frostpeak", TargetPos = Frostpeak.EntryPos, TargetFacing = MathHelper.PiOver2 });
+        m.Warps.Add(new Warp { Area = new Rectangle(47, 19, 1, 2), TargetMap = "frostpeak", TargetPos = Frostpeak.EntryPos, TargetFacing = MathHelper.PiOver2 });
         E.Add(new SignPost(C(39, 19), "EAST: Frostpeak Pass\nThe old road to the Glacier Temple."));
         m.AddProp(Models.Mushroom, Matrix.CreateTranslation(39.7f, 0, 18.6f), outline: true);
         m.AddProp(Models.Mushroom, Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(42.6f, 0, 17.8f), outline: true);

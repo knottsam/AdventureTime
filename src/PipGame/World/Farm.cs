@@ -46,13 +46,15 @@ public static class Farm
     /// <summary>Lays out the farm and the copse in the meadow's new ground. Called before the meadow scatters its trees and flowers.</summary>
     public static void Grow(Map m, List<Entity> E)
     {
-        // ---- the north gate, off the Frostpeak trail, and the farm track down the middle
-        m.Fill(56, 21, 57, 45, Tile.Path);
-        E.Add(new SignPost(C(55, 22), "BRAMBLE FARM\nPlease shut the gate. Mind the moles."));
+        // ---- the farm track down the middle, from the yard to the south track
+        m.Fill(56, 30, 57, 45, Tile.Path);
+        E.Add(new SignPost(C(45, 34), "EAST: Bramble Farm\nTurnips, eggs and honest work."));
         // the lane in from the village, and the track along the south past the field to the Mossbrook road
         m.Fill(48, 35, 55, 35, Tile.Path);
         m.Fill(28, 44, 55, 45, Tile.Path);
-        E.Add(new SignPost(C(29, 46), "EAST: Bramble Farm\nTurnips, eggs and honest work."));
+        E.Add(new SignPost(C(29, 43) + new Vector2(0, 0.6f), "BRAMBLE FARM\nPlease shut the gate. Mind the moles."));
+        // a hedge between the farm and the road south of the ford, so the farm is no way round it
+        for (int y = Maps.SouthFord.Top; y < m.H - 2; y++) { m[28, y] = Tile.Tree; m[29, y] = Tile.Tree; }
 
         // ---- the farmyard: the house, the barn, bales of hay
         Building(m, 52, 27, Models.House);
@@ -107,10 +109,12 @@ public static class Farm
         E.Add(Marigold(new Vector2(49.5f, 30.6f)));
         E.Add(Tansy(new Vector2(58.5f, 41.5f)));
 
-        // ---- the copse south-west of the village: a path in from the Mossbrook road to a clearing
+        // ---- the copse south-west of the village: a path in from the Mossbrook road, south of the ford, to a
+        // clearing. Its north edge is solid woods, so it is no way round the ford either.
         for (int y = 44; y <= 53; y++)
             for (int x = 2; x <= 25; x++)
             {
+                if (y < Maps.SouthFord.Bottom) { m[x, y] = Hash(x, y, 22) < 0.5f ? Tile.Tree : Tile.Pine; continue; }
                 float dx = x - 6, dy = y - 48;
                 if (y == 48 && x >= 6 || dx * dx + dy * dy < 6) continue;
                 if (Hash(x, y, 21) < 0.62f) m[x, y] = Hash(x, y, 22) < 0.5f ? Tile.Tree : Tile.Pine;

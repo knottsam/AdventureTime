@@ -85,7 +85,8 @@ public sealed class FieldMole : Enemy, IPosable
     /// <summary>A point inside the field, a tile in from its edge.</summary>
     private Vector2 InField(Vector2 p) => new(MathHelper.Clamp(p.X, Field.Left + 0.6f, Field.Right - 0.6f), MathHelper.Clamp(p.Y, Field.Top + 0.6f, Field.Bottom - 0.6f));
 
-    private bool PlayerInField => P.State != Player.St.Dead && P.Pos.X > Field.Left - 2 && P.Pos.X < Field.Right + 2 && P.Pos.Y > Field.Top - 2 && P.Pos.Y < Field.Bottom + 2;
+    /// <summary>Pip is in the field (or at its gate). Moles leave passers-by on the track outside alone.</summary>
+    private bool PlayerInField => P.State != Player.St.Dead && P.Pos.X > Field.Left - 0.6f && P.Pos.X < Field.Right + 0.6f && P.Pos.Y > Field.Top - 0.6f && P.Pos.Y < Field.Bottom + 0.6f;
 
     /// <summary>Where to come up next: a couple of tiles from Pip, on this side of him, inside the field.</summary>
     private Vector2 PickSpot()
