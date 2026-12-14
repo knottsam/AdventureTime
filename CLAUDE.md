@@ -49,7 +49,7 @@ dotnet "$TEMP/pip-build/PipAndTheSunkenRuin.dll" --test menus --out "$TEMP/pip-t
 src/PipGame/
   PipApp.cs   the Game class: scenes, settings, rumble, test mode
   Core/       Renderer3D (CPU cel-shading, inverted-hull outlines; its Grey drains colour), Mesh, Rig (jointed models: parts turning on pivots, poses that ease into each other), Models*, PixelFont, Ui,
-              Input + Bindings (remappable controls), Audio (synthesised), SaveData, Settings
+              Input + Bindings (remappable controls), UiFrames (the menus' frame, ribbon, tabs, key caps, meters and bars), Audio (synthesised), SaveData, Settings
   World/      Map (tiles), GameWorld (entities, camera, collision), Maps (which map is which),
               one file per later chapter (Frostpeak, Cinder, Gale, GaleSpire, Mossbrook, Sanctum (chapter five's dungeon and its tide), Vault (chapter six's dungeon, its seasons and middle-room puzzles), Caves (the five small caves and their mouths); chapter one's
               meadow and Sunken Ruin are in Maps.cs, and Maps.All lists every map), RoomBuilder (dungeon rooms), Npcs, Quests (side quests, Marlo, the Long Swap),
@@ -74,7 +74,7 @@ Conventions worth knowing:
 - Entities play sounds with `PlaySound(name)`, which pans and fades them by their place on screen; `Audio.Play(name)` without a position plays in the middle (Pip, tunes, menus).
 - Player-facing text uses action tokens such as `{Sword}`, `{Item}` and `{Swap}`; `Input.Expand` swaps in the key or button bound to that action on the device last used. Never hard-code a key name in game text.
 - Settings (volumes, rumble, key and button bindings) are in `settings.json`, and the save in `save1.json`, both in `%APPDATA%\PipAndTheSunkenRuin`. `SaveData.Write` writes safely (temporary file, swap, `save1.json.bak` backup that `Read` falls back to) and returns false on failure; `PlayScene.AutoSave` saves on a new area, dungeon room, item and on leaving.
-- The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it.
+- The HUD keeps to the corners (hearts top left, item slots top right, counters bottom left, dungeon map bottom right) and fades a block when Pip or an enemy is under it. It is hidden while the pause menu, the Controls screen or the pack is open.
 - Creatures built from moving parts use `Rig` (Core/Rig.cs): a `RigModel` of part meshes built in place in model space, each with a pivot and a parent, and a per-creature `Rig` whose target pose is set each frame (turn, shift and scale per part) from the creature's state and eased towards. Each one implements `IPosable` (pose names and a `GalleryPose` that holds it still) and is listed in `GalleryModels` (TestScripts.Gallery.cs), so the `gallery` script shows every pose.
 
 ## Where things stand

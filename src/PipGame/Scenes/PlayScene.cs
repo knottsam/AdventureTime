@@ -290,10 +290,12 @@ public sealed partial class PlayScene : IScene
         World.Draw(_app.Renderer, size.X / (float)size.Y);
 
         sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
-        DrawHud(sb, size);
+        // the HUD, banners and toasts stay out from under the full-screen menus
+        bool menu = _overlay is Overlay.Pause or Overlay.Controls or Overlay.Inventory;
+        if (!menu) DrawHud(sb, size);
         BannerArea = null;
-        if (_bannerTime > 0) DrawBanner(sb, size);
-        if (_toastTime > 0) DrawToast(sb, size);
+        if (_bannerTime > 0 && !menu) DrawBanner(sb, size);
+        if (_toastTime > 0 && !menu) DrawToast(sb, size);
         if (_dlg != null) DrawDialogue(sb, size);
         switch (_overlay)
         {

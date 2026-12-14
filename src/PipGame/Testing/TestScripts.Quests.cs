@@ -229,6 +229,11 @@ public static partial class TestScripts
             Check(a => a.Save.MaxArrows == 50 && a.Save.MaxBombs == 30, "big quiver and bomb bag"),
             Press(Btn.Inventory), Wait(10), Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), // items, map, quests
             Shot("s_quest_log"),
+            // the big heart with one, two and three quarters filled (only drawn: the count goes back after)
+            Do(a => a.Save.HeartPieces = 9), Shot("s_heart_1"),
+            Do(a => a.Save.HeartPieces = 10), Shot("s_heart_2"),
+            Do(a => a.Save.HeartPieces = 11), Shot("s_heart_3"),
+            Do(a => a.Save.HeartPieces = 8),
             Press(Btn.Right), Wait(10),
             Shot("s_inventory"),
             Press(Btn.Inventory), Wait(10),

@@ -183,7 +183,7 @@ Thirty **glimmer shells** are hidden across every land: off the beaten track, un
 
 ### Side quests and Heart Pieces
 
-Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to see a **map** of the land you are in, the **side quest log** and your Heart Pieces, your charms once you have one, and a page listing every control as it's bound now.
+Talk to everyone: villagers ask favours as the story goes on. Open the pack (Tab / Back) and press Left/Right to move between its tabs: a **map** of the land you are in, the **side quest log** and your Heart Pieces, your charms once you have one, and a page listing every control as it's bound now.
 
 | Quest | From | Available | Reward |
 |---|---|---|---|
@@ -206,7 +206,7 @@ There are **20 Heart Pieces** in all: six from quests and fourteen hidden in the
 
 - Title screen, pause menu (save, music volume, controls, return to entrance, quit), inventory and controls screen, game over and continue, chapter endings that lead into the next chapter, and a final ending.
 - One save slot, stored at `%APPDATA%\PipAndTheSunkenRuin\save1.json` on Windows. The title screen shows a summary of it (chapter, hearts, gems, play time). The game also saves itself on entering a new area or dungeon room, after getting an item, and on quitting to the title or closing the window. Saves are written safely, and the one before is kept as `save1.json.bak`, which loads instead if the save is ever damaged.
-- Pause menu settings: music volume, sound volume, controller rumble and key and button bindings, saved to `settings.json` next to the save.
+- Pause menu settings: music volume, sound volume, controller rumble and key and button bindings, saved to `settings.json` next to the save. The menus share one look: a wooden frame round a parchment page, the pack's pages as tabs along the top, and each key or button drawn as a key cap.
 - Return to entrance: if Pip is ever stuck, the pause menu reloads the current area at its entrance (press twice to confirm), keeping all progress.
 - In dungeons, a minimap in the bottom-right corner fills in as you explore. The boss room is marked once you have its Big Key.
 - Outdoors, the pack's **map page** shows the land you are in, filling in as you explore, with the doors into dungeons and caves and the roads on to other lands marked once you have seen them, and how much of the land you have explored. Underground, it shows the land above, with Pip at the door he went in by.
