@@ -129,6 +129,8 @@ public sealed class Pinwheel : Entity
     public bool Spinning;
     /// <summary>Drawn as a farm windmill: a stone tower with great sails, standing on solid tiles a tile and a half out from its middle.</summary>
     public bool Mill;
+    /// <summary>Frozen or jammed: it doesn't stir at all until a gust frees it (a windmill always is).</summary>
+    public bool Stuck;
     private float _angle, _speed = 0.6f, _timer;
 
     public Pinwheel(string id, Vector2 pos, float facing = 0)
@@ -174,7 +176,7 @@ public sealed class Pinwheel : Entity
                 OnStop?.Invoke(W);
             }
         }
-        float target = Spinning ? 10f : Mill ? 0f : 0.6f; // a stuck windmill doesn't stir
+        float target = Spinning ? 10f : Mill || Stuck ? 0f : 0.6f; // a stuck windmill (or frozen wheel) doesn't stir
         _speed += (target - _speed) * MathF.Min(1, dt * 1.5f);
         _angle += _speed * dt;
     }
@@ -201,6 +203,7 @@ public sealed class LeafPile : Entity
     private readonly ItemKind? _drop;
     public Action<GameWorld> OnBlown;
     public bool Snow;                   // a snowdrift instead of leaves
+    public float Size = 1;              // drawn bigger (a cornice of snow choking a gully)
 
     public LeafPile(Vector2 pos, ItemKind? drop = null, string id = null)
     {
@@ -260,8 +263,8 @@ public sealed class LeafPile : Entity
 
     public override void Draw(Renderer3D r)
     {
-        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.5f, 0.5f);
-        r.Draw(Snow ? Models.SnowDrift : Models.LeafPile, Root());
+        r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.5f * Size, 0.5f);
+        r.Draw(Snow ? Models.SnowDrift : Models.LeafPile, Root(Size));
     }
 }
 

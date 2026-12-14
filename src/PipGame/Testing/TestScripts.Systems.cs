@@ -360,6 +360,7 @@ public static partial class TestScripts
     {
         ("overworld", new Rectangle(33, 39, 1, 1)),     // the village-pond islet
         ("frostpeak", new Rectangle(28, 32, 3, 3)),     // the snowy patch inside the crack
+        ("upperslopes", new Rectangle(5, 7, 9, 6)),     // the Floe Tarn: its floes and island (the Flippers reach no more)
         ("cinder", new Rectangle(23, 32, 3, 3)),        // the rock inside the lava ring
         ("galeisles", new Rectangle(32, 35, 2, 2)),     // the little rock east of Landing Isle
         ("cinder", new Rectangle(37, 9, 3, 1)),         // the ledge in front of the Smoke Hole...

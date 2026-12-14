@@ -90,6 +90,7 @@ public static partial class Models
         BuildFarm();
         BuildMire();
         BuildVault();
+        BuildLodge(); // after the vault: the snow wolf is built like Rimefang
         BuildFloors();
         BuildQuestItems();
     }

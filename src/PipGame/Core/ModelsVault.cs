@@ -170,11 +170,14 @@ public static partial class Models
     /// </summary>
     public static RigModel RimefangRig;
 
-    private static void BuildRimefang()
+    private static void BuildRimefang() => RimefangRig = BuildWolfRig(new Color(236, 240, 248), new Color(206, 216, 232), new Color(150, 200, 250), new Color(120, 200, 255), true);
+
+    /// <summary>
+    /// A wolf rig: Rimefang (with its icy ruff and hackles), or a smaller snow wolf of Frostpeak (a shaggy ruff of
+    /// its own fur), drawn scaled down. Both have the same parts in the same order, so they share poses.
+    /// </summary>
+    private static RigModel BuildWolfRig(Color fur, Color shade, Color ice, Color eye, bool icy)
     {
-        var fur = new Color(236, 240, 248);
-        var shade = new Color(206, 216, 232);
-        var ice = new Color(150, 200, 250);
         var rig = new RigModel();
         Mesh M(Action<MeshBuilder> build) { var mb = new MeshBuilder(); build(mb); return mb.Build(); }
 
@@ -188,9 +191,10 @@ public static partial class Models
                 // the icy ruff round the neck
                 float a = -1.2f + i * 0.4f;
                 var p = V(MathF.Sin(a) * 0.36f, 1.12f + MathF.Cos(a) * 0.2f, 0.5f);
-                b.SetColor(ice).Pyramid(p, new Vector2(0.15f, 0.15f), p + V(MathF.Sin(a) * 0.22f, 0.24f, -0.28f));
+                if (icy) b.SetColor(ice).Pyramid(p, new Vector2(0.15f, 0.15f), p + V(MathF.Sin(a) * 0.22f, 0.24f, -0.28f));
+                else b.SetColor(ice).Sphere(p + V(MathF.Sin(a) * 0.06f, 0.04f, -0.06f), V(0.13f, 0.14f, 0.13f), 6, 4); // a shaggy ruff
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < (icy ? 3 : 0); i++)
             {
                 // frost hackles down the spine
                 var p = V(0, 1.3f - i * 0.03f, 0.05f - i * 0.28f);
@@ -207,8 +211,8 @@ public static partial class Models
             b.SetColor(Color.Lerp(fur, ice, 0.25f)).Box(V(0, 1.37f, 1.22f), V(0.2f, 0.15f, 0.42f)); // long snout
             b.SetColor(fur).Box(V(0, 1.45f, 1.08f), V(0.16f, 0.06f, 0.2f));                        // the bridge of the nose
             b.SetColor(Pal.Black).Box(V(0, 1.41f, 1.44f), V(0.11f, 0.08f, 0.05f));
-            b.SetColor(new Color(120, 200, 255)).Sphere(V(-0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
-            b.SetColor(new Color(120, 200, 255)).Sphere(V(0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
+            b.SetColor(eye).Sphere(V(-0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
+            b.SetColor(eye).Sphere(V(0.13f, 1.49f, 1.1f), 0.05f, 4, 3);
             b.SetColor(Pal.Black).Box(V(-0.13f, 1.55f, 1.1f), V(0.1f, 0.025f, 0.05f)); // brows
             b.SetColor(Pal.Black).Box(V(0.13f, 1.55f, 1.1f), V(0.1f, 0.025f, 0.05f));
         }), V(0, 1.2f, 0.6f), "body");
@@ -252,7 +256,7 @@ public static partial class Models
             b.SetColor(ice).Sphere(V(0, 0.9f, -1.62f), V(0.13f, 0.13f, 0.15f), 6, 4);
         }), V(0, 1.12f, -0.8f), "body");
 
-        RimefangRig = rig;
+        return rig;
     }
 }
 

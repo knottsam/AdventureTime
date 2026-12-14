@@ -33,8 +33,8 @@ public static class Shells
         // Frostpeak Pass
         new("frostpeak", "fp_crack", 28, 34),                 // inside the crack (jump)
         new("frostpeak", "fp_drift", 40, 2, Cover.Snow),      // the north-east corner, under snow
-        new("frostpeak", "fp_ledge", 38, 20),                 // the strip under the east cliff
-        new("frostpeak", "fp_corner", 2, 37, Cover.Snow),     // the south-west corner, under snow
+        new("upperslopes", "fp_ledge", 6, 8),               // the island in the Floe Tarn (jump, or swim)
+        new("upperslopes", "fp_corner", 32, 5),              // the hollow behind the snow cornice on the ridge (fan)
         // Cinder Peak
         new("cinder", "cp_ring", 23, 34),                     // the rock inside the lava ring (jump)
         new("cinder", "cp_pot", 41, 4, Cover.Pot),            // a pot by the north-east lava

@@ -74,6 +74,37 @@ public static class Quests
                 }
                 return false;
 
+            case "Juniper":
+                if (s.Has(Lodge.LeveretDone))
+                {
+                    if (s.Hp >= s.MaxHp) return false;
+                    play.Say("Juniper", new[] { "Look at you, frozen to the whiskers! Sit by the stove a minute. There. Warm right through." },
+                        () => { s.Hp = s.MaxHp; w.App.Audio.Play("heart"); });
+                    return true;
+                }
+                if (s.Has(Lodge.LeveretHome))
+                {
+                    play.Say("Juniper", new[]
+                    {
+                        "Flurry! Oh, you silly, silly leveret. Come here. You're like ice!",
+                        "Pip, I don't know how to thank you. Here, it's the lodge's takings for the winter. No, take it. I insist.",
+                        "And any time you're cold, come and sit by the stove. That's a promise.",
+                    }, () => { s.Set(Lodge.LeveretDone); play.GiveItem(ItemKind.GemHoard, true); });
+                    return true;
+                }
+                if (!s.Has(Lodge.LeveretStart))
+                {
+                    s.Set(Lodge.LeveretStart);
+                    play.Say("Juniper", new[]
+                    {
+                        "Oh! A visitor. Welcome to Hoarfrost Lodge, dear. I'm sorry, I'm all of a flutter.",
+                        "It's Flurry, my youngest. She went out after snowflakes this morning and she hasn't come back. She'll be in the woods south-east of here.",
+                        "There are wolves in those woods. They hunt in pairs, round and round you, and one always comes at you from behind. Please, could you look for her?",
+                    });
+                    return true;
+                }
+                return false;
+
             case "Burdock":
                 if (!s.HasSword || s.Has(Farm.MolesDone)) return false;
                 if (s.Has(Farm.MolesCleared))
@@ -399,6 +430,8 @@ public static class Quests
             "A goblin took Tobbin's lure towards the ruin hollow.", "Bring the lure back to Tobbin at the village pond.", s.Has("got:lure"));
         Add("Moles in the Turnips", s.Has(Farm.MolesStart), s.Has(Farm.MolesDone),
             "Clear the moles from Burdock's turnip field at Bramble Farm. Strike when they pop up.", "The field is clear. Tell Burdock.", s.Has(Farm.MolesCleared));
+        Add("The Lost Leveret", s.Has(Lodge.LeveretStart), s.Has(Lodge.LeveretDone),
+            "Find Flurry, the snow hares' youngest, lost in the wolves' woods south-east of Hoarfrost Lodge, and bring her home.", "Flurry is home. Tell Juniper.", s.Has(Lodge.LeveretHome));
         Add("A Flower in the Snow", s.Has("q:lily:start") || s.Has("got:lily"), s.Has("q:lily:done"),
             "Wren wants a frost lily from somewhere quiet on Frostpeak.", "Give the frost lily to Wren.", s.Has("got:lily"));
         Add("Pell's Lost Purse", s.Has("q:purse:start") || s.Has("got:purse"), s.Has("q:purse:done"),

@@ -28,7 +28,7 @@ public static class Frostpeak
     // ================================================================== Frostpeak Pass
     public static MapDef Build()
     {
-        var m = new Map("frostpeak", 44, 40, Tile.Snow)
+        var m = new Map("frostpeak", Lodge.FrostW, Lodge.FrostH, Tile.Snow)
         {
             Snowy = true,
             Sky = new Color(176, 204, 236),
@@ -42,7 +42,7 @@ public static class Frostpeak
         // snowy forest rim
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
-            if (x < 2 || x >= m.W - 2 || y < 1 || y >= m.H - 2)
+            if (x < 2 || x >= m.W - 2 || y < 1 || y >= m.H - 2 || x == Lodge.OldW - 2 || x == Lodge.OldW - 1) // and the pass's old east edge, still woods
                 m[x, y] = Hash(x, y) < 0.55f ? Tile.Pine : Tile.Tree;
         // way back to the meadow (west)
         m.Fill(0, 28, 1, 30, Tile.Path);
@@ -138,7 +138,7 @@ public static class Frostpeak
 
         // scattered snowy trees and boulders, avoiding the path, lake and crevasse
         for (int y = 9; y < m.H - 2; y++)
-        for (int x = 2; x < m.W - 2; x++)
+        for (int x = 2; x < Lodge.OldW - 2; x++) // the old pass only: the lodge scatters its own ground
         {
             if (m[x, y] != Tile.Snow) continue;
             if (y >= 27 && y <= 30 && x <= 15) continue;
@@ -164,7 +164,26 @@ public static class Frostpeak
         // the Icicle Grotto, in the cliff above Pell's ledge (only the hookshot gets you there)
         Caves.Mouth(m, "icicle");
 
-        // props for trees/boulders
+        // Hoarfrost Lodge and the woods east of the old edge
+        Lodge.Grow(m, E);
+
+        SnowProps(m);
+
+        def.OnLoad = w =>
+        {
+            Lodge.OnLoad(w);
+            w.Add(new Snowfall());
+            // a drift by Pell's tent that has never melted: only a strong wind will shift it (heart piece)
+            if (w.Save.Has("got:hp_drift")) return;
+            if (w.Save.Has("leaves:fp_drift")) w.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift"));
+            else w.Add(new LeafPile(SnowDriftPos, null, "fp_drift") { Snow = true, OnBlown = ww => ww.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift")) });
+        };
+        return def;
+    }
+
+    /// <summary>One prop for each snowy pine, tree and boulder, and a few frosted tufts (Frostpeak and the Upper Slopes).</summary>
+    public static void SnowProps(Map m)
+    {
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
         {
@@ -179,16 +198,6 @@ public static class Frostpeak
             else if (t == Tile.Snow && Hash(x, y, 9) < 0.05f)
                 m.AddProp(Models.GrassTuft, Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(x + 0.5f, 0, y + 0.5f), new Color(200, 220, 230), false);
         }
-
-        def.OnLoad = w =>
-        {
-            w.Add(new Snowfall());
-            // a drift by Pell's tent that has never melted: only a strong wind will shift it (heart piece)
-            if (w.Save.Has("got:hp_drift")) return;
-            if (w.Save.Has("leaves:fp_drift")) w.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift"));
-            else w.Add(new LeafPile(SnowDriftPos, null, "fp_drift") { Snow = true, OnBlown = ww => ww.Add(new Pickup(ItemKind.HeartPiece, SnowDriftPos, "hp_drift")) });
-        };
-        return def;
     }
 
     public static Npc Pell(Vector2 pos) => new("Old Pell", Models.Owl, pos, 0, w =>
