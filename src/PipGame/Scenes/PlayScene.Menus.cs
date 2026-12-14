@@ -492,7 +492,7 @@ public sealed partial class PlayScene
     /// <summary>The land the map page shows: the one Pip is in, or the one above the dungeon or cave he's in.</summary>
     internal Map MapPageLand()
     {
-        if (!World.Map.IsDungeon) return World.Map;
+        if (Maps.Lands.Contains(World.Map.Name)) return World.Map;
         string land = Maps.LandOf(World.Map.Name);
         if (_lastLand?.Name == land) return _lastLand;
         if (_builtLand?.Name != land) _builtLand = Maps.Build(land).Map;

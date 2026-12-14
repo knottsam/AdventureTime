@@ -108,15 +108,38 @@ public sealed class SaveData
     public const int ExploreBlock = 4;
 
     public bool IsExplored(string map, int bx, int by, int blocksW) =>
-        Explored.TryGetValue(map, out var s) && (s == "*" || (bx >= 0 && by >= 0 && bx < blocksW && by * blocksW + bx < s.Length && s[by * blocksW + bx] == '1'));
+        Fitted(map, blocksW) is { } s && (s == "*" || (bx >= 0 && by >= 0 && bx < blocksW && by * blocksW + bx < s.Length && s[by * blocksW + bx] == '1'));
+
+    /// <summary>
+    /// A land's record, laid out again for its new width if the land has grown since it was written.
+    /// Lands only grow east and south (<see cref="World.Maps.FormerSizes"/>), so each block seen keeps
+    /// its place; the rows added to the south are filled in by <see cref="Explore"/>.
+    /// </summary>
+    private string Fitted(string map, int blocksW)
+    {
+        if (!Explored.TryGetValue(map, out var s) || s == "*") return s;
+        foreach (var (w, h) in World.Maps.FormerSizes.GetValueOrDefault(map, Array.Empty<(int, int)>()))
+        {
+            int ow = (w + ExploreBlock - 1) / ExploreBlock, oh = (h + ExploreBlock - 1) / ExploreBlock;
+            if (ow == blocksW || ow * oh != s.Length) continue;
+            var c = new char[blocksW * oh];
+            Array.Fill(c, '0');
+            for (int y = 0; y < oh; y++)
+                for (int x = 0; x < ow; x++)
+                    c[y * blocksW + x] = s[y * ow + x];
+            return Explored[map] = new string(c);
+        }
+        return s;
+    }
 
     /// <summary>Marks a block of a land seen; true if it wasn't before.</summary>
     public bool Explore(string map, int bx, int by, int blocksW, int blocksH)
     {
         if (bx < 0 || by < 0 || bx >= blocksW || by >= blocksH) return false;
-        Explored.TryGetValue(map, out var s);
+        var s = Fitted(map, blocksW);
         if (s == "*") return false;
-        if (s == null || s.Length != blocksW * blocksH) s = new string('0', blocksW * blocksH); // a land that has grown starts again
+        if (s != null && s.Length < blocksW * blocksH && s.Length % blocksW == 0) s += new string('0', blocksW * blocksH - s.Length); // grown southwards
+        if (s == null || s.Length != blocksW * blocksH) s = new string('0', blocksW * blocksH); // a land that has changed shape some other way starts again
         int i = by * blocksW + bx;
         if (s[i] == '1') return false;
         var c = s.ToCharArray();

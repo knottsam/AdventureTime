@@ -71,7 +71,7 @@ public static partial class TestScripts
             Check(a => Shells.All.Length == Shells.Total && Shells.All.Select(x => x.Id).Distinct().Count() == Shells.Total, $"{Shells.Total} shells, each with its own id"),
             Check(a => Shells.All.All(x => Maps.All.Contains(x.Map)), "every shell is on a real map"),
             Chapter4Start("overworld", Maps.NewGameStart, North, fan: true),
-            Do(a => a.Save.HasFeather = true),
+            Do(a => { a.Save.HasFeather = true; a.Save.Set("pinwheel:ow_mill"); }), // the windmill turned, so its shell is out
             Wait(20),
         };
         foreach (var map in Shells.All.Select(x => x.Map).Distinct())

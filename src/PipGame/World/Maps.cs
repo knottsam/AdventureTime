@@ -36,6 +36,7 @@ public static class Maps
         "burrow" => Mossbrook.Burrow(),
         "sanctum" => Sanctum.Build(),
         "vault" => Vault.Build(),
+        "orchard" => Farm.Orchard(),
         _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
     };
@@ -53,6 +54,7 @@ public static class Maps
         "burrow" => Mossbrook.BurrowEntryPos,
         "sanctum" => Sanctum.EntryPos,
         "vault" => Vault.EntryPos,
+        "orchard" => Farm.OrchardEntryPos,
         _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
     };
@@ -62,6 +64,7 @@ public static class Maps
         "frostpeak" => MathHelper.PiOver2,
         "cinder" => -MathHelper.PiOver2,
         "mossbrook" => 0,
+        "orchard" => -MathHelper.PiOver2,
         _ => MathHelper.Pi,
     };
 
@@ -73,7 +76,7 @@ public static class Maps
     /// <summary>The dungeons and caves whose doors open onto each land.</summary>
     public static readonly Dictionary<string, string[]> Underground = new()
     {
-        ["overworld"] = new[] { "dungeon", "vault", "foxglove" },
+        ["overworld"] = new[] { "dungeon", "vault", "foxglove", "orchard" },
         ["frostpeak"] = new[] { "icetemple", "icicle" },
         ["cinder"] = new[] { "emberkeep", "smoke" },
         ["galeisles"] = new[] { "windspire", "gust" },
@@ -84,7 +87,7 @@ public static class Maps
     public static string LandOf(string map) => Lands.Contains(map) ? map : Underground.FirstOrDefault(kv => kv.Value.Contains(map)).Key ?? "overworld";
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
+    public static readonly string[] All = { "overworld", "orchard", "dungeon", "frostpeak", "icetemple", "cinder", "emberkeep", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -117,10 +120,18 @@ public static class Maps
         var door = BossDoorId(map);
         return door != null && save.Has("door:" + door) ? BossCheckpoint(map) : DefaultSpawn(map);
     }
+    /// <summary>Whisperwind Meadow's size. It grew from 48 by 44 to the east and south (Bramble Farm), so nothing that was there moved.</summary>
+    public const int MeadowW = 68, MeadowH = 56;
+
+    /// <summary>The sizes a land had before it grew (only ever to the east and south), so the map page can keep what an older save had seen.</summary>
+    public static readonly Dictionary<string, (int W, int H)[]> FormerSizes = new() { ["overworld"] = new[] { (48, 44) } };
+
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
-    public static readonly Vector2 EastTrailPos = new(44.0f, 19.9f);
+    /// <summary>Arriving back from the Old Orchard, at the meadow end of the north-west trail.</summary>
+    public static readonly Vector2 OrchardTrailPos = new(1.8f, 4.0f);
+    public static readonly Vector2 EastTrailPos = new(MeadowW - 4.0f, 19.9f);
     /// <summary>Arriving back from Mossbrook Vale, at the south edge of the village.</summary>
-    public static readonly Vector2 SouthTrailPos = new(27.0f, 42.2f);
+    public static readonly Vector2 SouthTrailPos = new(27.0f, MeadowH - 1.8f);
     /// <summary>The ford on the south road, flooded until chapter one is over.</summary>
     public static readonly Rectangle SouthFord = new(26, 40, 2, 2);
 
@@ -140,7 +151,7 @@ public static class Maps
     // ================================================================== overworld
     private static MapDef Overworld()
     {
-        var m = new Map("overworld", 48, 44, Tile.Grass)
+        var m = new Map("overworld", MeadowW, MeadowH, Tile.Grass)
         {
             Sky = new Color(150, 214, 250),
             Music = "overworld",
@@ -149,10 +160,10 @@ public static class Maps
         var def = new MapDef { Map = m };
         var E = def.Entities;
 
-        // ---- forest rim
+        // ---- forest rim, and the meadow's first edge (48 by 44), kept as a belt of woods between it and Bramble Farm
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
-            if (x < 2 || x >= m.W - 2 || y < 2 || y >= m.H - 2 || y <= 11)
+            if (x < 2 || x >= m.W - 2 || y < 2 || y >= m.H - 2 || y <= 11 || (x is 46 or 47 && y <= 43) || (y is 42 or 43 && x <= 47))
                 m[x, y] = Hash(x, y) < 0.5f ? Tile.Tree : Tile.Pine;
 
         // ---- the ruin hollow (north): a cliff-ringed courtyard
@@ -202,11 +213,7 @@ public static class Maps
         foreach (var (lx, ly) in new[] { (6, 17), (11, 19), (10, 16), (7, 20) })
             m.AddProp(Models.Lilypad, Matrix.CreateRotationY(lx) * Matrix.CreateTranslation(lx + 0.5f, -0.26f, ly + 0.5f), outline: false);
 
-        // a little island in the pond, reached with the hookshot (heart piece)
-        m.Fill(8, 17, 9, 19, Tile.Grass);
-        E.Add(new HookPost(C(8, 18)));
-        E.Add(new HookPost(C(8, 23)));
-        E.Add(new Pickup(ItemKind.HeartPiece, C(9, 17), "hp_pond"));
+        // (the pond's heart piece, once on an island here, is in the Old Orchard now, across the brook)
 
         // east wood with a hidden clearing
         for (int y = 12; y <= 27; y++)
@@ -229,15 +236,19 @@ public static class Maps
         E.Add(new Pickup(ItemKind.HeartPiece, C(44, 13), "hp_nook"));
         m.AddProp(Models.Stump, Matrix.CreateTranslation(42.5f, 0, 21.5f));
         m[42, 21] = Tile.Solid;
-        // the east trail to Frostpeak, sealed by ice until the Sunstone is found
-        m.Fill(43, 19, 47, 20, Tile.Path);
-        for (int x = 43; x <= 47; x++)
+        // the east trail to Frostpeak, sealed by ice until the Sunstone is found; it runs on past the
+        // north gate of Bramble Farm, with thick woods to the north of it
+        for (int y = 12; y <= 18; y++)
+            for (int x = 48; x < m.W - 2; x++)
+                m[x, y] = Hash(x, y) < 0.5f ? Tile.Tree : Tile.Pine;
+        m.Fill(43, 19, m.W - 1, 20, Tile.Path);
+        for (int x = 43; x < m.W; x++)
         {
             m[x, 18] = Hash(x, 18) < 0.5f ? Tile.Tree : Tile.Pine;
             m[x, 21] = Hash(x, 21) < 0.5f ? Tile.Tree : Tile.Pine;
         }
         E.Add(new IceBarrier(new Vector2(45.5f, 20f)));
-        m.Warps.Add(new Warp { Area = new Rectangle(47, 19, 1, 2), TargetMap = "frostpeak", TargetPos = Frostpeak.EntryPos, TargetFacing = MathHelper.PiOver2 });
+        m.Warps.Add(new Warp { Area = new Rectangle(m.W - 1, 19, 1, 2), TargetMap = "frostpeak", TargetPos = Frostpeak.EntryPos, TargetFacing = MathHelper.PiOver2 });
         E.Add(new SignPost(C(39, 19), "EAST: Frostpeak Pass\nThe old road to the Glacier Temple."));
         m.AddProp(Models.Mushroom, Matrix.CreateTranslation(39.7f, 0, 18.6f), outline: true);
         m.AddProp(Models.Mushroom, Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(42.6f, 0, 17.8f), outline: true);
@@ -307,16 +318,25 @@ public static class Maps
             E.Add(new Breakable(C(px, py), true));
 
         // the south road to Mossbrook Vale (its ford floods until chapter one is over)
-        m.Fill(26, 36, 27, 43, Tile.Path);
-        m.Warps.Add(new Warp { Area = new Rectangle(26, 43, 2, 1), TargetMap = "mossbrook", TargetPos = Mossbrook.EntryPos, TargetFacing = 0 });
+        m.Fill(26, 36, 27, m.H - 1, Tile.Path);
+        m.Warps.Add(new Warp { Area = new Rectangle(26, m.H - 1, 2, 1), TargetMap = "mossbrook", TargetPos = Mossbrook.EntryPos, TargetFacing = 0 });
         E.Add(new SignPost(C(25, 39), "SOUTH: Mossbrook Vale\nThe ford floods every spring. Wait for it to go down."));
         // a rock in the middle of the village pond, a jump from the bank (heart piece)
         m[33, 39] = Tile.Grass;
         E.Add(new Pickup(ItemKind.HeartPiece, C(33, 39), "hp_vpond"));
-        // a deep pond in the east field, an islet in the middle three tiles from every bank: only a swimmer gets there (heart piece)
+        // a deep pond in the east field (its heart piece is under the hill at Bramble Farm now, past the mill race)
         m.Fill(41, 36, 45, 40, Tile.Water);
-        m[43, 38] = Tile.Grass;
-        E.Add(new Pickup(ItemKind.HeartPiece, C(43, 38), "hp_deeppond"));
+        // the lane east to Bramble Farm, through the belt of woods
+        m.Fill(41, 35, 47, 35, Tile.Path);
+        m.Fill(46, 34, 47, 34, Tile.Grass);
+
+        Farm.Grow(m, E);
+
+        // the trail north-west out of the meadow to the Old Orchard, past Foxglove Cave
+        m.Fill(9, 3, 10, 12, Tile.Path);
+        m.Fill(0, 3, 10, 4, Tile.Path);
+        m.Warps.Add(new Warp { Area = new Rectangle(0, 3, 1, 2), TargetMap = "orchard", TargetPos = Farm.OrchardEntryPos, TargetFacing = -MathHelper.PiOver2 });
+        E.Add(new SignPost(C(11, 12), "NORTH-WEST: The Old Orchard\nThe first trees in the meadow. Mind the brook."));
 
         E.Add(new SignPost(C(26, 30) + new Vector2(0.2f, 0.3f), "Path north blocked by brambles.\nSomeone with a blade could cut through..."));
         E.Add(new SignPost(C(25, 36), "BRAMBLEWICK VILLAGE\nPop. 5 (and one fox)"));
@@ -363,7 +383,13 @@ public static class Maps
             if (t == Tile.Tree) m.AddProp(Models.Tree, at);
             else if (t == Tile.Pine) m.AddProp(Models.PineTree, at);
             else if (t == Tile.Boulder) m.AddProp(Models.Boulder, Matrix.CreateScale(0.9f + Hash(x, y, 7) * 0.2f) * Matrix.CreateRotationY(rot) * Matrix.CreateTranslation(x + 0.5f, 0, y + 0.5f));
-            else if (t == Tile.Fence) m.AddProp(Models.Fence, Matrix.CreateTranslation(x + 0.5f, 0, y + 0.5f));
+            else if (t == Tile.Fence)
+            {
+                // a fence running north-south turns its rails that way
+                bool upright = m[x, y - 1] == Tile.Fence || m[x, y + 1] == Tile.Fence;
+                bool across = m[x - 1, y] == Tile.Fence || m[x + 1, y] == Tile.Fence;
+                m.AddProp(Models.Fence, (upright && !across ? Matrix.CreateRotationY(MathHelper.PiOver2) : Matrix.Identity) * Matrix.CreateTranslation(x + 0.5f, 0, y + 0.5f));
+            }
         }
 
         def.OnLoad = w =>
@@ -405,6 +431,7 @@ public static class Maps
             if (w.Save.Has("brambles_cut"))
                 foreach (var b in w.All<Breakable>().Where(b => b.Pos.Y > 29 && b.Pos.Y < 30).ToList())
                     b.Dead = true;
+            Farm.OnLoad(w);
         };
         return def;
     }

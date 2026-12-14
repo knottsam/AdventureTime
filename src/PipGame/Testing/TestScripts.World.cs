@@ -33,7 +33,7 @@ public static partial class TestScripts
         s.Add(Note("== The map page fills in as Pip explores"));
         s.Add(Check(a => Seen(a, "overworld") > 0, "the village is on the map from the start"));
         s.Add(Do(a => _seenAtStart = Seen(a, "overworld")));
-        s.Add(Check(a => !a.Save.IsExplored("overworld", 24 / SaveData.ExploreBlock, 4 / SaveData.ExploreBlock, 12), "the ruin hollow isn't, yet"));
+        s.Add(Check(a => !a.Save.IsExplored("overworld", 24 / SaveData.ExploreBlock, 4 / SaveData.ExploreBlock, (Maps.MeadowW + SaveData.ExploreBlock - 1) / SaveData.ExploreBlock), "the ruin hollow isn't, yet"));
         s.Add(Press(Btn.Inventory));
         s.Add(Wait(10));
         s.Add(Press(Btn.Right));
@@ -47,7 +47,7 @@ public static partial class TestScripts
         s.Add(Wait(30));
         s.Add(Teleport(24.5f, 6f, North));
         s.Add(Wait(30));
-        s.Add(Check(a => a.Save.IsExplored("overworld", 24 / SaveData.ExploreBlock, 4 / SaveData.ExploreBlock, 12), "walking north fills in the ruin hollow"));
+        s.Add(Check(a => a.Save.IsExplored("overworld", 24 / SaveData.ExploreBlock, 4 / SaveData.ExploreBlock, (Maps.MeadowW + SaveData.ExploreBlock - 1) / SaveData.ExploreBlock), "walking north fills in the ruin hollow"));
         s.Add(Check(a => Seen(a, "overworld") > _seenAtStart, "more of the meadow is on the map"));
         s.Add(Press(Btn.Inventory));
         s.Add(Wait(10));

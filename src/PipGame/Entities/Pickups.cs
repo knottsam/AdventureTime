@@ -285,7 +285,7 @@ public interface IShotCatcher
 
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather, WaterOrb }
+    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather, WaterOrb, Clod }
     public readonly Kind K;
     private float _spin;
     public bool Reflectable;   // Pip's sword can bat it back
@@ -348,6 +348,7 @@ public sealed class EnemyShot : Projectile
             {
                 Dead = true;
                 if (K == Kind.Rock) W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
+                if (K == Kind.Clod) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.Soil, 8, 2.5f, 0.09f);
             }
         }
     }
@@ -355,6 +356,7 @@ public sealed class EnemyShot : Projectile
     protected override void HitWall()
     {
         base.HitWall();
+        if (K == Kind.Clod) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.Soil, 8, 2.5f, 0.09f);
         if (K == Kind.Rock)
         {
             W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
@@ -384,6 +386,9 @@ public sealed class EnemyShot : Projectile
                 break;
             case Kind.Feather:
                 r.Draw(Models.Feather, Matrix.CreateRotationZ(_spin * 0.3f) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+                break;
+            case Kind.Clod:
+                r.Draw(Models.DirtClod, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
                 break;
             case Kind.Rock:
                 r.Draw(Models.Rock, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));

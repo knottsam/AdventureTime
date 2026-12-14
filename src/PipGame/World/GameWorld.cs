@@ -106,7 +106,7 @@ public sealed class GameWorld : IDisposable
     /// <summary>The pack's map page fills in with whatever of a land has been on screen.</summary>
     private void Explore()
     {
-        if (Map.IsDungeon || App.Play?.World != this || HidePlayer) return;
+        if (Map.IsDungeon || !Maps.Lands.Contains(Map.Name) || App.Play?.World != this || HidePlayer) return;
         int b = SaveData.ExploreBlock, bw = (Map.W + b - 1) / b, bh = (Map.H + b - 1) / b;
         var c = Camera.Target;
         for (int by = (int)MathF.Floor((c.Z - 6) / b); by <= (int)MathF.Floor((c.Z + 6) / b); by++)

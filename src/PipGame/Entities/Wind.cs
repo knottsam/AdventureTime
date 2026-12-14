@@ -127,6 +127,8 @@ public sealed class Pinwheel : Entity
     public Action<GameWorld> OnSpin;
     public Action<GameWorld> OnStop;
     public bool Spinning;
+    /// <summary>Drawn as a farm windmill: a stone tower with great sails, standing on solid tiles a tile and a half out from its middle.</summary>
+    public bool Mill;
     private float _angle, _speed = 0.6f, _timer;
 
     public Pinwheel(string id, Vector2 pos, float facing = 0)
@@ -140,6 +142,7 @@ public sealed class Pinwheel : Entity
 
     public override void Added()
     {
+        if (Mill) Radius = 1.55f;
         if (Sticky && W.Save.Has("pinwheel:" + Id))
         {
             Spinning = true;
@@ -171,13 +174,19 @@ public sealed class Pinwheel : Entity
                 OnStop?.Invoke(W);
             }
         }
-        float target = Spinning ? 10f : 0.6f;
+        float target = Spinning ? 10f : Mill ? 0f : 0.6f; // a stuck windmill doesn't stir
         _speed += (target - _speed) * MathF.Min(1, dt * 1.5f);
         _angle += _speed * dt;
     }
 
     public override void Draw(Renderer3D r)
     {
+        if (Mill)
+        {
+            r.Draw(Models.WindmillTower, Matrix.CreateScale(0.58f) * Root());
+            r.Draw(Models.MillSails, Matrix.CreateRotationZ(_angle * 0.4f) * Matrix.CreateTranslation(0, 2.45f, 1.3f) * Root());
+            return;
+        }
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.3f, 0.7f);
         r.Draw(Models.PinwheelPost, Root());
         bool blink = Spinning && !Sticky && _timer < 1.5f && (int)(_timer * 8) % 2 == 0;

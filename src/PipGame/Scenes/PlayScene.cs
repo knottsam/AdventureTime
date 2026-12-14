@@ -107,7 +107,7 @@ public sealed partial class PlayScene : IScene
         var def = Maps.Build(map);
         World.Load(def, pos, facing);
         S.Map = map;
-        if (!World.Map.IsDungeon) _lastLand = World.Map;
+        if (Maps.Lands.Contains(World.Map.Name)) _lastLand = World.Map;
         if (World.Map.IsDungeon && Vector2.Distance(pos, Maps.BossCheckpoint(map)) < 0.01f)
         {
             // Pip fought through this room to reach the boss door: don't refill it on a respawn.

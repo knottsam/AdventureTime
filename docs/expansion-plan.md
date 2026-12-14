@@ -1,6 +1,6 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 and 1, step 1b and a restyle of the menus are done (2026-12-14); the rest is not built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 and 1, step 1b and a restyle of the menus are done (2026-12-14), and Phase 2 has begun with the meadow; the rest is not built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
 ## Where the game stands
 
@@ -55,13 +55,15 @@ Ideas per land (Sam agreed these on 2026-12-14; the details of each are still to
 
 | Land | New region | People | New foe | Later-item secrets |
 |---|---|---|---|---|
-| Whisperwind Meadow | **Bramble Farm** to the south-east: fields, a windmill, a scarecrow; **the Old Orchard** to the north-west | the farmer badger family | **burrowing moles** that pop up and throw dirt (bomb the holes, or hit them as they surface) | fan the farm's windmill, hook across the orchard brook, swim under the mill race |
+| Whisperwind Meadow | **Bramble Farm** to the south-east (built, 2026-12-14): fields, a windmill, a scarecrow; **the Old Orchard** to the north-west | the farmer badger family | **burrowing moles** that pop up and throw dirt (bomb the holes, or hit them as they surface) | fan the farm's windmill, hook across the orchard brook, swim under the mill race |
 | Frostpeak Pass | **the Upper Slopes** above the frozen lake, with a cable car worked by a pinwheel | a hot-spring lodge run by a family of snow hares | **snow wolves** that hunt in pairs and circle | a fan-blown snow cornice, a jump route over ice floes |
 | Cinder Peak | **Dagny's mine**, grown from a shaft into a three-room mine with mine carts | the mole miners' camp (Dagny's crew) | **rock crawlers**, armoured like beetles, that roll at Pip | swim the hot pools, fan the ash clouds away to find paths |
 | Gale Isles | **two more islands**: a lighthouse isle and a cloud-whale's back | **Aerie**, Bryn's village of kite-makers | **storm sprites** that ride the wind and can only be hit after a gust | a feather jump between islands, swimming in a rain lake |
 | Mossbrook Vale | **the Mirewood** east of the marsh, a drowned forest | Reedholm grows: a ferry stop and a fisher's hut | **marsh lights** that lure Pip into deep water | dive spots, hook across the canopy, bomb root walls |
 
 **Tests:** each grown land gets its tour updated, a check that every new Heart Piece and shell is reachable with only the items it lists (extend `collect`), and `JumpSecrets` / `SwimSecrets` updated.
+
+**The meadow (built, 2026-12-14).** Sam chose: grow the main map east and south only (48 by 44 to 68 by 56), so nothing already there moved; the Old Orchard as a small map of its own behind a warp through the north-west woods; moles that tunnel, surface, throw a clod and duck, struck only when up and flushed out by a bomb, in the turnip field only; the badger family (Burdock, Marigold, Tansy) with one errand, clearing the moles, for 50 gems. The pond island's heart piece moved across the orchard brook (hookshot), the deep pond's under the hill at the end of the mill race (Flippers), and three meadow shells to the orchard, behind the barn and into the windmill (Gale Fan), all under their old ids so an old save counts nothing twice. Also a copse south-west of the village with a gem chest. The old meadow's edge stays as a belt of woods between it and the new ground. Not done yet: a new track for the farm (it uses the meadow's), and the Sunken Ruin's east wing (Phase 3), which the suggested order pairs with the meadow.
 
 ## Phase 3: more complex dungeons
 
@@ -170,7 +172,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
-| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) and the Sunken Ruin's east wing | large |
+| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing | large |
 | 4 | Fishing and the completion tracker | medium |
 | 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
 | 6 | Chapter interludes, villager arcs | medium |

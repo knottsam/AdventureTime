@@ -64,8 +64,8 @@ public static partial class TestScripts
 
             // ---------------- the swim secrets in the older lands
             Do(a => a.Play.WarpTo("overworld", Maps.NewGameStart, North)), Wait(70),
-            PathTo(new Vector2(43.5f, 38.5f), 3000, 0.2f),
-            AdvanceUntil(a => a.Save.Has("got:hp_deeppond") && !a.Play.HasDialogue, 300, "the deep pond's heart piece"),
+            PathTo(new Vector2(Farm.PoolIslet.X + 0.5f, Farm.PoolIslet.Y + 0.5f), 4000, 0.2f),
+            AdvanceUntil(a => a.Save.Has("got:hp_deeppond") && !a.Play.HasDialogue, 300, "the heart piece in the pool under the hill"),
             Do(a => a.Play.WarpTo("frostpeak", Frostpeak.EntryPos, East)), Wait(70),
             PathTo(new Vector2(28.5f, 17.5f), 3000, 0.2f),
             AdvanceUntil(a => a.Save.Has("got:hp_spring") && !a.Play.HasDialogue, 300, "the warm spring's heart piece"),

@@ -13,7 +13,8 @@ public static class Shells
 {
     public const int Total = 30;
 
-    public enum Cover { None, Bush, Pot, Leaves, Snow }
+    /// <summary>What hides a shell. Mill: nothing is placed; it drops out of Bramble Farm's windmill once the Gale Fan turns its sails (Farm.cs).</summary>
+    public enum Cover { None, Bush, Pot, Leaves, Snow, Mill }
 
     public sealed record Spot(string Map, string Id, int X, int Y, Cover Cover = Cover.None)
     {
@@ -23,11 +24,11 @@ public static class Shells
     public static readonly Spot[] All =
     {
         // Whisperwind Meadow
-        new("overworld", "ow_west", 2, 14, Cover.Bush),       // by the western woods
+        new("orchard", "ow_west", 3, 22, Cover.Bush),         // the Old Orchard's south-west corner
         new("overworld", "ow_hollow", 13, 2, Cover.Bush),     // a corner of the ruin hollow
         new("overworld", "ow_glade", 43, 14),                 // a glade in the north-east woods, past a cracked boulder
-        new("overworld", "ow_gap", 40, 27),                   // a gap in the eastern trees
-        new("overworld", "ow_corner", 2, 41, Cover.Bush),     // the south-west corner
+        new("overworld", "ow_gap", 62, 40, Cover.Mill),       // shaken out of Bramble Farm's windmill (fan)
+        new("overworld", "ow_corner", 64, 23, Cover.Bush),    // behind the barn at Bramble Farm
         new("overworld", "ow_leaves", 45, 30, Cover.Leaves),  // the east edge, under leaves (fan or bomb)
         // Frostpeak Pass
         new("frostpeak", "fp_crack", 28, 34),                 // inside the crack (jump)
@@ -67,6 +68,7 @@ public static class Shells
         foreach (var s in All)
         {
             if (s.Map != def.Map.Name) continue;
+            if (s.Cover == Cover.Mill) continue;
             def.Entities.Add(new Pickup(ItemKind.Shell, s.Pos, "shell_" + s.Id));
             switch (s.Cover)
             {

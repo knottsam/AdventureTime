@@ -19,6 +19,7 @@ public static partial class TestScripts
         ("rimefang", p => new Rimefang(p)),
         ("snapjaw", p => new Snapjaw(p)),
         ("gulper", p => new Toad(p)),
+        ("mole", p => new FieldMole(p, Rectangle.Empty)),
     };
 
     private static List<Step> Gallery()

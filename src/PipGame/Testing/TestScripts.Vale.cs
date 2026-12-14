@@ -190,7 +190,7 @@ public static partial class TestScripts
             Do(a => { a.Save.Set("chapter1_done"); a.Play.WarpTo("overworld", new Vector2(26.9f, 37.5f), South); }), Wait(60),
             Check(a => W(a).Map[26, 40] == Tile.Path && W(a).Map[27, 41] == Tile.Path, "the ford is dry after chapter one"),
             Shot("v_south_road"),
-            WalkTo(new Vector2(26.9f, 44f), 400),
+            WalkTo(new Vector2(26.9f, Maps.MeadowH), 900),
             Until(a => W(a).Map.Name == "mossbrook", 120, "walked south into Mossbrook Vale"),
             Wait(60),
             Check(a => W(a).Map.Music == "mossbrook", "the vale has its own music"),

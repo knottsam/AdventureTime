@@ -369,7 +369,7 @@ public static partial class TestScripts
     /// <summary>The only dry land the Flippers are meant to open up (the Sanctum's ledge only once the marsh floods).</summary>
     private static readonly (string map, Rectangle area, bool flood)[] SwimSecrets =
     {
-        ("overworld", new Rectangle(43, 38, 1, 1), false),     // the islet in the deep pond
+        ("overworld", new Rectangle(62, 48, 1, 1), false),     // the islet in the pool under the hill at Bramble Farm, up the mill race
         ("frostpeak", new Rectangle(28, 17, 1, 1), false),     // the rock in the warm spring
         ("mossbrook", new Rectangle(33, 21, 1, 1), false),     // the reeds in the open marsh
         ("mossbrook", new Rectangle(41, 26, 4, 1), true),      // the Sanctum's ledge, once the marsh floods...

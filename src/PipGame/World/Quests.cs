@@ -74,6 +74,30 @@ public static class Quests
                 }
                 return false;
 
+            case "Burdock":
+                if (!s.HasSword || s.Has(Farm.MolesDone)) return false;
+                if (s.Has(Farm.MolesCleared))
+                {
+                    play.Say("Burdock", new[]
+                    {
+                        "Not a single mole! I can hear the turnips growing, Pip. Listen. That's the sound of peace.",
+                        "Here, this was meant for the new plough. You've earned it more than the plough has.",
+                    }, () => { s.Set(Farm.MolesDone); play.GiveItem(ItemKind.GemHoard, true); });
+                    return true;
+                }
+                if (!s.Has(Farm.MolesStart))
+                {
+                    s.Set(Farm.MolesStart);
+                    play.Say("Burdock", new[]
+                    {
+                        "Afternoon, young fox. Burdock's the name, and this is my farm. What's left of it.",
+                        "Moles! The turnip field's thick with them. They tunnel up, they throw clods at Marigold when she goes to weed, and they're eating my best turnips from underneath.",
+                        "You've a sword there. Would you clear them out for me? You'll only get a swipe at one when it pops up to throw. Mind your head.",
+                    });
+                    return true;
+                }
+                return false;
+
             case "Old Pell":
                 s.Set("q:purse:start");
                 if (s.Has("got:purse") && !s.Has("q:purse:done"))
@@ -373,6 +397,8 @@ public static class Quests
         }
         Add("Tobbin's Lucky Lure", s.Has("q:lure:start") || s.Has("got:lure"), s.Has("q:lure:done"),
             "A goblin took Tobbin's lure towards the ruin hollow.", "Bring the lure back to Tobbin at the village pond.", s.Has("got:lure"));
+        Add("Moles in the Turnips", s.Has(Farm.MolesStart), s.Has(Farm.MolesDone),
+            "Clear the moles from Burdock's turnip field at Bramble Farm. Strike when they pop up.", "The field is clear. Tell Burdock.", s.Has(Farm.MolesCleared));
         Add("A Flower in the Snow", s.Has("q:lily:start") || s.Has("got:lily"), s.Has("q:lily:done"),
             "Wren wants a frost lily from somewhere quiet on Frostpeak.", "Give the frost lily to Wren.", s.Has("got:lily"));
         Add("Pell's Lost Purse", s.Has("q:purse:start") || s.Has("got:purse"), s.Has("q:purse:done"),
