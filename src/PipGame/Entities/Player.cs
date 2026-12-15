@@ -361,7 +361,7 @@ public sealed class Player : Entity
         {
             // paddling: a ring of ripples, and nothing else to do until Pip is ashore
             if (_speedNow > 0.1f && W.Rng.NextDouble() < 0.2) W.Burst(new Vector3(Pos.X, -0.22f, Pos.Y), new Color(220, 240, 255), 1, 0.7f, 0.07f);
-            if (In.Pressed(Btn.Sword) || In.Pressed(Btn.Item) || In.Pressed(Btn.Roll)) W.App.Audio.Play("splash");
+            if (In.Pressed(Btn.Sword) || In.Pressed(Btn.Item) || In.Pressed(Btn.Roll) || In.Pressed(Btn.Jump)) W.App.Audio.Play("splash");
             return;
         }
 
@@ -379,11 +379,25 @@ public sealed class Player : Entity
             W.App.Audio.Play("roll");
             return;
         }
+        if (In.Pressed(Btn.Jump) && S.HasFeather)
+        {
+            // the Jump Feather is worn, not held: its own button. A standing jump goes straight up; a moving one carries Pip forward
+            _jumpDir = Vector2.Zero;
+            if (move.LengthSquared() > 0.01f)
+            {
+                Facing = AngleOf(move);
+                _jumpDir = FacingDir;
+            }
+            _vel = Vector2.Zero;
+            SetState(St.Jump);
+            W.App.Audio.Play("jump");
+            return;
+        }
         if (In.Pressed(Btn.Swap) && S.OwnedItems.Count > 1)
         {
             S.CycleItem();
             W.App.Audio.Play("menu");
-            W.App.Play.Toast(S.ActiveItem switch { "bow" => "Bow ready", "hookshot" => "Hookshot ready", "fan" => "Gale Fan ready", "feather" => "Jump Feather ready", _ => "Bombs ready" });
+            W.App.Play.Toast(S.ActiveItem switch { "bow" => "Bow ready", "hookshot" => "Hookshot ready", "fan" => "Gale Fan ready", _ => "Bombs ready" });
         }
         if (In.Pressed(Btn.Item))
         {
@@ -426,18 +440,6 @@ public sealed class Player : Entity
                     Hook = new Hookshot(this, FacingDir) { Pos = Pos + FacingDir * 0.4f };
                     W.Add(Hook);
                     W.App.Audio.Play("hookshot");
-                    break;
-                case "feather":
-                    // a standing jump goes straight up; a moving one carries Pip forward
-                    _jumpDir = Vector2.Zero;
-                    if (move.LengthSquared() > 0.01f)
-                    {
-                        Facing = AngleOf(move);
-                        _jumpDir = FacingDir;
-                    }
-                    _vel = Vector2.Zero;
-                    SetState(St.Jump);
-                    W.App.Audio.Play("jump");
                     break;
             }
         }

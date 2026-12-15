@@ -57,6 +57,21 @@ public static partial class TestScripts
             Check(a => a.Play.HasOverlay, "back to the pause menu"),
             Press(Btn.Back), Wait(6),
             Check(a => !a.Play.HasOverlay, "pause closed"),
+            // an older settings file, from before the Jump button: Jump takes RT from the shield, which keeps LT and LB,
+            // but never takes a key some other action has as its only one
+            Check(a =>
+            {
+                var pad = Bindings.DefaultPad();
+                pad.Remove("Jump");
+                pad["Shield"] = new() { "LT", "RT", "LB" };
+                Bindings.Complete(pad, Bindings.DefaultPad());
+                var keys = Bindings.DefaultKeys();
+                keys.Remove("Jump");
+                keys["Interact"] = new() { "O" };
+                Bindings.Complete(keys, Bindings.DefaultKeys());
+                return pad["Jump"].SequenceEqual(new[] { "RT" }) && pad["Shield"].SequenceEqual(new[] { "LT", "LB" })
+                    && keys["Jump"].Count == 0 && keys["Interact"].SequenceEqual(new[] { "O" });
+            }, "an older settings file gains Jump on RT, taken from the shield's spares"),
             Do(a => a.Input.UsingGamepad = false),
             // talk to the shopkeeper and buy arrows
             Teleport(37.5f, 36.9f, North),

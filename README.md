@@ -61,17 +61,18 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 |---|---|---|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Sword | J or Space | X |
-| Use item (bow / hookshot / bombs / Gale Fan / Jump Feather) | K | Y |
+| Use item (bow / hookshot / bombs / Gale Fan) | K | Y |
 | Swap item | Q | RB |
 | Spin attack | Hold J / Space after a swing, then release | Hold X, release |
 | Roll (invulnerable) | L or Left Shift | B |
-| Raise shield (hold) | I or Left Ctrl | LT / RT / LB |
+| Jump (once Pip has the Jump Feather) | O | RT |
+| Raise shield (hold) | I or Left Ctrl | LT / LB |
 | Talk / read / open | E or Enter | A |
 | Pause menu | Esc or P | Start |
 | Items & controls | Tab | Back |
 | Fullscreen | F11 / Alt+Enter | |
 
-These are the defaults. **Pause > Controls** changes any of them: pick an action, then press the new key or button (Esc or Start cancels). A key another action was using moves over, and the two swap if that one is left with none. Moving, Enter / A to confirm, and Esc / B to back out always work, so the menus can be reached whatever the bindings. The game's hints and prompts show whichever keys or buttons are bound, for the keyboard or the gamepad, whichever was used last.
+These are the defaults. **Pause > Controls** changes any of them: pick an action, then press the new key or button (Esc or Start cancels). A key another action was using moves over, and the two swap if that one is left with none. Moving, Enter / A to confirm, and Esc / B to back out always work, so the menus can be reached whatever the bindings. The game's hints and prompts show whichever keys or buttons are bound, for the keyboard or the gamepad, whichever was used last. A settings file from before the Jump button gains it on RT, taken from the shield, which keeps LT and LB.
 
 Facing an NPC, chest or door and pressing the sword button also talks to it or opens it. Signs are read only with the talk button, so swinging near one doesn't open it.
 
@@ -116,7 +117,7 @@ The HUD keeps to the corners: hearts in one row at the top left, the sword and i
 - **Reedholm**: a reed-thatched village with Ottilie the otter (she runs the ferry), Hazel the hedgehog herbalist, Pim the young beaver, who knows a few secrets once you can jump, and Marlo the old tortoise, who collects glimmer shells.
 - **The marsh**: stepping stones out to a little islet, too far apart to walk. A frog could manage it.
 - **The Rootwood Burrow**: a cave dungeon of nine rooms on two floors under the vale's cliff, with holes in the floor where it has fallen in:
-  - a goblins' den that seals until it's cleared, guarding the **Jump Feather**: Pip hops over a one-tile gap (straight or diagonally), or straight up when standing still. Use it on the stepping stones, over ditches and pits, and to get past things on the ground. Water won't hold him: a jump into it is a splash, a little damage and back to the bank.
+  - a goblins' den that seals until it's cleared, guarding the **Jump Feather**, which Pip wears rather than holds, so it has a button of its own (Jump) and never takes the item slot: Pip hops over a one-tile gap (straight or diagonally), or straight up when standing still. Use it on the stepping stones, over ditches and pits, and to get past things on the ground. Water won't hold him: a jump into it is a splash, a little damage and back to the bank.
   - a sunken gallery crossed root to root for the small key, and a root gallery with two ditches and a gem hoard
   - **the lower burrow**, a side route: a hole in the root gallery's floor drops Pip unhurt into the old burrowers' waterworks, with a stair back up to the entrance hall (sealed from above until it's climbed). Strike a **sluice wheel** with the sword to send the spring through the floor: the root hearts swell, root bridges grow over the holes, but roots also choke two doorways shut; strike a wheel again and they wither. A root bridge leads out to the **dungeon map**. In the lair beyond, **Grubbletooth**, the burrow's great mole, tunnels after Pip (a ridge of earth shows where), the ground shakes, and he bursts up where Pip stood. No blade touches him in the earth or out in the open, but lure him up through a snare of grown root and he's caught fast for a few blows (the **compass**). The snares only grow while the floor is watered. In the cistern, a ledge holds a gem hoard behind a narrow gap; its root bridge only grows while both ways into the cistern are choked, so it takes the **Jump Feather**.
 - **Gulper**: the burrow's grumpy old toad. He leaps at Pip (watch his shadow) and lands with a thump that sends a ripple of earth rolling across the floor. The shield is no help: jump as the ripple reaches you. After each landing he's winded with his tongue out, and that's when to strike. At half health two slimes join in and he leaps twice in a row. Beating him gives a **Heart Container**.

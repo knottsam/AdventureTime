@@ -15,6 +15,7 @@ public enum Btn
     Pause,
     Inventory,
     Swap,
+    Jump,
     Up,
     Down,
     Left,

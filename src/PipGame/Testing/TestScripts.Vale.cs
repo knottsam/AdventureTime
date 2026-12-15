@@ -13,14 +13,14 @@ namespace PipGame.Testing;
 /// </summary>
 public static partial class TestScripts
 {
-    /// <summary>A hop with the Jump Feather: a running jump that way, or a standing one with no direction.</summary>
+    /// <summary>A hop with the Jump Feather, on its own button: a running jump that way, or a standing one with no direction.</summary>
     private static Step Hop(Vector2 dir, string shot = null)
     {
         var steps = new List<Step>
         {
-            Equip("feather"),
+            Until(a => P(a).State == Player.St.Normal, 120, "standing ready to jump"), // say, a swing still finishing
             Do(a => a.Input.ScriptMove = dir),
-            Press(Btn.Item),
+            Press(Btn.Jump),
         };
         if (shot != null) steps.Add(Lambda2Of(Wait(6), Shot(shot)));
         steps.Add(Until(a => P(a).State != Player.St.Jump, 60, "landed"));
@@ -81,6 +81,7 @@ public static partial class TestScripts
             if (f == 0) { Jumps = Hits = RippleHits = RipplesPassed = 0; _lastHp = a.Save.MaxHp; _seen.Clear(); }
             a.Input.ScriptButtons[(int)Btn.Item] = false;
             a.Input.ScriptButtons[(int)Btn.Sword] = false;
+            a.Input.ScriptButtons[(int)Btn.Jump] = false;
             if (a.Save.Hp < _lastHp)
             {
                 Hits++;
@@ -125,7 +126,7 @@ public static partial class TestScripts
                 if (gap > 0 && gap < sw.Speed * 0.2f + 0.1f)
                 {
                     a.Input.ScriptMove = Vector2.Zero;
-                    a.Input.ScriptButtons[(int)Btn.Item] = true;
+                    a.Input.ScriptButtons[(int)Btn.Jump] = true;
                     Jumps++;
                     return false;
                 }
@@ -222,7 +223,7 @@ public static partial class TestScripts
             Until(a => a.Save.Has("reveal:b_feather"), 200, "the feather's chest appears"),
             Wait(40),
             OpenChest(new Vector2(39.0f, 18.7f), North),
-            Check(a => a.Save.HasFeather && a.Save.ActiveItem == "feather", "got the Jump Feather, and it's ready"),
+            Check(a => a.Save.HasFeather && !a.Save.OwnedItems.Contains("feather") && a.Save.ActiveItem != "feather", "got the Jump Feather, worn on its own button, not in the item cycle"),
             Shot("v_feather_got"),
             Hop(Vector2.Zero, "v_standing_jump"),
             Check(a => P(a).State == Player.St.Normal && P(a).Y == 0, "a standing jump lands where it started"),
@@ -329,6 +330,7 @@ public static partial class TestScripts
             Talk(new Vector2(13.9f, 26.4f), North), Wait(20), Shot("v_pim_tips"), SkipDialogue(),
             Press(Btn.Inventory), Wait(10), Shot("v_pack_feather"),
             Press(Btn.Right), Wait(10), Press(Btn.Right), Wait(10), Shot("v_quest_log"),
+            Press(Btn.Right), Wait(10), Shot("v_pack_controls"),
             Press(Btn.Inventory), Wait(10),
 
             Note("== Jump secrets on the older maps"),

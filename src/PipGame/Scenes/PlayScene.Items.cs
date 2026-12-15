@@ -148,8 +148,7 @@ public sealed partial class PlayScene
                 break;
             case ItemKind.JumpFeather:
                 S.HasFeather = true;
-                S.Equipped = "feather";
-                text = new[] { "You got the JUMP FEATHER!", "Press {Item} to leap. Run and jump to clear a one-tile gap: a pit, a ditch or a stretch of water.\nJump in place to hop over things that sweep along the ground.\nPress {Swap} to switch items." };
+                text = new[] { "You got the JUMP FEATHER!", "Press {Jump} to leap. Run and jump to clear a one-tile gap: a pit, a ditch or a stretch of water.\nJump in place to hop over things that sweep along the ground.\nYou wear the feather, so it's always ready." };
                 break;
             case >= ItemKind.CharmClover and <= ItemKind.CharmGuard:
             {

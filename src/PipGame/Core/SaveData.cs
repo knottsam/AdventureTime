@@ -18,7 +18,7 @@ public sealed class SaveData
     public bool HasHookshot { get; set; }
     public bool HasBombs { get; set; }
     public bool HasFan { get; set; }            // the Gale Fan (chapter four)
-    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale)
+    public bool HasFeather { get; set; }        // the Jump Feather (Rootwood Burrow, Mossbrook Vale): worn, not held; Pip jumps with the Jump button
     public bool HasFlippers { get; set; }       // Ottilie's Flippers (chapter five): Pip can swim in deep water
     /// <summary>The charm Pip is wearing ("" for none). Charms are found in the small caves, one in each land; one is worn at a time.</summary>
     public string Charm { get; set; } = "";
@@ -76,7 +76,6 @@ public sealed class SaveData
             if (HasHookshot) l.Add("hookshot");
             if (HasBombs) l.Add("bombs");
             if (HasFan) l.Add("fan");
-            if (HasFeather) l.Add("feather");
             return l;
         }
     }

@@ -417,7 +417,7 @@ public static partial class TestScripts
             var w = W(a);
             var p = P(a);
             var b = a.Input.ScriptButtons;
-            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = false;
+            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = b[(int)Btn.Jump] = false;
             a.Input.ScriptMove = Vector2.Zero;
             if (f == 0) { _lastHp = a.Save.Hp; _hits = 0; _shot = false; }
             if (a.Save.Hp < _lastHp) _hits++;
@@ -455,7 +455,7 @@ public static partial class TestScripts
                 {
                     // a ring rolling towards Pip: be in the air as it passes
                     var ring = w.All<Shockwave>().Where(s => !s.Dead).Select(s => Vector2.Distance(p.Pos, s.Pos) - s.Ring).Where(gap => gap > 0).DefaultIfEmpty(99).Min();
-                    if (ring < 1.0f) { if (ring > 0.45f) { a.Save.Equipped = "feather"; b[(int)Btn.Item] = true; } return false; }
+                    if (ring < 1.0f) { if (ring > 0.45f) b[(int)Btn.Jump] = true; return false; }
                     var spot = R(8, 9.6f);
                     if (Vector2.Distance(p.Pos, spot) > 0.3f) { Go(spot); return false; }
                     p.Facing = Entity.AngleOf(to);
@@ -519,7 +519,7 @@ public static partial class TestScripts
             var w = W(a);
             var p = P(a);
             var b = a.Input.ScriptButtons;
-            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = false;
+            b[(int)Btn.Sword] = b[(int)Btn.Item] = b[(int)Btn.Shield] = b[(int)Btn.Jump] = false;
             a.Input.ScriptMove = Vector2.Zero;
             if (f == 0) { _lastHp = a.Save.Hp; _hits = 0; _shot = false; }
             if (a.Save.Hp < _lastHp) _hits++;
@@ -546,7 +546,7 @@ public static partial class TestScripts
 
             // a ring rolling towards Pip: be in the air as it passes
             var ring = w.All<Shockwave>().Where(s => !s.Dead).Select(s => Vector2.Distance(p.Pos, s.Pos) - s.Ring).Where(gap => gap > 0).DefaultIfEmpty(99).Min();
-            if (ring < 1.0f) { if (ring > 0.45f) { a.Save.Equipped = "feather"; b[(int)Btn.Item] = true; } return false; }
+            if (ring < 1.0f) { if (ring > 0.45f) b[(int)Btn.Jump] = true; return false; }
             // an icicle about to drop on Pip: step out from under it
             var ice = w.All<Icicle>().Where(i => !i.Dead && Vector2.Distance(i.Pos, p.Pos) < 1.1f).Select(i => i.Pos).ToList();
             if (ice.Count > 0)

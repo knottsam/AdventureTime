@@ -113,7 +113,7 @@ public sealed partial class PlayScene
         for (int i = 0; i < CtrlRows; i++)
         {
             bool sel = i == _ctrlSel, reset = i == Bindings.Remappable.Length;
-            var row = new Rectangle(page.X + 30, y - 6 + (reset ? 10 : 0), page.Width - 60, 42);
+            var row = new Rectangle(page.X + 30, y - 6 + (reset ? 8 : 0), page.Width - 60, 38);
             if (sel) ui.Highlight(sb, row);
             else if (i % 2 == 1 && !reset) ui.Round(sb, row, Ui.PaperShade * 0.6f, 6);
             if (sel) ui.Pointer(sb, new Point(row.X + 8, row.Center.Y), World.Time);
@@ -135,7 +135,7 @@ public sealed partial class PlayScene
                 ui.KeyCaps(sb, In.AllKeyLabels(b), new Vector2(c2, row.Y + 6));
                 ui.KeyCaps(sb, In.AllPadLabels(b), new Vector2(c3, row.Y + 6), true);
             }
-            y += 44;
+            y += 40;
         }
         if (_ctrlNote.Length > 0) ui.Font.DrawCentered(sb, _ctrlNote, new Vector2(page.Center.X, page.Bottom - 106), Ui.AccentDark, 2);
         if (_capturing) Hints(sb, page, (In.UsingGamepad ? "START" : "ESC", "Cancel"));
@@ -344,7 +344,7 @@ public sealed partial class PlayScene
         Row(lx, ref y, ui.HookIcon, "Hookshot", "Reel to posts, grab foes", S.HasHookshot, S.ActiveItem == "hookshot");
         Row(lx, ref y, ui.BombIcon, "Bombs", $"{S.Bombs}/{S.MaxBombs}. Blast cracked walls", S.HasBombs, S.ActiveItem == "bombs");
         Row(lx, ref y, ui.FanIcon, "Gale Fan", "Gust foes, pinwheels, leaves", S.HasFan, S.ActiveItem == "fan");
-        Row(lx, ref y, ui.FeatherIcon, "Jump Feather", "Hop over a one-tile gap", S.HasFeather, S.ActiveItem == "feather");
+        Row(lx, ref y, ui.FeatherIcon, "Jump Feather", "Jump with " + In.AllKeyLabels(Btn.Jump) + " (" + In.AllPadLabels(Btn.Jump) + ")", S.HasFeather);
         Row(lx, ref y, ui.FlippersIcon, "Flippers", "Swim in deep water", S.HasFlippers);
 
         // right column: the goal, keys, the stones and the counts

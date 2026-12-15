@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Input;
 namespace PipGame.Core;
 
 /// <summary>
-/// Which keys and gamepad buttons do what. Eight actions can be remapped from the Controls
+/// Which keys and gamepad buttons do what. Nine actions can be remapped from the Controls
 /// screen; a few inputs stay fixed so the menus can always be worked: moving (WASD, arrows,
 /// D-pad, stick), confirming (Enter, A), backing out (Esc, B) and pausing (Esc, Start).
 /// Gamepad buttons are named Xbox-style (A, B, X, Y, LB, RB, LT, RT, BACK, START, LS, RS).
@@ -12,7 +12,7 @@ namespace PipGame.Core;
 /// </summary>
 public static class Bindings
 {
-    public static readonly Btn[] Remappable = { Btn.Sword, Btn.Item, Btn.Swap, Btn.Roll, Btn.Shield, Btn.Interact, Btn.Inventory, Btn.Pause };
+    public static readonly Btn[] Remappable = { Btn.Sword, Btn.Item, Btn.Swap, Btn.Roll, Btn.Jump, Btn.Shield, Btn.Interact, Btn.Inventory, Btn.Pause };
 
     /// <summary>The placeholder used in game text for an action, e.g. "Press {Sword} to swing."</summary>
     public static string Token(Btn b) => "{" + b + "}";
@@ -23,6 +23,7 @@ public static class Bindings
         Btn.Item => "Use item",
         Btn.Swap => "Swap item",
         Btn.Roll => "Roll",
+        Btn.Jump => "Jump",
         Btn.Shield => "Shield",
         Btn.Interact => "Talk / open",
         Btn.Inventory => "Items",
@@ -36,6 +37,7 @@ public static class Bindings
         ["Item"] = new() { "K" },
         ["Swap"] = new() { "Q" },
         ["Roll"] = new() { "L", "LeftShift" },
+        ["Jump"] = new() { "O" },
         ["Shield"] = new() { "I", "LeftControl" },
         ["Interact"] = new() { "E" },
         ["Inventory"] = new() { "Tab" },
@@ -48,7 +50,8 @@ public static class Bindings
         ["Item"] = new() { "Y" },
         ["Swap"] = new() { "RB" },
         ["Roll"] = new() { "B" },
-        ["Shield"] = new() { "LT", "RT", "LB" },
+        ["Jump"] = new() { "RT" },
+        ["Shield"] = new() { "LT", "LB" },
         ["Interact"] = new() { "A" },
         ["Inventory"] = new() { "BACK" },
         ["Pause"] = new() { "START" },
@@ -111,10 +114,24 @@ public static class Bindings
         return loser;
     }
 
-    /// <summary>Fills in any action missing from saved bindings (an older settings file, say).</summary>
+    /// <summary>
+    /// Fills in any action missing from saved bindings (an older settings file, say). A new action takes its default
+    /// inputs from any other action that has one to spare (Jump takes RT from an older file's Shield, which keeps LT
+    /// and LB), but never leaves another action with nothing.
+    /// </summary>
     public static void Complete(Dictionary<string, List<string>> map, Dictionary<string, List<string>> defaults)
     {
         foreach (var (action, list) in defaults)
-            if (!map.TryGetValue(action, out var have) || have == null) map[action] = new List<string>(list);
+        {
+            if (map.TryGetValue(action, out var have) && have != null) continue;
+            var mine = new List<string>();
+            foreach (var input in list)
+            {
+                var owner = map.FirstOrDefault(kv => kv.Key != action && kv.Value != null && kv.Value.Contains(input));
+                if (owner.Key == null) mine.Add(input);
+                else if (owner.Value.Count > 1) { owner.Value.Remove(input); mine.Add(input); }
+            }
+            map[action] = mine;
+        }
     }
 }

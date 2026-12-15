@@ -40,7 +40,7 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 | Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
 | Vault of Seasons | 15 | unchanged | seasons | four guardians | `play6` |
 
-**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; a Jump Feather ledge in the burrow's cistern.
+**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; a Jump Feather ledge in the burrow's cistern; the Jump Feather on a button of its own (O, RT), out of the item cycle.
 
 **Next, in order:**
 
