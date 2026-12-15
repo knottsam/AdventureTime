@@ -159,6 +159,24 @@ public static partial class TestScripts
             WalkInto(new Vector2(0, -1), a => W(a).Map.Name == "mine", 300, "down the shaft into the mine"),
             Wait(70),
             Check(a => W(a).Map.DisplayName == "Dagny's Mine" && W(a).Map.Rails.Count > 30 && W(a).All<MineCart>().Count() == 3, "in Dagny's mine: three carts on their lines"),
+            Check(a =>
+            {
+                // every tile where the line turns has a curve, not two half rails crossing; the points have a curve
+                // from the trunk into the side branch, and straight rails on through
+                var m = W(a).Map;
+                var at = m.Props.ToLookup(pr => new Point((int)MathF.Floor(pr.World.Translation.X), (int)MathF.Floor(pr.World.Translation.Z)));
+                var junction = W(a).All<PointsLever>().Single().Junction;
+                int corners = 0;
+                foreach (var p in m.Rails)
+                {
+                    var n = MineCart.Neighbours(m, p).ToList();
+                    bool turn = n.Count == 2 && n[0].X != n[1].X && n[0].Y != n[1].Y;
+                    if (!turn) continue;
+                    corners++;
+                    if (at[p].Count(pr => pr.Mesh == Models.RailCorner) != 1 || at[p].Any(pr => pr.Mesh == Models.RailHalf)) return false;
+                }
+                return corners >= 3 && at[junction].Count(pr => pr.Mesh == Models.RailCorner) == 1 && at[junction].Count(pr => pr.Mesh == Models.RailHalf) == 2;
+            }, "the track curves round its corners, and the points curve off a straight"),
             Shot("m_room0"),
 
             // a crawler rolling into the drop's edge and then the far wall

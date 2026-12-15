@@ -6,7 +6,7 @@ public static partial class Models
 {
     // Dagny's mine, the lower camp and its crew (Cinder Peak's newer ground)
     public static RigModel CrawlerRig;
-    public static Mesh MineCart, RailHalf, RailBuffer, Trestle, LeverBase, LeverArm, PointsArrow, Headframe, AshCloud, Flint, Cobble, Rubble, MineTimber;
+    public static Mesh MineCart, RailHalf, RailCorner, RailBuffer, Trestle, LeverBase, LeverArm, PointsArrow, Headframe, AshCloud, Flint, Cobble, Rubble, MineTimber;
 
     public static readonly Color Obsidian = new(58, 50, 66);
     public static readonly Color Ember = new(255, 140, 60);
@@ -86,6 +86,7 @@ public static partial class Models
         b.SetColor(Pal.Steel).Box(V(-0.24f, 0.08f, 0.25f), V(0.06f, 0.06f, 0.52f));
         b.SetColor(Pal.Steel).Box(V(0.24f, 0.08f, 0.25f), V(0.06f, 0.06f, 0.52f));
         RailHalf = b.Build();
+        RailCorner = BuildRailCorner();
         b = new MeshBuilder();
         b.SetColor(new Color(110, 80, 60)).Box(V(0, 0.22f, 0.44f), V(0.8f, 0.3f, 0.12f));
         b.SetColor(Pal.Red).Box(V(0, 0.32f, 0.5f), V(0.6f, 0.08f, 0.02f));
@@ -177,5 +178,40 @@ public static partial class Models
             MoleHead(hb, new Color(250, 220, 90));
             hb.SetColor(new Color(150, 140, 130)).Sphere(V(0.12f, 0.06f, 0.2f), 0.04f, 4, 3); // a smudge of dust
         }, 0.75f);
+    }
+
+    /// <summary>
+    /// A tile of track turning a corner, from the +Z edge to the +X edge, matching the half rails' gauge and height: a short
+    /// straight from each edge and a tight curve between, so its middle passes close by the tile's centre, where a cart turns.
+    /// </summary>
+    private static Mesh BuildRailCorner()
+    {
+        const float R = 0.3f, Gauge = 0.24f, Y = 0.08f, W = 0.06f;
+        var b = new MeshBuilder();
+        var sleeper = new Color(110, 80, 60);
+        // sleepers: one on each straight, one across the middle of the curve
+        b.SetColor(sleeper).Box(V(0, 0.03f, 0.4f), V(0.76f, 0.05f, 0.14f));
+        b.SetColor(sleeper).Box(V(0.4f, 0.03f, 0), V(0.14f, 0.05f, 0.76f));
+        var mid = new Vector2(R, R) - new Vector2(R, R) * MathF.Sqrt(0.5f);
+        b.SetColor(sleeper).Push(Ry(-MathHelper.PiOver4) * T(mid.X, 0, mid.Y)).Box(V(0, 0.03f, 0), V(0.76f, 0.05f, 0.14f)).Pop();
+        foreach (float side in new[] { -1f, 1f })
+        {
+            // the straights from each edge to where the curve starts
+            b.SetColor(Pal.Steel).Box(V(side * Gauge, Y, (R + 0.5f) / 2), V(W, W, 0.5f - R + 0.01f));
+            b.SetColor(Pal.Steel).Box(V((R + 0.5f) / 2, Y, side * Gauge), V(0.5f - R + 0.01f, W, W));
+            // the curve, round (R, R): the outer rail (side -1) wide, the inner one tight
+            float rho = R - side * Gauge;
+            const int Steps = 6;
+            for (int i = 0; i < Steps; i++)
+            {
+                float t0 = MathHelper.PiOver2 * i / Steps, t1 = MathHelper.PiOver2 * (i + 1) / Steps;
+                var p0 = new Vector2(R - rho * MathF.Cos(t0), R - rho * MathF.Sin(t0));
+                var p1 = new Vector2(R - rho * MathF.Cos(t1), R - rho * MathF.Sin(t1));
+                var d = p1 - p0;
+                var m = (p0 + p1) / 2;
+                b.SetColor(Pal.Steel).Push(Ry(MathF.Atan2(d.X, d.Y)) * T(m.X, 0, m.Y)).Box(V(0, Y, 0), V(W, W, d.Length() + 0.02f)).Pop();
+            }
+        }
+        return b.Build();
     }
 }

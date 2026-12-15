@@ -149,15 +149,33 @@ public static class Mine
         }
     }
 
-    /// <summary>The track's props: half a tile of rail towards each neighbour, a buffer at each end, a trestle over a drop.</summary>
-    public static void RailProps(Map m)
+    /// <summary>
+    /// The track's props: half a tile of rail towards each neighbour, a curve where the line turns a corner, a buffer at
+    /// each end, a trestle over a drop. At points (a junction and the tile its trunk comes from), the line runs straight
+    /// on from the trunk, and curves from it into any branch at right angles.
+    /// </summary>
+    public static void RailProps(Map m, IEnumerable<(Point junction, Point trunk)> points = null)
     {
+        var trunks = (points ?? Enumerable.Empty<(Point, Point)>()).ToDictionary(t => t.Item1, t => t.Item2);
         foreach (var p in m.Rails)
         {
             var at = Matrix.CreateTranslation(p.X + 0.5f, 0, p.Y + 0.5f);
             var n = MineCart.Neighbours(m, p).ToList();
-            foreach (var q in n)
-                m.AddProp(Models.RailHalf, Matrix.CreateRotationY(MathF.Atan2(q.X - p.X, q.Y - p.Y)) * at);
+            Point Dir(Point q) => new(q.X - p.X, q.Y - p.Y);
+            bool Opposite(Point a, Point b) => Dir(a).X == -Dir(b).X && Dir(a).Y == -Dir(b).Y;
+            void Half(Point q) => m.AddProp(Models.RailHalf, Matrix.CreateRotationY(MathF.Atan2(q.X - p.X, q.Y - p.Y)) * at);
+            if (n.Count == 2 && !Opposite(n[0], n[1]))
+                m.AddProp(Models.RailCorner, CornerTurn(Dir(n[0]), Dir(n[1])) * at);
+            else if (n.Count >= 3 && trunks.TryGetValue(p, out var trunk) && n.Contains(trunk))
+            {
+                foreach (var q in n.Where(q => q != trunk))
+                {
+                    if (Opposite(q, trunk)) { Half(q); Half(trunk); }
+                    else m.AddProp(Models.RailCorner, CornerTurn(Dir(trunk), Dir(q)) * at);
+                }
+            }
+            else
+                foreach (var q in n) Half(q);
             if (n.Count == 1)
             {
                 float away = MathF.Atan2(p.X - n[0].X, p.Y - n[0].Y);
@@ -166,6 +184,20 @@ public static class Mine
             }
             if (Map.IsHole(m[p.X, p.Y])) m.AddProp(Models.Trestle, at);
         }
+    }
+
+    /// <summary>The quarter turn that lays the corner piece (built from +Z to +X) between two of a tile's neighbours.</summary>
+    private static Matrix CornerTurn(Point a, Point b)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            float r = k * MathHelper.PiOver2;
+            // a turn of r about Y takes +Z to (sin r, cos r) and +X to (cos r, -sin r)
+            var z = new Point((int)MathF.Round(MathF.Sin(r)), (int)MathF.Round(MathF.Cos(r)));
+            var x = new Point((int)MathF.Round(MathF.Cos(r)), (int)MathF.Round(-MathF.Sin(r)));
+            if ((z == a && x == b) || (z == b && x == a)) return Matrix.CreateRotationY(r);
+        }
+        return Matrix.Identity;
     }
 
     // ================================================================== the mine
@@ -235,7 +267,7 @@ public static class Mine
         // pit props along the walls
         foreach (var (cx, lx) in new[] { (0, 3), (0, 12), (1, 5), (1, 10), (2, 2), (2, 7) })
             m.AddProp(Models.MineTimber, Matrix.CreateTranslation(cx * Map.RoomW + lx + 0.5f, 0, 0.75f));
-        RailProps(m);
+        RailProps(m, d.Def.Entities.OfType<PointsLever>().Select(l => (l.Junction, l.Trunk)));
 
         d.Def.OnLoad = w =>
         {
