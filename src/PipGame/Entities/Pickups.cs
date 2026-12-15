@@ -238,6 +238,9 @@ public abstract class Projectile : Entity
 
 public sealed class Arrow : Projectile
 {
+    /// <summary>Lit by flying through a torch or a brazier's flame: it lights a cold brazier it strikes.</summary>
+    public bool Flaming;
+
     public Arrow(Entity owner, Vector2 dir, float speed)
     {
         Owner = owner;
@@ -258,9 +261,15 @@ public sealed class Arrow : Projectile
                 touching = MathF.Abs(e.Pos.X - Pos.X) < e.Half.X + 0.1f && MathF.Abs(e.Pos.Y - Pos.Y) < e.Half.Y + 0.1f;
             else touching = Vector2.Distance(e.Pos, Pos) < e.Radius + 0.15f;
             if (!touching) continue;
+            if (e is Fire fire && fire.Burning)
+            {
+                // through the flame: the arrow catches and flies on, burning
+                if (!Flaming) { Flaming = true; PlaySound("flame", 0.6f); }
+                continue;
+            }
             if (e.Hittable)
             {
-                e.TakeHit(new Hit { Damage = Damage, Kind = HitKind.Arrow, From = Pos - Vel * 0.05f, Source = this });
+                e.TakeHit(new Hit { Damage = Damage, Kind = HitKind.Arrow, From = Pos - Vel * 0.05f, Source = this, Flame = Flaming });
                 Dead = true;
                 return;
             }
@@ -276,6 +285,11 @@ public sealed class Arrow : Projectile
     {
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.12f, 0.5f);
         r.Draw(Models.ArrowMesh, Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+        if (Flaming)
+        {
+            var tip = Pos + FacingDir * 0.3f;
+            r.Draw(Models.Flame, Matrix.CreateScale(0.55f) * Matrix.CreateRotationY(W.Time * 9) * Matrix.CreateTranslation(tip.X, Height - 0.12f, tip.Y), flash: 0.4f, outline: false);
+        }
     }
 }
 

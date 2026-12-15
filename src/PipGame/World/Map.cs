@@ -35,6 +35,7 @@ public enum Tile : byte
     Sunway,     // a walkway of sun-glass over a pit, shown once its room is lit (the Sunken Ruin's east wing)
     Roots,      // a bridge of living root over a pit, grown while the lower burrow is watered (the Rootwood Burrow)
     RootWall,   // a tangle of grown root filling a doorway, while the lower burrow is watered
+    Icefall,    // a frozen fall of water filling a gap, solid; it thaws to water (the Glacier Temple's Undercroft)
 }
 
 public sealed class Warp
@@ -142,6 +143,7 @@ public sealed class Map
         Tile.Sunway => new(240, 214, 130),
         Tile.Roots => new(150, 108, 70),
         Tile.RootWall => new(110, 80, 56),
+        Tile.Icefall => new(196, 232, 250),
         _ => new(122, 176, 96),
     };
 
@@ -150,14 +152,14 @@ public sealed class Map
 
     public static bool IsSolid(Tile t) => t switch
     {
-        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow or Tile.RootWall => true,
+        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow or Tile.RootWall or Tile.Icefall => true,
         _ => false,
     };
 
     /// <summary>Solid for flying things (arrows): low obstacles and water don't stop them.</summary>
     public static bool BlocksProjectiles(Tile t) => t switch
     {
-        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder or Tile.RootWall => true,
+        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder or Tile.RootWall or Tile.Icefall => true,
         _ => false,
     };
 
@@ -597,6 +599,19 @@ public sealed class Map
                 }
                 tb.SetColor(new Color(176, 136, 92)).Box(new Vector3(x + 0.25f + v * 0.5f, 0.02f, y + 0.3f + Hash(y, x) * 0.4f), new Vector3(0.14f, 0.04f, 0.12f));
                 tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.7f - v * 0.4f, 0.03f, y + 0.6f), new Vector3(0.12f, 0.03f, 0.08f)); // a new leaf
+                break;
+            }
+            case Tile.Icefall:
+            {
+                // a fall of water frozen solid: a pale block of ice, ridged, with icicles hanging off its face
+                TopQuad(tb, x, y, 0.004f, new Color(176, 222, 248));
+                tb.SetColor(new Color(200, 236, 252)).Box(new Vector3(x + 0.5f, 0.6f, y + 0.5f), new Vector3(0.96f, 1.2f, 0.96f));
+                for (int i = 0; i < 3; i++)
+                {
+                    float px = x + 0.2f + i * 0.3f;
+                    tb.SetColor(i % 2 == 0 ? new Color(160, 210, 240) : new Color(228, 246, 255)).Box(new Vector3(px, 0.62f, y + 0.5f), new Vector3(0.1f, 1.22f, 0.98f));
+                    tb.SetColor(new Color(220, 244, 255)).Pyramid(new Vector3(px, 0.25f, y + 0.99f), new Vector2(0.08f, 0.05f), new Vector3(px, -0.02f + Hash(x + i, y) * 0.1f, y + 1.02f));
+                }
                 break;
             }
             case Tile.RootWall:

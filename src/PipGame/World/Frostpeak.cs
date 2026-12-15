@@ -262,7 +262,7 @@ public static class Frostpeak
         };
         m.Floors.Add(new Map.Floor { Name = "1F", Cells = new Rectangle(0, 0, 3, 4) });
         m.Floors.Add(new Map.Floor { Name = "B1", Cells = new Rectangle(Below, 0, 3, 4) });
-        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(new[] { (Below + 0, 2), (Below + 1, 2), (Below + 2, 2) }).ToArray());
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(new[] { (Below + 0, 2), (Below + 1, 2), (Below + 2, 2) }).Concat(Undercroft.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance
@@ -364,7 +364,7 @@ public static class Frostpeak
         d.Add(new Slime(d.LT(Below + 1, 2, 10, 6), true));
         d.Add(new Fire(d.LT(Below + 1, 2, 1, 1), true));
         d.Add(new Fire(d.LT(Below + 1, 2, 14, 1), true));
-        d.Add(new SignPost(d.LT(Below + 1, 2, 7, 10), "Scratched into the ice:\n\"Fell down here too, did you? The stair up is east. The way on is west.\""));
+        d.Add(new SignPost(d.LT(Below + 1, 2, 5, 10), "Scratched into the ice:\n\"Fell down here too, did you? The stair up is east. The way on is west. South, the old meltwater halls.\""));
 
         // ---------------- (B+0,2) the hook gallery, under the hookshot room: hook across for the key,
         // then climb the stair, whose lid lifts away from below, into the hookshot room
@@ -426,9 +426,12 @@ public static class Frostpeak
         var restoreLair = d.BossLair(crab, "crab_defeated", "i_bossS", "Keeper of the Snowheart", "icetemple",
             ItemKind.Snowheart, "snowheart", d.L(1, 0, 3.5f, 9.5f), "crab_heart");
 
+        Undercroft.Build(d, m);
+
         def.OnLoad = w =>
         {
             restoreLair(w);
+            Undercroft.OnLoad(w);
             if (w.Save.Has("switch:i_swA")) { blockA.Pos = swA.Pos; blockA.Locked = true; }
             if (w.Save.Has("switch:i_swB")) { blockB.Pos = swB.Pos; blockB.Locked = true; }
             var startA = blockA.Pos;

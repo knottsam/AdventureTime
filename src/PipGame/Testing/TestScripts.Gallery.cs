@@ -26,6 +26,7 @@ public static partial class TestScripts
         ("shade", p => new Shade(p)),
         ("hound", p => new StoneHound(p)),
         ("greatmole", p => new GreatMole(p)),
+        ("serpent", p => new IceSerpent(p, new Rectangle((int)p.X - 4, (int)p.Y - 3, 8, 6))),
     };
 
     private static List<Step> Gallery()

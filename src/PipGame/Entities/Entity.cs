@@ -13,6 +13,7 @@ public struct Hit
     public Entity Source;
     public float Chill;       // seconds of frostbite (slow walking) it gives Pip if it lands
     public bool Blade;        // struck with the Ember Blade: one extra damage to anything but a boss
+    public bool Flame;        // a burning arrow, lit by passing through a torch or brazier: lights what it strikes
 }
 
 public abstract class Entity

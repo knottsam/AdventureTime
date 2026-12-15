@@ -95,6 +95,7 @@ public static partial class Models
         BuildAerie(); // after the mine: its cloud bank is the ash cloud in white
         BuildRuin();
         BuildRoots();
+        BuildThaw();
         BuildFloors();
         BuildQuestItems();
     }

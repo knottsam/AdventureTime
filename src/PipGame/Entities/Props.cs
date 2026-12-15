@@ -384,6 +384,8 @@ public sealed class PushBlock : Entity
     private Vector2 _from, _to;
     private float _slide = 1;
     public bool Locked; // once on a switch, some puzzles lock the block in place
+    /// <summary>What it's drawn as: a stone block, or (in the Undercroft) a block of ice.</summary>
+    public Mesh Model = Models.PushBlock;
     public int Pushes;
 
     public PushBlock(Vector2 pos)
@@ -447,7 +449,7 @@ public sealed class PushBlock : Entity
 
     public override void Draw(Renderer3D r)
     {
-        r.Draw(Models.PushBlock, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
+        r.Draw(Model, Matrix.CreateTranslation(Pos.X, 0, Pos.Y));
     }
 }
 
@@ -616,6 +618,8 @@ public sealed class Breakable : Entity
 public sealed class Fire : Entity
 {
     private readonly bool _brazier;
+    /// <summary>Always burning: an arrow flown through it catches fire.</summary>
+    public bool Burning => true;
 
     public Fire(Vector2 pos, bool brazier)
     {

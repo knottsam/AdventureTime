@@ -164,6 +164,15 @@ public sealed class Player : Entity
         StopMomentum();
     }
 
+    /// <summary>The ice under him has thawed to water: in he goes (back to the room's door, a little hurt), unless he can swim.</summary>
+    public void Plunge()
+    {
+        if (CanSwim || State is St.Falling or St.Dead or St.Transition or St.Jump or St.Ride) return;
+        SetState(St.Falling);
+        W.App.Audio.Play("splash");
+        W.Burst(new Vector3(Pos.X, 0.1f, Pos.Y), new Color(200, 230, 255), 14, 2.5f, 0.1f);
+    }
+
     /// <summary>Hops out of the cart onto the ground.</summary>
     public void LeaveCart(Vector2 at)
     {
