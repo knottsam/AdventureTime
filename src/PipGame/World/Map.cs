@@ -73,6 +73,7 @@ public sealed class Map
     public bool Volcanic;  // overworld ground is ash
     public bool FireTheme; // dungeon in dark basalt
     public bool Skyward;   // overworld ground is autumn grass on floating islands
+    public bool WhaleBack; // ...or, with Skyward, the cloud-whale's hide: blue-grey skin above, a pale belly below
     public bool Autumnal;  // the meadow after the Galestone: grass turning golden-green
     public bool WindTheme; // dungeon in pale stone and timber
     public bool CaveTheme; // dungeon in packed earth and roots
@@ -364,6 +365,12 @@ public sealed class Map
                     ground = ((x + y) & 1) == 0 ? new Color(240, 246, 252) : new Color(226, 236, 248);
                     ground = Lerp(ground, new Color(214, 226, 244), v * 0.4f);
                 }
+                else if (WhaleBack)
+                {
+                    // the cloud-whale's back: smooth blue-grey hide, mottled paler
+                    ground = ((x + y) & 1) == 0 ? new Color(142, 164, 202) : new Color(136, 158, 196);
+                    ground = Lerp(ground, new Color(168, 186, 216), v * 0.45f);
+                }
                 else if (Skyward)
                 {
                     // the isles are stuck in late summer turning to autumn: golden grass
@@ -517,6 +524,13 @@ public sealed class Map
                     if (n == Tile.Bridge)
                     {
                         SideFace(tb, x, y, d, -0.12f, 0.0f, new Color(110, 72, 44));
+                        continue;
+                    }
+                    if (WhaleBack)
+                    {
+                        // the whale's flank, then its pale belly
+                        SideFace(tb, x, y, d, -0.9f, 0.0f, Lerp(new Color(120, 144, 186), new Color(112, 136, 178), ((x * 3 + y) % 3) * 0.3f));
+                        SideFace(tb, x, y, d, -2.2f, -0.9f, Lerp(new Color(222, 228, 240), new Color(206, 214, 230), ((x + y * 5) % 3) * 0.3f));
                         continue;
                     }
                     // the island's underside: turf, then earth, then rock tapering into the cloud

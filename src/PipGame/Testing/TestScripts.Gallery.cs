@@ -22,6 +22,7 @@ public static partial class TestScripts
         ("mole", p => new FieldMole(p, Rectangle.Empty)),
         ("snowwolf", p => new SnowWolf(p)),
         ("crawler", p => new RockCrawler(p)),
+        ("sprite", p => new StormSprite(p)),
     };
 
     private static List<Step> Gallery()

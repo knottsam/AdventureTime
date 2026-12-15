@@ -92,6 +92,7 @@ public static partial class Models
         BuildVault();
         BuildLodge(); // after the vault: the snow wolf is built like Rimefang
         BuildMine();
+        BuildAerie(); // after the mine: its cloud bank is the ash cloud in white
         BuildFloors();
         BuildQuestItems();
     }

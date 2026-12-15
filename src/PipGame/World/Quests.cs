@@ -199,6 +199,51 @@ public static class Quests
                 }
                 return BladeTalk(w);
 
+            case "Morrow":
+            {
+                if (s.Has(Aerie.LampDone) || Vault.ColourGone(s)) return false;
+                if (!s.Has(Aerie.LampStart))
+                {
+                    s.Set(Aerie.LampStart);
+                    play.Say("Morrow", new[]
+                    {
+                        "Ah. A visitor. Forgive the gloom, young fox. This light has burned every night for forty years, until the storm.",
+                        "A gust tore through the lamp room and smashed the great lens to pieces. Three pieces flew out of the window.",
+                        "One landed on the rock off the point, a hop across the gap. One sank in the rain lake. The third went out on the wind, and I couldn't say where.",
+                        "Without the light, the cloud-whale can't find Aerie in the haze. Bring me the pieces, would you? These old legs don't hop.",
+                    });
+                    return true;
+                }
+                var held = Aerie.Held(s);
+                if (held.Count == 0) return false;
+                int before = Aerie.Fitted(s);
+                foreach (var id in held) s.Set("lamp:" + id);
+                int now = Aerie.Fitted(s);
+                if (now >= 3)
+                {
+                    play.Say("Morrow", new[]
+                    {
+                        "The last piece! Let me fit it... there. Stand back, young fox.",
+                        "LOOK at it! The beam reaches clean across the isles! I can see Landing Isle from here. I can see the MEADOW from here.",
+                        "You've no idea what this means to an old bird. Here, take this. A keeper's wages pile up, with nothing to spend them on.",
+                    }, () => { s.Set(Aerie.LampDone); play.GiveItem(ItemKind.GemHoard, true); });
+                    return true;
+                }
+                if (now >= 2 && before < 2)
+                {
+                    play.Say("Morrow", new[]
+                    {
+                        held.Count > 1 ? "Two pieces at once! Let me fit them... there." : "Another piece! Let me fit it... there.",
+                        "It's dim, but it's a light. And... do you see it? Out in the haze, south of Aerie. Something BIG.",
+                        "The cloud-whale! It's turning in towards the dock! Ha! It remembered!",
+                        "And something glints on its back, I'd swear to it. Go and see, young fox. Go on!",
+                    });
+                    return true;
+                }
+                play.Say("Morrow", new[] { "A piece of my lens! Let me fit it. There. Not much of a glow yet, but it's a start." });
+                return true;
+            }
+
             case "Bryn":
                 if (!s.HasFan) return false;
                 if (s.Has("got:kite") && !s.Has("q:kite:done"))
@@ -475,6 +520,8 @@ public static class Quests
             "Pell dropped his purse on a ledge over the crevasse.", "Return the purse to Old Pell at his camp.", s.Has("got:purse"));
         Add("Rubble's Cave-in", s.Has(Mine.RubbleStart), s.Has(Mine.RubbleDone),
             "Dagny's nephew Rubble is trapped behind a cave-in at the bottom of her mine, below the lower camp on Cinder Peak.", "Rubble is free. Tell Dagny at her camp.", s.Has(Mine.RubbleFree));
+        Add("The Lighthouse Lens", s.Has(Aerie.LampStart), s.Has(Aerie.LampDone),
+            $"Find the three pieces of the lighthouse lens for Morrow, on the isle north of Aerie in the Gale Isles. {Aerie.Fitted(s)} fitted so far.", "Take the lens pieces to Morrow at the lighthouse.", Aerie.Held(s).Count > 0);
         Add("Dagny's Pickaxe", s.Has("q:pick:start") || s.Has("got:pickaxe"), s.Has("q:pick:done"),
             "Dagny's pickaxe is on an island in Cinder Peak's lava pool.", "Bring the pickaxe back to Dagny.", s.Has("got:pickaxe"));
         Add("Mira's Fire Opal", s.Has("q:opal:start") || s.Has("got:fireopal"), s.Has("q:opal:done"),

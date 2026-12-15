@@ -171,6 +171,12 @@ public sealed partial class PlayScene
                 S.Set("got:moonpetal");
                 text = new[] { "You picked a MOONPETAL!", "It glows a soft blue, even in daylight. Hazel the herbalist will be thrilled." };
                 break;
+            case ItemKind.LensPiece:
+            {
+                int n = Aerie.LensIds.Count(id => S.Has("got:" + id) || S.Has("lamp:" + id)) + 1; // this one is marked taken just after
+                text = new[] { $"You found a piece of the LIGHTHOUSE LENS! That's {Math.Min(n, 3)} of 3.", n >= 3 ? "That's all of them. Take them to Morrow at the lighthouse." : "Morrow the lighthouse keeper will want this." };
+                break;
+            }
             case ItemKind.EmberOre:
                 S.Set("got:emberore");
                 text = new[] { "You found EMBER ORE!", "It's warm to the touch, and something glows deep inside it. Dagny would know what to do with this." };

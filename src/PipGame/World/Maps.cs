@@ -38,6 +38,7 @@ public static class Maps
         "vault" => Vault.Build(),
         "orchard" => Farm.Orchard(),
         "upperslopes" => Lodge.Slopes(),
+        "whale" => Aerie.WhaleBuild(),
         "mine" => Mine.Build(),
         _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
@@ -58,6 +59,7 @@ public static class Maps
         "vault" => Vault.EntryPos,
         "orchard" => Farm.OrchardEntryPos,
         "upperslopes" => Lodge.SlopesArrival,
+        "whale" => Aerie.WhaleArrival,
         "mine" => Mine.InsidePos,
         _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
@@ -83,7 +85,7 @@ public static class Maps
         ["overworld"] = new[] { "dungeon", "vault", "foxglove", "orchard" },
         ["frostpeak"] = new[] { "icetemple", "icicle", "upperslopes" },
         ["cinder"] = new[] { "emberkeep", "smoke", "mine" },
-        ["galeisles"] = new[] { "windspire", "gust" },
+        ["galeisles"] = new[] { "windspire", "gust", "whale" },
         ["mossbrook"] = new[] { "burrow", "sanctum", "glowworm" },
     };
 
@@ -91,7 +93,7 @@ public static class Maps
     public static string LandOf(string map) => Lands.Contains(map) ? map : Underground.FirstOrDefault(kv => kv.Value.Contains(map)).Key ?? "overworld";
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "orchard", "dungeon", "frostpeak", "icetemple", "upperslopes", "cinder", "emberkeep", "mine", "galeisles", "windspire", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
+    public static readonly string[] All = { "overworld", "orchard", "dungeon", "frostpeak", "icetemple", "upperslopes", "cinder", "emberkeep", "mine", "galeisles", "windspire", "whale", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);
@@ -128,7 +130,7 @@ public static class Maps
     public const int MeadowW = 68, MeadowH = 56;
 
     /// <summary>The sizes a land had before it grew (only ever to the east and south), so the map page can keep what an older save had seen.</summary>
-    public static readonly Dictionary<string, (int W, int H)[]> FormerSizes = new() { ["overworld"] = new[] { (48, 44) }, ["frostpeak"] = new[] { (44, 40) }, ["cinder"] = new[] { (44, 40) } };
+    public static readonly Dictionary<string, (int W, int H)[]> FormerSizes = new() { ["overworld"] = new[] { (48, 44) }, ["frostpeak"] = new[] { (44, 40) }, ["cinder"] = new[] { (44, 40) }, ["galeisles"] = new[] { (48, 44) } };
 
     public static readonly Vector2 WestTrailPos = new(1.6f, 25.9f);
     /// <summary>Arriving back from the Old Orchard, at the meadow end of the north-west trail.</summary>

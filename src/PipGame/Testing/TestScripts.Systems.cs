@@ -286,7 +286,7 @@ public static partial class TestScripts
             {
                 var w = W(a);
                 var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing && e is not Pike && e is not Dredgemaw // pike and the eel live in the water
-                    && (TileBlocked(w, e.Pos, e.Radius) || e is not Bat && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats fly over holes
+                    && (TileBlocked(w, e.Pos, e.Radius) || !e.Flies && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats and storm sprites fly over holes
                 foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
                 return bad.Count == 0;
             }, $"no enemy starts stuck in {map}"));
@@ -365,6 +365,7 @@ public static partial class TestScripts
         ("galeisles", new Rectangle(32, 35, 2, 2)),     // the little rock east of Landing Isle
         ("cinder", new Rectangle(37, 9, 3, 1)),         // the ledge in front of the Smoke Hole...
         ("cinder", new Rectangle(38, 8, 1, 1)),         // ...and its mouth
+        ("galeisles", new Rectangle(65, 8, 2, 2)),     // the rock off the lighthouse isle's point (a piece of the lens)
     };
 
     /// <summary>The only dry land the Flippers are meant to open up (the Sanctum's ledge only once the marsh floods).</summary>
@@ -373,6 +374,7 @@ public static partial class TestScripts
         ("overworld", new Rectangle(62, 48, 1, 1), false),     // the islet in the pool under the hill at Bramble Farm, up the mill race
         ("frostpeak", new Rectangle(28, 17, 1, 1), false),     // the rock in the warm spring
         ("cinder", new Rectangle(10, 47, 1, 1), false),        // the islet in the hot pool below the lower camp
+        ("galeisles", new Rectangle(53, 8, 1, 1), false),     // the islet in the lighthouse isle's rain lake (a piece of the lens)
         ("mossbrook", new Rectangle(33, 21, 1, 1), false),     // the reeds in the open marsh
         ("mossbrook", new Rectangle(41, 26, 4, 1), true),      // the Sanctum's ledge, once the marsh floods...
         ("mossbrook", new Rectangle(42, 25, 2, 1), true),      // ...and its door

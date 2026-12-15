@@ -172,6 +172,8 @@ public sealed class Bat : Enemy
     private float _phase;
     private Vector2 _drift;
 
+    public override bool Flies => true;
+
     public Bat(Vector2 pos)
     {
         Pos = pos;

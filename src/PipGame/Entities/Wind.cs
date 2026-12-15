@@ -205,6 +205,7 @@ public sealed class LeafPile : Entity
     public bool Snow;                   // a snowdrift instead of leaves
     public float Size = 1;              // drawn bigger (a cornice of snow choking a gully)
     public bool Ash;                    // a cloud of settled ash instead (Cinder Peak)
+    public bool Cloud;                 // a bank of cloud instead (the cloud-whale)
 
     public LeafPile(Vector2 pos, ItemKind? drop = null, string id = null)
     {
@@ -233,7 +234,7 @@ public sealed class LeafPile : Entity
         if (hit.Kind == HitKind.Sword)
         {
             // the blade just stirs them about
-            W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), Ash ? new Color(140, 130, 130) : Snow ? Color.White : new Color(220, 130, 50), 4, 1.5f, 0.08f);
+            W.Burst(new Vector3(Pos.X, 0.4f, Pos.Y), Ash ? new Color(140, 130, 130) : Snow || Cloud ? Color.White : new Color(220, 130, 50), 4, 1.5f, 0.08f);
             PlaySound("cut");
         }
         return false;
@@ -243,8 +244,8 @@ public sealed class LeafPile : Entity
     {
         if (Dead) return;
         Dead = true;
-        PlaySound(Snow || Ash ? "roll" : "cut");
-        var colours = Ash ? new[] { new Color(140, 130, 130), new Color(110, 100, 104), new Color(170, 160, 160), new Color(90, 84, 88) } : Snow ? new[] { Color.White, new Color(230, 240, 252), new Color(210, 226, 246), Color.White } : new[] { new Color(230, 120, 40), new Color(210, 70, 40), new Color(240, 190, 70), new Color(170, 110, 50) };
+        PlaySound(Snow || Ash || Cloud ? "roll" : "cut");
+        var colours = Cloud ? new[] { Color.White, new Color(236, 242, 252), new Color(214, 224, 240), Color.White } : Ash ? new[] { new Color(140, 130, 130), new Color(110, 100, 104), new Color(170, 160, 160), new Color(90, 84, 88) } : Snow ? new[] { Color.White, new Color(230, 240, 252), new Color(210, 226, 246), Color.White } : new[] { new Color(230, 120, 40), new Color(210, 70, 40), new Color(240, 190, 70), new Color(170, 110, 50) };
         foreach (var c in colours)
             for (int i = 0; i < 5; i++)
                 W.Particles.Add(new Particle
@@ -265,7 +266,7 @@ public sealed class LeafPile : Entity
     public override void Draw(Renderer3D r)
     {
         r.DrawShadow(new Vector3(Pos.X, 0, Pos.Y), 0.5f * Size, 0.5f);
-        r.Draw(Ash ? Models.AshCloud : Snow ? Models.SnowDrift : Models.LeafPile, Root(Size));
+        r.Draw(Cloud ? Models.CloudBank : Ash ? Models.AshCloud : Snow ? Models.SnowDrift : Models.LeafPile, Root(Size));
     }
 }
 

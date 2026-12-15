@@ -42,9 +42,9 @@ public static class Shells
         new("cinder", "cp_vault", 39, 51),                    // the ash nook by the lower camp (Gale Fan)
         // the Gale Isles
         new("galeisles", "gi_rock", 32, 36),                  // the little rock east of Landing Isle (jump)
-        new("galeisles", "gi_north", 20, 3),                  // the north tip of the windmill isle
+        new("whale", "gi_north", 6, 11),                     // the cloud-whale's tail (moved here; the whale comes with two pieces of the lens)
         new("galeisles", "gi_east", 43, 13),                  // the hookshot islet in the north-east
-        new("galeisles", "gi_west", 5, 22, Cover.Leaves),     // the west isle, under leaves
+        new("galeisles", "gi_west", 60, 11, Cover.Leaves),    // the lighthouse isle, under leaves (moved here)
         // Mossbrook Vale
         new("mossbrook", "mv_ford", 9, 15),                   // the ford's stepping stone (jump)
         new("mossbrook", "mv_islet", 38, 22),                 // the moonpetal islet (jump)

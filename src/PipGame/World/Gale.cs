@@ -68,7 +68,7 @@ public static partial class Gale
     // ================================================================== the Gale Isles
     public static MapDef Build()
     {
-        var m = new Map("galeisles", 48, 44, Tile.Sky)
+        var m = new Map("galeisles", Aerie.GaleW, Aerie.GaleH, Tile.Sky)
         {
             Skyward = true,
             Sky = new Color(132, 196, 246),
@@ -191,6 +191,7 @@ public static partial class Gale
             int ex = (int)MathF.Floor(e.Pos.X), ey = (int)MathF.Floor(e.Pos.Y);
             if (m[ex, ey] is Tile.Tree or Tile.Boulder) m[ex, ey] = Tile.Grass;
         }
+        Aerie.Grow(m, E);
 
         for (int y = 0; y < m.H; y++)
         for (int x = 0; x < m.W; x++)
@@ -208,6 +209,7 @@ public static partial class Gale
         def.OnLoad = w =>
         {
             w.Add(new Updraught(C(SkyRoadDown.X, SkyRoadDown.Y)));
+            Aerie.OnLoad(w);
             if (w.Save.Has("pinwheel:gi_islet")) LowerIsletBridge(w, true);
         };
         return def;

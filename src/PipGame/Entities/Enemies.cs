@@ -16,6 +16,9 @@ public abstract class Enemy : Entity
     protected Vector2 Home;
     public float DropChance = 0.45f;
 
+    /// <summary>Flies over holes, water and the open sky (bats, hawks, storm sprites): never falls.</summary>
+    public virtual bool Flies => false;
+
     public override bool Hittable => true;
     public override bool BlocksArrows => false;
 
@@ -137,13 +140,13 @@ public abstract class Enemy : Entity
         if (Blown > 0)
         {
             Blown -= dt;
-            if (this is not Bat && Map.IsHole(W.TileAt(Pos)))
+            if (!Flies && Map.IsHole(W.TileAt(Pos)))
             {
                 FallOff();
                 return true;
             }
             // left teetering half over the edge when the gust dies down: over it goes
-            if (Blown <= 0 && this is not Bat && W.BoxBlocked(Pos, Radius, this, ignoreEntities: true))
+            if (Blown <= 0 && !Flies && W.BoxBlocked(Pos, Radius, this, ignoreEntities: true))
             {
                 FallOff();
                 return true;
