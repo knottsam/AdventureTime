@@ -39,6 +39,7 @@ public enum Tile : byte
     Crust,      // cooled lava rock, walkable, left where a basin of lava drained (Ember Keep's lava works)
     Pumice,     // a slab of stone afloat on a shaft of lava, walkable while the lava is high (Ember Keep's lava works)
     Windway,    // a bridge of wind over the sky, so strong across the gap it holds Pip up, while the wind blows its way (the Windmill Spire's loft)
+    Drowned,    // a low archway flooded to its roof, solid until the water drops (the Mirewood Sanctum's sunken wing)
 }
 
 public sealed class Warp
@@ -150,22 +151,23 @@ public sealed class Map
         Tile.Crust => new(84, 62, 58),
         Tile.Pumice => new(150, 128, 112),
         Tile.Windway => new(228, 240, 250),
+        Tile.Drowned => new(60, 110, 130),
         _ => new(122, 176, 96),
     };
 
     /// <summary>Water, or something standing in it: banks are drawn where wet meets dry.</summary>
-    public static bool IsWet(Tile t) => t is Tile.Water or Tile.Stone or Tile.Boardwalk;
+    public static bool IsWet(Tile t) => t is Tile.Water or Tile.Stone or Tile.Boardwalk or Tile.Drowned;
 
     public static bool IsSolid(Tile t) => t switch
     {
-        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow or Tile.RootWall or Tile.Icefall => true,
+        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow or Tile.RootWall or Tile.Icefall or Tile.Drowned => true,
         _ => false,
     };
 
     /// <summary>Solid for flying things (arrows): low obstacles and water don't stop them.</summary>
     public static bool BlocksProjectiles(Tile t) => t switch
     {
-        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder or Tile.RootWall or Tile.Icefall => true,
+        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder or Tile.RootWall or Tile.Icefall or Tile.Drowned => true,
         _ => false,
     };
 
@@ -658,6 +660,16 @@ public sealed class Map
                     tb.Pop();
                 }
                 tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.5f, 0.9f, y + 0.5f), new Vector3(0.18f, 0.06f, 0.14f));
+                break;
+            }
+            case Tile.Drowned:
+            {
+                // dark water right up to a heavy stone lintel: the arch is flooded to its roof
+                TopQuad(tb, x, y, -0.1f, Lerp(new Color(40, 96, 120), new Color(34, 84, 108), v));
+                tb.SetColor(new Color(96, 110, 96)).Box(new Vector3(x + 0.5f, 0.95f, y + 0.5f), new Vector3(1.02f, 0.7f, 1.02f));
+                tb.SetColor(new Color(70, 120, 90)).Box(new Vector3(x + 0.5f, 0.62f, y + 0.5f), new Vector3(1.04f, 0.06f, 1.04f), false); // weed at the waterline
+                for (int i = 0; i < 2; i++)
+                    tb.SetColor(new Color(150, 200, 214)).Box(new Vector3(x + 0.25f + i * 0.5f, -0.08f, y + 0.3f + Hash(x + i, y) * 0.4f), new Vector3(0.22f, 0.01f, 0.04f), false);
                 break;
             }
             case Tile.Windway:

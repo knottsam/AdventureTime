@@ -98,6 +98,7 @@ public static partial class Models
         BuildThaw();
         BuildLava();
         BuildKestrel();
+        BuildCrayfish();
         BuildFloors();
         BuildQuestItems();
     }

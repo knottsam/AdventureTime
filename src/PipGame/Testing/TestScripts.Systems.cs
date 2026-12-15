@@ -285,7 +285,7 @@ public static partial class TestScripts
             s.Add(Check(a =>
             {
                 var w = W(a);
-                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing && e is not Pike && e is not Dredgemaw && e is not MagmaSalamander // pike and the eel live in the water, Cinderjaw in the lava
+                var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing && e is not Pike && e is not Dredgemaw && e is not MagmaSalamander && e is not Crayfish // pike, the eel and Siltclaw live in the water, Cinderjaw in the lava
                     && (TileBlocked(w, e.Pos, e.Radius) || !e.Flies && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats and storm sprites fly over holes
                 foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
                 return bad.Count == 0;
@@ -388,7 +388,8 @@ public static partial class TestScripts
             "sun:dungeon:3,3", "sun:dungeon:3,2", "sun:dungeon:3,1", "sun:dungeon:3,0", "sun:d_crystal", "hound_defeated",
             "burrow:water", "burrow:stair", "mole_defeated", "thaw:icetemple:4,3", "thaw:icetemple:3,3", "serpent_defeated",
             "keep:low", "e_works_open", "salamander_defeated",
-            "spire:west", "w_loft_open", "kestrel_defeated" };
+            "spire:west", "w_loft_open", "kestrel_defeated",
+            "sanct:sealed", "crayfish_defeated" };
         var s = new List<Step> { Wait(30) };
         foreach (bool done in new[] { false, true })
         {

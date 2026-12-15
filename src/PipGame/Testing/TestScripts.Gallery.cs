@@ -29,6 +29,7 @@ public static partial class TestScripts
         ("serpent", p => new IceSerpent(p, new Rectangle((int)p.X - 4, (int)p.Y - 3, 8, 6))),
         ("salamander", p => new MagmaSalamander(p, new Rectangle((int)p.X - 4, (int)p.Y - 3, 8, 6))),
         ("kestrel", p => new GreatKestrel(p, new Rectangle((int)p.X - 4, (int)p.Y - 3, 8, 6), p.X - 6, p.X + 6)),
+        ("crayfish", p => new Crayfish(p, new Rectangle((int)p.X - 4, (int)p.Y - 3, 8, 6))),
     };
 
     private static List<Step> Gallery()

@@ -50,6 +50,7 @@ public static partial class TestScripts
         "thaw" => ThawTour(),
         "lava" => LavaTour(),
         "loft" => LoftTour(),
+        "drowned" => DrownedTour(),
         _ => Smoke(),
     };
 

@@ -51,6 +51,7 @@ public static class Sanctum
         if (low) w.Save.Set(LowFlag); else w.Save.Flags.Remove(LowFlag);
         if (w.Map.Name != "sanctum") return;
         Apply(w.Map, low);
+        SunkenWing.Apply(w.Map, w.Save);
         w.RebuildStatic();
         if (instant || !changed) return;
         w.App.Audio.Play("tide");
@@ -86,7 +87,7 @@ public static class Sanctum
 
     public static MapDef Build()
     {
-        var rooms = new[] { (0, 3), (1, 3), (2, 3), (3, 3), (0, 2), (1, 2), (2, 2), (3, 2), (0, 1), (1, 1), (1, 0) };
+        var rooms = new[] { (0, 3), (1, 3), (2, 3), (3, 3), (0, 2), (1, 2), (2, 2), (3, 2), (0, 1), (1, 1), (1, 0) }.Concat(SunkenWing.Cells).ToArray();
         var m = new Map("sanctum", 64, 48, Tile.Void)
         {
             IsDungeon = true,
@@ -259,12 +260,15 @@ public static class Sanctum
             reward(w);
         };
 
+        SunkenWing.Build(d, m);
+
         def.OnLoad = w =>
         {
             w.Save.Set("visited_sanctum");
             restoreLair(w);
             if (w.Save.Has("snapjaw_defeated")) snap.Dead = true;
             SetTide(w, TideLow(w), true);
+            SunkenWing.OnLoad(w);
         };
         return def;
     }
