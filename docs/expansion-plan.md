@@ -40,12 +40,12 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 | Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
 | Vault of Seasons | 15 | unchanged | seasons | four guardians | `play6` |
 
-**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes.
+**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing.
 
 **Next, in order:**
 
 1. **Play-test** the grown lands and the six dungeon wings, and fix what turns up (reproduce each bug in a test first).
-2. **Small leftovers**, any of which can be picked up between bigger steps: a second use of the feather in the burrow's lower floor; the thaw, the lava level and the wind on the first floors of the Glacier Temple, Ember Keep and the Windmill Spire; Mossbrook's row of Phase 2 (the Mirewood, the ferry stop, marsh lights), which was not built; the caves grown to four or five rooms.
+2. **Small leftovers**, any of which can be picked up between bigger steps: **next up (agreed 2026-12-15, to start in a fresh session):** a second use of the Jump Feather in the burrow's lower floor, a gap only a jump crosses, so that with the sluice wheels set one way (the roots choking a doorway) a jump over a dried root bridge is the other way round; one room's layout, a check in the `roots` script, and the trap search still clean (add the spot to `JumpSecrets` only if it opens something new). After that: the thaw, the lava level and the wind on the first floors of the Glacier Temple, Ember Keep and the Windmill Spire; Mossbrook's row of Phase 2 (the Mirewood, the ferry stop, marsh lights), which was not built; the caves grown to four or five rooms.
 3. **Step 2 of the suggested order:** the story thread (Corvin glimpses from chapter one, the Old Song verses), Phase 4.
 4. **Step 4:** fishing and the completion tracker. Then the rest of the suggested order.
 5. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
