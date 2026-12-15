@@ -293,15 +293,15 @@ public static class Frostpeak
         d.Add(new Bat(d.LT(0, 3, 7, 5)));
         d.Add(new Fire(d.LT(0, 3, 1, 1), false));
 
-        // ---------------- (2,3) crystal turrets
+        // ---------------- (2,3) crystal turrets, and the frozen moat (built with the Undercroft's thaw)
         d.Add(new Turret(d.LT(2, 3, 3, 2)));
         d.Add(new Turret(d.LT(2, 3, 12, 2)));
-        d.Add(new Goblin(d.LT(2, 3, 9, 7), true));
+        d.Add(new Goblin(d.LT(2, 3, 6, 7), true)); // clear of the frozen moat (Undercroft.Build)
         d.T(2, 3, 5, 5, Tile.Wall); d.T(2, 3, 10, 5, Tile.Wall);
         var gemChest = new Chest("i_gems", d.LT(2, 3, 7, 8), ItemKind.GemRed, false, true);
         d.Add(gemChest);
         d.Add(new Trigger(d.LT(2, 3, 1, 1), "reveal:i_gems", w => d.RoomClear(w, 2, 3) && w.CurrentRoom == new Point(2, 3), w => gemChest.Reveal()));
-        d.Add(new Breakable(d.LT(2, 3, 14, 10), true));
+        d.Add(new Breakable(d.LT(2, 3, 7, 10), true)); // clear of the moat's ring
 
         // ---------------- (1,2) chasm hall: hookshot across to the north ledge
         d.OpenEW(0, 2); d.OpenEW(1, 2); d.OpenNS(1, 1);

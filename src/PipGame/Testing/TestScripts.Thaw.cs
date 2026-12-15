@@ -13,17 +13,22 @@ namespace PipGame.Testing;
 /// Ridden from the pier, round the basin and through the fall, it reaches the ledge and the dungeon map; the frost crystal
 /// freezes the room again. In the lair, thawing the pool wakes Rimecoil the ice serpent, who can only be struck when it
 /// rests its head on the path of ice its breath froze; the path thaws as it dives, and anyone left on it goes in. The
-/// compass; the rooms as they were left after a reload, and no traps thawed or frozen.
+/// compass; on the first floor, the frozen moat: the block slid down its channel, the room thawed, the raft ridden to the
+/// island and its gem hoard, the island's crystal setting the raft fast in the ring and the block pushed out to walk back;
+/// the rooms as they were left after a reload, and no traps thawed or frozen.
 /// </summary>
 public static partial class TestScripts
 {
     private static IceSerpent Serpent(PipApp a) => W(a).All<IceSerpent>().FirstOrDefault(s => !s.Dead);
-    private static IceRaft Raft(PipApp a) => W(a).All<IceRaft>().FirstOrDefault(r => !r.Dead);
-    private static PushBlock Floe(PipApp a) => W(a).All<PushBlock>().FirstOrDefault(b => !b.Dead && b.Model == Models.IceFloe);
+    private static IceRaft Raft(PipApp a) => W(a).All<IceRaft>().FirstOrDefault(r => !r.Dead && W(a).Map.RoomOf(r.Pos) == W(a).CurrentRoom); // the one in this room: the hall and the moat each have one
+    private static PushBlock Floe(PipApp a) => W(a).All<PushBlock>().FirstOrDefault(b => !b.Dead && b.Model == Models.IceFloe && W(a).Map.RoomOf(b.Pos) == W(a).CurrentRoom);
     private static Vector2 H(float lx, float ly) => G(Undercroft.Hall.X, Undercroft.Hall.Y, lx, ly);
     private static Vector2 Lr(float lx, float ly) => G(Undercroft.Lair.X, Undercroft.Lair.Y, lx, ly);
     private static Tile HT(PipApp a, int lx, int ly) => W(a).Map[Undercroft.Hall.X * 16 + lx, Undercroft.Hall.Y * 12 + ly];
     private static Tile LT(PipApp a, int lx, int ly) => W(a).Map[Undercroft.Lair.X * 16 + lx, Undercroft.Lair.Y * 12 + ly];
+    private static Vector2 M(float lx, float ly) => G(Undercroft.Moat.X, Undercroft.Moat.Y, lx, ly);
+    private static Point MP(int lx, int ly) => new(Undercroft.Moat.X * 16 + lx, Undercroft.Moat.Y * 12 + ly);
+    private static Tile MT(PipApp a, int lx, int ly) => W(a).Map[Undercroft.Moat.X * 16 + lx, Undercroft.Moat.Y * 12 + ly];
 
     /// <summary>Stands at a spot and shoots that way until something is true (an enemy can knock Pip about as he aims).</summary>
     private static Step ShootUntil(Vector2 at, float facing, Func<PipApp, bool> done, string what) => new ShootRetry { At = at, Facing = facing, Done = done, What = what };
@@ -84,7 +89,7 @@ public static partial class TestScripts
 
     private static List<Step> ThawTour()
     {
-        int hp = 0, serpentHp = 0;
+        int hp = 0, serpentHp = 0, gems = 0;
         return new List<Step>
         {
             Wait(30),
@@ -194,23 +199,70 @@ public static partial class TestScripts
             Check(a => a.Save.Has("compass:icetemple"), "Pip has the COMPASS"),
             KeepHeroAlive(false),
 
+            // ---------------- the frozen moat, on the first floor
+            Note("== the frozen moat"),
+            Teleport(M(8, 3).X, M(8, 3).Y, South), Wait(60),
+            Do(a => { foreach (var e in W(a).All<Enemy>().Where(e => W(a).Map.RoomOf(e.Pos) == Undercroft.Moat)) e.Dead = true; foreach (var pk in W(a).All<Pickup>().Where(k => k.Life >= 0)) pk.Dead = true; }),
+            Check(a => W(a).CurrentRoom == Undercroft.Moat && MT(a, 9, 6) == Tile.Ice && MT(a, 10, 9) == Tile.Icefall && MT(a, 12, 8) == Tile.Floor, "frozen: the channel is ice and a frozen fall rings the island"),
+            Check(a =>
+            {
+                TrapSearch.Find(W(a), Maps.DefaultSpawn("icetemple"), jump: true);
+                var island = new Point(Undercroft.Moat.X * 16 + 12, Undercroft.Moat.Y * 12 + 8);
+                return TrapSearch.LastReach.Contains(new Point(Undercroft.Moat.X * 16 + 9, Undercroft.Moat.Y * 12 + 7)) && !TrapSearch.LastReach.Contains(island);
+            }, "the channel can be walked, the island can't be reached, even with the feather"),
+            Drawn(4), Shot("thaw-moat-frozen"),
+            // slide the block down the channel
+            Teleport(M(9.5f, 4.4f).X, M(9.5f, 4.4f).Y, South),
+            Move(new Vector2(0, 1), 50),
+            Until(a => Undercroft.TileOf(Floe(a).Pos) == MP(9, 9), 120, "the block slides down the channel to its foot"),
+            // thaw it: an arrow down through the torch to the brazier by the door
+            ShootUntil(M(1.5f, 1.6f), South, a => Undercroft.Thawed(a.Save, Undercroft.Moat), "an arrow flown down through the torch lights the moat's brazier"),
+            Check(a => MT(a, 9, 6) == Tile.Water && MT(a, 10, 9) == Tile.Water && MT(a, 12, 8) == Tile.Floor, "the channel and the ring melt; the island stays"),
+            Check(a => Floe(a) == null && Raft(a)?.Tile == MP(9, 9), "the block floats up as a raft at the channel's foot"),
+            Wait(30),
+            Drawn(4), Shot("thaw-moat-thawed"),
+            // the raft to the island
+            Do(a => hp = a.Save.Hp),
+            Teleport(M(8.4f, 9.5f).X, M(8.4f, 9.5f).Y, East),
+            Wait(5),
+            Press(Btn.Interact),
+            Until(a => P(a).State == Player.St.Ride, 30, "Pip climbs aboard from the bank"),
+            Until(a => P(a).State == Player.St.Normal, 200, "it drifts east through the ring and he hops off"),
+            Check(a => P(a).Pos.X > M(11, 0).X && P(a).Pos.X < M(14, 0).X && P(a).Pos.Y > M(0, 7).Y && a.Save.Hp == hp, "Pip is on the island, dry"),
+            Do(a => gems = a.Save.Gems),
+            OpenChest(M(12.5f, 8.45f), North),
+            Check(a => a.Save.Has("chest:" + Undercroft.MoatChest) && a.Save.Gems > gems, "a gem hoard on the island"),
+            Drawn(4), Shot("thaw-moat-island"),
+            // freeze it from the island: the raft sets fast in the ring, and pushed out it leaves the way open
+            Teleport(M(13.5f, 8.45f).X, M(13.5f, 8.45f).Y, North),
+            Wait(5), Press(Btn.Sword), Wait(30),
+            Check(a => !Undercroft.Thawed(a.Save, Undercroft.Moat) && MT(a, 9, 6) == Tile.Ice && MT(a, 10, 8) == Tile.Icefall, "the island's crystal freezes the moat again"),
+            Check(a => Raft(a) == null && Floe(a) != null && Undercroft.TileOf(Floe(a).Pos) == MP(10, 9) && MT(a, 10, 9) == Tile.Ice, "the raft sets fast as a block in the ring, frozen into ice where the fall was"),
+            Teleport(M(11.45f, 9.5f).X, M(11.45f, 9.5f).Y, West),
+            Move(new Vector2(-1, 0), 50),
+            Until(a => Undercroft.TileOf(Floe(a).Pos).X <= MP(8, 9).X, 120, "pushed, it slides out along the ice"),
+            PathTo(M(8.5f, 7.5f), 600),
+            Check(a => P(a).Pos.X < M(9, 0).X && P(a).State == Player.St.Normal, "and Pip walks back off the island"),
+            Drawn(4), Shot("thaw-moat-back"),
+
             // ---------------- it all keeps
             Note("== a reload"),
             Do(a => Undercroft.SetThawed(W(a), Undercroft.Hall, true)),
             Do(a => a.Play.WarpTo("icetemple", G(Frostpeak.Below + 1, 2, 8, 9), South)),
             Wait(60),
             Check(a => Serpent(a) == null && LT(a, 8, 5) == Tile.Water, "no serpent comes back, and its pool stays thawed"),
-            Check(a => HT(a, 8, 5) == Tile.Water && Raft(a) != null, "the hall stays thawed with its raft, now the map is found"),
+            Check(a => HT(a, 8, 5) == Tile.Water && W(a).All<IceRaft>().Any(r => !r.Dead && W(a).Map.RoomOf(r.Pos) == Undercroft.Hall), "the hall stays thawed with its raft, now the map is found"),
             PathTo(H(8, 1.6f), 600),
             Wait(30),
             Check(a => Undercroft.Thawed(a.Save, Undercroft.Hall), "coming back into the hall doesn't reset it any more"),
+            Do(a => Undercroft.SetThawed(W(a), Undercroft.Moat, true)),
             Check(a =>
             {
                 var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn("icetemple"), jump: true);
                 foreach (var t in traps) Console.WriteLine($"[thaw] thawed: {t}");
-                return traps.Count == 0;
-            }, "thawed, no traps"),
-            Do(a => { Undercroft.SetThawed(W(a), Undercroft.Hall, false); Undercroft.SetThawed(W(a), Undercroft.Lair, false); }),
+                return traps.Count == 0 && !TrapSearch.LastReach.Contains(MP(12, 8));
+            }, "thawed, no traps, and the moat's island out of reach"),
+            Do(a => { Undercroft.SetThawed(W(a), Undercroft.Hall, false); Undercroft.SetThawed(W(a), Undercroft.Lair, false); Undercroft.SetThawed(W(a), Undercroft.Moat, false); }),
             Check(a =>
             {
                 var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn("icetemple"), jump: true);

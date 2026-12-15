@@ -5,7 +5,7 @@ using PipGame.Entities;
 namespace PipGame.World;
 
 /// <summary>
-/// The Glacier Temple's Undercroft grown (Phase 3): two caverns south of the drop cavern, under the temple's entrance
+/// The Glacier Temple's thaw. The Undercroft grown (Phase 3): two caverns south of the drop cavern, under the temple's entrance
 /// row, so nothing on the first floor moved. Each has a cold brazier: a burning arrow (flown through a torch first), the
 /// Ember Blade or a blast lights it and that room thaws, its ice floors melting to water, its frozen falls (Tile.Icefall)
 /// opening and its blocks of ice floating up as rafts. A frost crystal struck with the sword freezes the room again,
@@ -14,6 +14,9 @@ namespace PipGame.World;
 ///   (B+1,3) the meltwater hall, under the drop cavern: slide the block of ice to the pier while it's frozen, thaw the
 ///           room, and ride it round through the melted fall to the ledge with the dungeon map
 ///   (B+0,3) Rimecoil's lair: thawing its pool wakes the ice serpent. Prize: the compass
+///   (2,3) on the first floor, the frozen moat in the crystal turrets' room: slide the block down the channel while
+///           it's frozen, thaw the room and ride to the island in the moat for a gem hoard; freeze it from the island and
+///           push the block that sets in the ring out of the way to walk back
 /// </summary>
 public static class Undercroft
 {
@@ -23,6 +26,9 @@ public static class Undercroft
     public const string SerpentFlag = "serpent_defeated";
     /// <summary>Where the meltwater hall's block of ice starts, in tiles inside the room.</summary>
     public static readonly Point FloeStart = new(4, 5);
+    /// <summary>The first floor's frozen moat, in the crystal turrets' room, its block of ice and its prize.</summary>
+    public static readonly Point Moat = new(2, 3), MoatFloeStart = new(9, 5);
+    public const string MoatChest = "i_moat";
 
     /// <summary>The flag a room sets while thawed.</summary>
     public static string ThawFlag(Point room) => $"thaw:icetemple:{room.X},{room.Y}";
@@ -149,6 +155,26 @@ public static class Undercroft
         d.Add(new Slime(d.LT(hx, hy, 10, 9), true));
         d.Add(new Breakable(d.LT(hx, hy, 1, 1), true));
 
+        // ---------------- (2,3) on the first floor, the crystal turrets' room: the frozen moat. An island in its east
+        // half, ringed by a frozen fall, holds a gem hoard. Frozen, the fall walls it in; thawed, the moat is water. The
+        // block of ice by the moat, slid onto it while frozen, floats up as a raft to ride to the island. The frost
+        // crystal is on the island: freezing sets the raft fast in the ring where the fall was, and pushed out it leaves
+        // the way open. The torch and the brazier stand in one column by the west door, so nothing on the island can
+        // light it and thaw Pip in.
+        int mx = Moat.X, my = Moat.Y;
+        foreach (var x in new[] { 11, 12, 13, 14 }) d.T(mx, my, x, 5, Tile.Wall); // the moat's north wall, beside the pillar
+        d.Fill(mx, my, 9, 6, 9, 9, Tile.Ice);                  // the channel the block slides down
+        d.T(mx, my, 9, 10, Tile.Wall);                         // which stops it beside the island's row
+        d.Fill(mx, my, 10, 6, 14, 10, Tile.Icefall);           // the frozen fall all round...
+        d.Fill(mx, my, 11, 7, 13, 9, Tile.Floor);              // ...the island
+        Thaw(Moat, 9, 6, 14, 10);
+        d.Add(Floe(d.LT(mx, my, MoatFloeStart.X, MoatFloeStart.Y)));
+        d.Add(new Fire(d.LT(mx, my, 1, 3), false));
+        d.Add(new ColdBrazier(d.LT(mx, my, 1, 9), Moat));
+        d.Add(new FrostCrystal(d.LT(mx, my, 13, 7), Moat));
+        d.Add(new Chest(MoatChest, d.LT(mx, my, 12, 7), ItemKind.GemHoard));
+        d.Add(new SignPost(d.LT(mx, my, 5, 9), "Frost-carved words:\n\"Asleep, the moat is a wall. Woken, it carries what was frozen in it. Put it back to sleep, and that sets fast where it was left.\""));
+
         // ---------------- (B+0,3) Rimecoil's lair: a ring of floor round a frozen pool
         d.Fill(lx, ly, 3, 3, 12, 8, Tile.Ice);
         Thaw(Lair, 3, 3, 12, 8);
@@ -191,16 +217,24 @@ public static class Undercroft
         // a fight left half done starts again from a frozen pool
         if (!w.Save.Has(SerpentFlag)) w.Save.Flags.Remove(ThawFlag(Lair));
         else foreach (var s in w.All<IceSerpent>()) s.Dead = true;
-        foreach (var room in new[] { Hall, Lair })
+        foreach (var room in new[] { Hall, Lair, Moat })
             if (Thawed(w.Save, room)) SetThawed(w, room, true, true);
-        // the hall's block goes back where it started each time Pip comes in, till the map is found
+        // the hall's and the moat's blocks go back where they started each time Pip comes in, till the prize is found
         w.RoomEntered += room =>
         {
-            if (room != Hall || w.Save.Has("chest:i_map")) return;
-            SetThawed(w, Hall, false, true);
-            foreach (var b in w.All<PushBlock>().Where(b => b.Model == Models.IceFloe).ToList()) b.Dead = true;
-            foreach (var r in w.All<IceRaft>().ToList()) r.Dead = true;
-            w.Add(Floe(new Vector2(Hall.X * Map.RoomW + FloeStart.X + 0.5f, Hall.Y * Map.RoomH + FloeStart.Y + 0.5f)));
+            if (room == Hall && !w.Save.Has("chest:i_map")) Reset(w, Hall, FloeStart);
+            if (room == Moat && !w.Save.Has("chest:" + MoatChest)) Reset(w, Moat, MoatFloeStart);
         };
+    }
+
+    /// <summary>A room frozen again with its block back at the start (and any frozen-in gap walled by its fall again).</summary>
+    private static void Reset(GameWorld w, Point room, Point start)
+    {
+        SetThawed(w, room, false, true);
+        Apply(w.Map, room, false);
+        foreach (var b in w.All<PushBlock>().Where(b => b.Model == Models.IceFloe && w.Map.RoomOf(b.Pos) == room).ToList()) b.Dead = true;
+        foreach (var r in w.All<IceRaft>().Where(r => w.Map.RoomOf(r.Pos) == room).ToList()) r.Dead = true;
+        w.Add(Floe(new Vector2(room.X * Map.RoomW + start.X + 0.5f, room.Y * Map.RoomH + start.Y + 0.5f)));
+        w.RebuildStatic();
     }
 }
