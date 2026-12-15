@@ -172,6 +172,7 @@ public static partial class TestScripts
             PathTo(G(3, 1, 8, 9), 600),
             Wait(40),
             Check(a => W(a).CurrentRoom == new Point(3, 1) && W(a).All<Door>().First(d => d.Id == "d_sunDoor").Solid, "the lair's door is shut"),
+            Check(a => W(a).All<Door>().First(d => d.Id == "d_wingW").Solid && !a.Save.Has(RuinWing.ShortcutFlag), "the west door into the big-key room is barred"),
             ShootShutter(3, 1, 2.5f),
             Until(a => Mirror(a, "d_mirrorA").Lit, 90, "the shutter's light falls on the first mirror"),
             Check(a => !Mirror(a, "d_mirrorB").Lit && !a.Save.Has("sun:" + RuinWing.CrystalId), "turned the wrong way, it lights nothing"),
@@ -211,6 +212,17 @@ public static partial class TestScripts
             Check(a => a.Save.Has("compass:dungeon"), "Pip has the COMPASS"),
             Teleport(G(3, 0, 8, 6).X, G(3, 0, 8, 6).Y, North),
             Drawn(4), Shot("wing-compass"),
+
+            // ---------------- the way back
+            Note("== the shortcut"),
+            PathTo(G(3, 0, 8, 10.6f), 600),
+            PathTo(G(3, 1, 3, 6), 600),
+            Until(a => a.Save.Has(RuinWing.ShortcutFlag), 60, "back in the mirror room, the bar on the west door lifts"),
+            Until(a => !W(a).All<Door>().First(d => d.Id == "d_wingW").Solid, 60, "the west door opens"),
+            Drawn(4), Shot("wing-shortcut"),
+            PathTo(G(2, 1, 13, 6), 600),
+            Wait(40),
+            Check(a => W(a).CurrentRoom == new Point(2, 1) && P(a).State == Player.St.Normal, "Pip walks through into the big-key room"),
             KeepHeroAlive(false),
 
             // ---------------- it all keeps
@@ -221,6 +233,7 @@ public static partial class TestScripts
             Check(a => RT(a, 3, 3, 7, 3) == Tile.Sunway && RT(a, 3, 2, 8, 4) == Tile.Sunway, "the walkways are still there"),
             Check(a => W(a).All<Shade>().All(s => s.Dead) && Hound(a) == null, "no shade or hound comes back"),
             Check(a => Shutter(a, "d_sun33").Open && Shutter(a, "d_sun30b").Open && W(a).All<SunCrystal>().All(c => c.Lit), "the shutters stand open and the crystal shines"),
+            Check(a => !W(a).All<Door>().First(d => d.Id == "d_wingW").Solid, "the way back stays open"),
         };
     }
 }

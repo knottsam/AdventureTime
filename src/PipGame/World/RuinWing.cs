@@ -11,7 +11,8 @@ namespace PipGame.World;
 /// melt, and walkways of sun-glass show across the pits. A room once solved stays lit.
 ///
 ///   (3,0) the hound's lair: three shutters; the stone hound sets solid in their pools. Prize: the compass
-///   (3,1) the mirror room: the shutter's light, turned by two mirrors onto the sun crystal, opens the lair
+///   (3,1) the mirror room: the shutter's light, turned by two mirrors onto the sun crystal, opens the lair;
+///         once the hound is beaten, the bar on its west door lifts: a way back into the big-key room (2,1)
 ///   (3,2) twin windows: both shutters open at once. Prize: the dungeon map
 ///   (3,3) the dim hall: one shutter shows the walkway north; its west door opens off the great hall
 /// </summary>
@@ -21,6 +22,8 @@ public static class RuinWing
     public static readonly Point[] Rooms = { new(3, 0), new(3, 1), new(3, 2), new(3, 3) };
     public static readonly (int cx, int cy)[] Cells = { (3, 0), (3, 1), (3, 2), (3, 3) };
     public const string HoundFlag = "hound_defeated", CrystalId = "d_crystal";
+    /// <summary>Set when the bar on the mirror room's west door is lifted, from the wing side, once the hound is beaten: a way back into the big-key room.</summary>
+    public const string ShortcutFlag = "sun:shortcut";
 
     /// <summary>The flag a room sets once it is solved: lit for good.</summary>
     public static string SolvedFlag(Point room) => $"sun:dungeon:{room.X},{room.Y}";
@@ -76,6 +79,12 @@ public static class RuinWing
         d.Add(new Shade(d.LT(Col, 1, 11, 5)));
         d.Add(new Breakable(d.LT(Col, 1, 1, 10), true, ItemKind.Arrows));
         d.Add(new Breakable(d.LT(Col, 1, 14, 10), true));
+        // the way back: a barred door west into the big-key room, lifted from this side once the hound is beaten
+        d.OpenEW(2, 1);
+        d.Add(new Door(DoorKind.Shutter, "d_wingW", d.L(Col, 1, 0.5f, 6), true) { StartsOpen = false, OpenCondition = w => w.Save.Has(ShortcutFlag) });
+        d.Add(new Trigger(d.L(Col, 1, 2, 6), ShortcutFlag,
+            w => w.CurrentRoom == new Point(Col, 1) && w.Save.Has(HoundFlag),
+            w => w.App.Audio.Play("secret")));
 
         // ---------------- (3,0) the hound's lair: three shutters; the compass
         var hound = new StoneHound(d.L(Col, 0, 8, 5.5f));
