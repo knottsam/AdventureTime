@@ -118,7 +118,7 @@ public sealed partial class PlayScene : IScene
         if (map == "dungeon") S.Set("visited_ruin");
         if (map == "emberkeep") S.Set("visited_emberkeep");
         if (map == "galeisles") S.Set("visited_isles");
-        _app.Audio.PlayMusic(World.Map.Music);
+        _app.Audio.PlayMusic(World.Map.MusicAt(World.Player.Pos));
         Banner(World.Map.DisplayName, map == "dungeon" ? "" : "");
         World.RoomEntered += _ => AutoSave();
         AutoSave();
@@ -219,6 +219,13 @@ public sealed partial class PlayScene : IScene
         S.PlayTime += dt;
 
         var p = World.Player;
+        // walking into or out of a part of the land with its own track (a battle theme or anything else played over the land's music stays)
+        var playing = _app.Audio.CurrentMusic;
+        if (World.Map.MusicAreas.Count > 0 && playing != null && World.Map.OwnsMusic(playing))
+        {
+            var want = World.Map.MusicAt(p.Pos, playing);
+            if (want != playing) _app.Audio.PlayMusic(want);
+        }
         if (p.State == Player.St.Dead && p.DeadTime > 1.6f)
         {
             _overlay = Overlay.GameOver;

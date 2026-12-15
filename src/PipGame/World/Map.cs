@@ -75,6 +75,24 @@ public sealed class Map
     public readonly HashSet<Point> Rails = new();
     public readonly List<PropInstance> Props = new();
     public string Music = "overworld";
+    /// <summary>Parts of a land with a track of their own (Bramble Farm, Hoarfrost Lodge), in tiles; everywhere else plays <see cref="Music"/>.</summary>
+    public readonly List<(Rectangle Area, string Track)> MusicAreas = new();
+    /// <summary>How far, in tiles, Pip must go out of a music area before its track gives way, so walking along the edge doesn't swap tracks back and forth.</summary>
+    public const float MusicAreaMargin = 2f;
+
+    /// <summary>The track for a place: its music area's, or the map's own. The track already playing holds on a little past its area's edge.</summary>
+    public string MusicAt(Vector2 pos, string playing = null)
+    {
+        static bool Inside(Rectangle r, Vector2 p, float m) => p.X >= r.Left - m && p.X < r.Right + m && p.Y >= r.Top - m && p.Y < r.Bottom + m;
+        foreach (var (area, track) in MusicAreas)
+            if (track == playing && Inside(area, pos, MusicAreaMargin)) return track;
+        foreach (var (area, track) in MusicAreas)
+            if (Inside(area, pos, 0)) return track;
+        return Music;
+    }
+
+    /// <summary>Whether a track is this map's own or one of its areas' (not a battle theme or anything else played over it).</summary>
+    public bool OwnsMusic(string track) => track == Music || MusicAreas.Exists(a => a.Track == track);
     public string DisplayName = "";
     public bool Snowy;     // overworld ground is snow
     public bool IceTheme;  // dungeon in icy stone

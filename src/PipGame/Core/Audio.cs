@@ -29,7 +29,7 @@ public sealed class Audio
     {
         "title", "overworld", "dungeon", "boss", "frostpeak", "icetemple", "cinder", "emberkeep",
         "finalboss", "galeisles", "windspire", "stormwing", "fanfare", "mossbrook", "burrow", "sanctum", "dredgemaw",
-        "seasonbound", "finale",
+        "seasonbound", "finale", "farm", "lodge",
     };
 
     /// <summary>Music names asked for that aren't tracks (a typo plays silence); the test runner fails on any. Recorded even when muted.</summary>
@@ -968,6 +968,40 @@ public sealed class Audio
         Music("mossbrook", Join(
             Render(96, 64, (Voice.Flute, mvLead), (Voice.Bass, mvBass), (Voice.Arp, mvArp)),
             Render(96, 64, (Voice.Bass, mvBass), (Voice.Arp, mvArp), (Voice.Drums, Repeat("k . . . . . h .", 8)))));
+
+        // --- Bramble Farm: Bb major, homely and skipping, 104 BPM; an oom-pah bass, then a second tune over the music box
+        string bfLead =
+            "F5:2 D5:1 F5:1 Bb5:3 A5:1 | G5:2 Eb5:2 Bb4:4 | C5:1 D5:1 Eb5:2 F5:2 A5:2 | Bb5:6 .:2 |" +
+            "D5:2 G5:2 Bb5:3 A5:1 | G5:2 F5:2 Eb5:2 G5:2 | F5:2 Eb5:1 D5:1 C5:2 A4:2 | Bb4:6 .:2";
+        string bfLead2 =
+            "Eb5:2 G5:2 Bb5:2 G5:2 | F5:3 D5:1 Bb4:4 | C5:2 Eb5:2 G5:3 F5:1 | F5:4 A4:2 C5:2 |" +
+            "Bb4:2 Eb5:2 G5:2 Bb5:2 | A5:1 Bb5:1 F5:2 D5:4 | Eb5:2 D5:2 C5:2 A4:2 | Bb4:6 .:2";
+        string bfBb = "Bb1:2 F2:2 Bb1:2 F2:2", bfEb = "Eb2:2 Bb2:2 Eb2:2 Bb2:2", bfF = "F1:2 C2:2 F1:2 C2:2", bfGm = "G1:2 D2:2 G1:2 D2:2", bfCm = "C2:2 G2:2 C2:2 G2:2";
+        string bfEnd = "Bb1:2 F2:2 Bb1:4";
+        string bfBass = string.Join(" | ", bfBb, bfEb, bfF, bfBb, bfGm, bfEb, bfF, bfEnd);
+        string bfBass2 = string.Join(" | ", bfEb, bfBb, bfCm, bfF, bfEb, bfBb, bfF, bfEnd);
+        string bfArp2 = string.Join(" | ", "Eb4 G4 Bb4 G4 Eb4 G4 Bb4 G4", "Bb3 D4 F4 D4 Bb3 D4 F4 D4", "C4 Eb4 G4 Eb4 C4 Eb4 G4 Eb4", "C4 F4 A4 F4 C4 F4 A4 F4",
+            "Eb4 G4 Bb4 G4 Eb4 G4 Bb4 G4", "Bb3 D4 F4 D4 Bb3 D4 F4 D4", "C4 F4 A4 F4 C4 F4 A4 F4", "Bb3 D4 F4 Bb4 F4 D4 Bb3 .");
+        Music("farm", Join(
+            Render(104, 64, (Voice.Flute, bfLead), (Voice.Bass, bfBass), (Voice.Drums, Repeat("k . h . s . h .", 8))),
+            Render(104, 64, (Voice.Flute, bfLead2), (Voice.Bass, bfBass2), (Voice.Arp, bfArp2), (Voice.Drums, Repeat("k . h . s . h h", 8)))));
+
+        // --- Hoarfrost Lodge: A major, a slow fireside waltz (six eighths to the bar), 90 BPM
+        string hlLead =
+            "E5:4 C#5:2 | D5:2 F#5:2 A5:2 | A5:4 G#5:1 F#5:1 | E5:6 |" +
+            "C#5:2 F#5:2 A5:2 | B5:3 A5:1 F#5:2 | E5:2 G#5:2 B5:2 | A5:4 .:2";
+        string hlLead2 =
+            "F#5:2 A5:2 D6:2 | C#6:3 B5:1 A5:2 | B5:2 D5:2 F#5:2 | E5:4 .:2 |" +
+            "D5:2 F#5:2 A5:2 | C#5:2 E5:2 A5:2 | G#5:3 F#5:1 E5:1 D5:1 | A4:4 .:2";
+        string hlA = "A1:4 E2:2", hlD = "D2:4 A2:2", hlE = "E1:4 B1:2", hlFm = "F#1:4 C#2:2", hlBm = "B1:4 F#2:2";
+        string hlBass = string.Join(" | ", hlA, hlD, hlA, hlE, hlFm, hlD, hlE, hlA);
+        string hlBass2 = string.Join(" | ", hlD, hlA, hlBm, hlE, hlD, hlA, hlE, hlA);
+        string hlArpA = "A3 C#4 E4 A4 E4 C#4", hlArpD = "D4 F#4 A4 D5 A4 F#4", hlArpE = "E3 G#3 B3 E4 B3 G#3", hlArpFm = "F#3 A3 C#4 F#4 C#4 A3", hlArpBm = "B3 D4 F#4 B4 F#4 D4";
+        string hlArp = string.Join(" | ", hlArpA, hlArpD, hlArpA, hlArpE, hlArpFm, hlArpD, hlArpE, hlArpA);
+        string hlArp2 = string.Join(" | ", hlArpD, hlArpA, hlArpBm, hlArpE, hlArpD, hlArpA, hlArpE, "A3 C#4 E4 A4 . .");
+        Music("lodge", Join(
+            Render(90, 48, (Voice.Soft, hlLead), (Voice.Bass, hlBass), (Voice.Arp, hlArp)),
+            Render(90, 48, (Voice.Flute, hlLead2), (Voice.Bass, hlBass2), (Voice.Arp, hlArp2), (Voice.Drums, Repeat("k . . . h .", 8)))));
 
         // --- Rootwood Burrow: G dorian, earthy and hushed, 88 BPM
         string rbLead =

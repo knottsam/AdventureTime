@@ -46,6 +46,10 @@ public static class Farm
     /// <summary>Lays out the farm and the copse in the meadow's new ground. Called before the meadow scatters its trees and flowers.</summary>
     public static void Grow(Map m, List<Entity> E)
     {
+        // the farm's own music: the yard and the windmill east of the old meadow's edge, and the field, pond and hill along the south
+        m.MusicAreas.Add((new Rectangle(48, 22, m.W - 48, 22), "farm"));
+        m.MusicAreas.Add((new Rectangle(30, 44, m.W - 30, m.H - 44), "farm"));
+
         // ---- the farm track down the middle, from the yard to the south track
         m.Fill(56, 30, 57, 45, Tile.Path);
         E.Add(new SignPost(C(45, 34), "EAST: Bramble Farm\nTurnips, eggs and honest work."));

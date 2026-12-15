@@ -536,8 +536,31 @@ public static partial class TestScripts
         {
             s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
             s.Add(Wait(60));
-            s.Add(Check(a => a.Audio.CurrentMusic == W(a).Map.Music && a.Audio.MusicPlaying, $"{map} plays its own music"));
+            s.Add(Check(a => a.Audio.CurrentMusic == W(a).Map.MusicAt(P(a).Pos) && a.Audio.MusicPlaying, $"{map} plays its own music"));
         }
+        // Bramble Farm and Hoarfrost Lodge have tracks of their own, which hold a little past their edge
+        s.AddRange(new[]
+        {
+            Check(a => W(a).Map.MusicAt(new Vector2(47.0f, 35.5f)) == "overworld" && W(a).Map.MusicAt(new Vector2(48.5f, 35.5f)) == "farm"
+                && W(a).Map.MusicAt(new Vector2(36.5f, 49.5f)) == "farm" && W(a).Map.MusicAt(new Vector2(27.0f, 50.0f)) == "overworld", "the farm's music covers the yard and the field, not the road south"),
+            Teleport(47.0f, 35.5f, East),
+            Wait(30),
+            Check(a => a.Audio.CurrentMusic == "overworld", "just short of the farm, the meadow theme plays"),
+            Teleport(50.5f, 35.5f, East),
+            UntilSeconds(a => a.Audio.CurrentMusic == "farm" && a.Audio.MusicPlaying && a.Audio.TracksFading == 0, 10, "in the farmyard the farm's tune takes over"),
+            Teleport(47.0f, 35.5f, West),
+            Wait(30),
+            Check(a => a.Audio.CurrentMusic == "farm", "just out of the farm, its tune holds on"),
+            Teleport(44.0f, 35.5f, West),
+            UntilSeconds(a => a.Audio.CurrentMusic == "overworld" && a.Audio.MusicPlaying, 10, "back in the meadow, the meadow theme returns"),
+            Do(a => a.Play.WarpTo("frostpeak", Lodge.LodgeDoor + new Vector2(0, 1.5f), South)),
+            UntilSeconds(a => W(a).Map.Name == "frostpeak" && a.Audio.CurrentMusic == "lodge" && a.Audio.MusicPlaying, 10, "arriving at the lodge plays the lodge's waltz"),
+            Do(a => a.Audio.PlayMusic("boss")),
+            Wait(30),
+            Check(a => a.Audio.CurrentMusic == "boss", "a battle theme over the lodge isn't swapped back"),
+            Do(a => a.Audio.PlayMusic("lodge")),
+            UntilSeconds(a => a.Audio.MusicPlaying && a.Audio.TracksFading == 0, 10, "the lodge's waltz again"),
+        });
         s.Add(Check(a =>
         {
             var cam = W(a).Camera;

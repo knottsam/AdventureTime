@@ -55,6 +55,9 @@ public static class Lodge
     /// <summary>Lays out the lodge, the springs, the station and the eastern woods. Called after Frostpeak's own scatter.</summary>
     public static void Grow(Map m, List<Entity> E)
     {
+        // the lodge's own music, everywhere past the belt of woods on the old east edge
+        m.MusicAreas.Add((new Rectangle(OldW + 1, 0, m.W - OldW - 1, m.H), "lodge"));
+
         // ---- the north of the new ground is thick woods; the cable runs up over them
         for (int y = 1; y <= 10; y++)
             for (int x = OldW; x < m.W - 2; x++)
