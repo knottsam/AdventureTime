@@ -1,10 +1,12 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 and 1, step 1b and a restyle of the menus are done (2026-12-14), and Phase 2 has begun with the meadow and Frostpeak; the rest is not built yet. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b and a restyle of the menus are done (2026-12-15); Phases 4 to 6 are not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
-## Where the game stands
+## Where the game stood before the expansion
 
-| | Now |
+This is the game as it was on 2026-12-14, before Phase 2. The list of what was thin is what the phases set out to fix.
+
+| | Before Phase 2 |
 |---|---|
 | Overworlds | five lands, 44–48 × 40–44 tiles each. The screen shows about 19 × 11 tiles, so each land is about ten screens. |
 | Dungeons | Sunken Ruin 9 rooms, Rootwood Burrow 5, Glacier Temple 9 plus the Undercroft, Ember Keep 9, Windmill Spire 9, Mirewood Sanctum 11, Vault of Seasons 15 |
@@ -23,6 +25,30 @@ What is thin:
 3. **The story is told in endings and village lines.** Corvin appears from chapter three. His motive ("Nothing ever came when I called") arrives only in the last scene, with nothing earlier to set it up.
 4. **There is little to do apart from fighting and puzzles.** There are no mini-games, nowhere to spend gems after the shop and the Ember Blade, and nothing to do after the game but walk round.
 5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper were each drawn as one rigid mesh that only bobbed, squashed or tilted, and Rimefang, meant to be a great white wolf, read as a polar bear; step 1b rebuilt all three on a rig (done). Old Hollowhat, Slagwyrm and Dredgemaw are still stiff. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
+
+## Where the expansion stands (2026-12-15)
+
+Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus restyled, Phase 2 (the meadow, Frostpeak, Cinder Peak and the Gale Isles grown) and Phase 3 (a new wing, a mechanic with two states, a mini-boss on the rig and a map and compass in all six older dungeons). All 38 test scripts pass (`tools/run-tests.sh`).
+
+| Dungeon | Rooms now | New wing | Mechanic | Mini-boss | Script |
+|---|---|---|---|---|---|
+| Sunken Ruin | 13 | sunlit east wing | sun shutters | the Stone Hound | `wing` |
+| Rootwood Burrow | 9 | lower floor (B1) | sluice wheels, root bridges | Grubbletooth | `roots` |
+| Glacier Temple | 14 | meltwater halls in the Undercroft | braziers thaw, crystals freeze | Rimecoil | `thaw` |
+| Ember Keep | 14 | lava works (B1) | cooling valves | Cinderjaw | `lava` |
+| Windmill Spire | 13 | the loft (2F) | wind vanes | Windhover | `loft` |
+| Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
+| Vault of Seasons | 15 | unchanged | seasons | four guardians | `play6` |
+
+**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes.
+
+**Next, in order:**
+
+1. **Play-test** the grown lands and the six dungeon wings, and fix what turns up (reproduce each bug in a test first).
+2. **Small leftovers**, any of which can be picked up between bigger steps: a shortcut back from the ruin's wing; a second use of the feather in the burrow's lower floor; the thaw, the lava level and the wind on the first floors of the Glacier Temple, Ember Keep and the Windmill Spire; music tracks for the farm and the lodge; Mossbrook's row of Phase 2 (the Mirewood, the ferry stop, marsh lights), which was not built; the caves grown to four or five rooms.
+3. **Step 2 of the suggested order:** the story thread (Corvin glimpses from chapter one, the Old Song verses), Phase 4.
+4. **Step 4:** fishing and the completion tracker. Then the rest of the suggested order.
+5. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
 
 ## Phase 0: play-test what exists (done)
 
@@ -71,7 +97,7 @@ Ideas per land (Sam agreed these on 2026-12-14; the details of each are still to
 
 **The Gale Isles (built, 2026-12-14, not yet play-tested).** Sam chose: grow east only (48 by 44 to 68 by 44); Aerie, the kite-makers' village (Tamsin and Wick), over a bridge from East Isle, and the lighthouse isle north of it, both open in chapter four; storm sprites on the rig whose whirl of wind turns every blade until a gust of the Gale Fan strips it, and which blow Pip towards the drop near an edge; and Morrow the heron's errand to relight the lighthouse: one lens piece on a rock a hop off the point (the Jump Feather), one on the islet in the rain lake (the Flippers), and one on the cloud-whale's back behind a bank of cloud (the Gale Fan). The whale comes to Aerie's dock once two pieces are fitted and stays for good; its back is a small map of its own. Two shells moved out to the new ground under their old ids. That finishes Phase 2. Not done: the whale as a ride between isles, and Bryn's kite race of Phase 3.
 
-## Phase 3: more complex dungeons
+## Phase 3: more complex dungeons (done, 2026-12-15, not yet play-tested)
 
 Prefer **adding to** the existing dungeons over rebuilding them. The play scripts walk through every room, so a rebuilt room means a rewritten script, while new wings leave the old route alone.
 
@@ -85,7 +111,7 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 
 **The Windmill Spire's loft (built, 2026-12-15, not yet play-tested).** Sam chose: a top floor grown east (the spire went from 48 to 96 wide and is now two floors, 1F and 2F), with a stair up from the mill floor's east end (so it comes after the block puzzle) and a stair down into the entrance hall, barred from below until it is come down, so nothing on the first floor moved and play4's route is untouched; the wind vane, floor-wide: a gust from the Gale Fan across any vane swings the whole loft's wind east or west, every bellows up there swinging with it, and gaps the wind runs along are held up by it (`Tile.Windway`), east-wind gaps in an east wind and west-wind ones in a west. Every part of the floor a wind can strand Pip in has a vane of its own. The mini-boss is Windhover, a great kestrel on a new rig that hangs on the wind out of reach and stoops on Pip; swinging the wind while it's aloft throws it into the far wall, dazed for two blows. The prizes are the map (on a ledge across the crosswind hall, an east-wind gap and then a west-wind one) and the compass (behind the kestrel). That makes the spire 13 rooms. Not done: the wind on the first floor.
 
-**The Mirewood Sanctum's sunken wing (built, 2026-12-15, not yet play-tested).** Sam chose: four rooms in the sanctum's empty north-east cells, so the map stayed 64 by 48 and nothing moved (play5's route is untouched), entered through a drowned archway north of the eel pool that is flooded to its roof at high tide (`Tile.Drowned`) and clear at low; floodgates for the wing played against the tide: open, the wing's water follows the tide; struck shut at a wheel by the archway or in the wing, it keeps the water it has, so the wing can be held deep while the tide is out (the only way in to swim its shaft) or dry while it's in. The mini-boss is Siltclaw, a giant crayfish on a new rig that darts untouchable through its deep pool; drained, it plods on the silt, its raised claws turning every blow, and a lunge caught on the shield leaves it reeling for two blows. The prizes are the map (across the deep gallery's shaft) and the compass (in the larder behind the crayfish). Building it showed that the sanctum's boss room was being worked out as the middle of its four-wide top row; `Map.BossAt` now keeps it at Dredgemaw's pool. That makes the sanctum 15 rooms.
+**The Mirewood Sanctum's sunken wing (built, 2026-12-15, not yet play-tested).** Sam chose: four rooms in the sanctum's empty north-east cells, so the map stayed 64 by 48 and nothing moved (play5's route is untouched), entered through a drowned archway north of the eel pool that is flooded to its roof at high tide (`Tile.Drowned`) and clear at low; floodgates for the wing played against the tide: open, the wing's water follows the tide; struck shut at a wheel by the archway or in the wing, it keeps the water it has, so the wing can be held deep while the tide is out (the only way in to swim its shaft) or dry while it's in. The mini-boss is Siltclaw, a giant crayfish on a new rig that darts untouchable through its deep pool; drained, it plods on the silt, its raised claws turning every blow, and a lunge caught on the shield leaves it reeling for two blows. The prizes are the map (across the deep gallery's shaft) and the compass (in the larder behind the crayfish). Building it showed that the sanctum's boss room was being worked out as the middle of its four-wide top row; `Map.BossAt` now keeps it at Dredgemaw's pool. That makes the sanctum 15 rooms. That finishes Phase 3.
 
 ### Ideas to use across dungeons
 
@@ -190,16 +216,16 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
-| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15); the Rootwood Burrow's lower floor (done, 2026-12-15); the Glacier Temple's meltwater halls (done, 2026-12-15); Ember Keep's lava works (done, 2026-12-15); the Windmill Spire's loft (done, 2026-12-15); the Mirewood Sanctum's sunken wing (done, 2026-12-15) | large |
+| 3 | Phase 2's lands grown and Phase 3's six dungeon wings, each with a mechanic, a mini-boss and a map and compass (done, 2026-12-15; to be play-tested next) | large |
 | 4 | Fishing and the completion tracker | medium |
-| 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
+| 5 | One land and its dungeon at a time (mostly done in step 3; Mossbrook's Mirewood and the first-floor mechanics remain) | large each |
 | 6 | Chapter interludes, villager arcs | medium |
 | 7 | Mirror Shield, charm bracelet, the remaining mini-games | medium |
 | 8 | Post-game: the Year's Trial, Corvin's apology errand | medium |
 
 Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
-Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel better to play, it's better to find out there than after all five have grown.
+Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. The next step is to play-test them, then step 2.
 
 ## Things to keep in mind
 
@@ -214,7 +240,7 @@ Step 3 tries the whole recipe on one land first. If a bigger meadow doesn't feel
 ## Questions for Sam
 
 1. Bigger main maps, linked sub-areas behind warps, or a mix? **Answered: both.** Also agreed on 2026-12-14: the meadow first, the ideas per land, one new foe per land, and the Heart Piece and shell counts kept as they are. (A mix is suggested: grow each land by about half, and put special places like the mine or the drowned forest behind warps.)
-2. Rebuild the existing dungeons' rooms, or only add wings? (Adding wings is suggested: it keeps the play scripts and what has been play-tested.)
+2. Rebuild the existing dungeons' rooms, or only add wings? **Answered: add wings.** Every dungeon in Phase 3 grew a wing and kept its old rooms, so the play scripts and what had been play-tested stayed as they were.
 3. Which mini-games appeal? Fishing is the natural first one.
 4. Should the Old Song verses unlock anything in the Vault, and how much of Corvin's past should they tell?
 5. Is a post-game (the Year's Trial) wanted, or should the game end at the credits with exploration only?
