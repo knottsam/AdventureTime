@@ -5,12 +5,17 @@ using PipGame.World;
 namespace PipGame.Entities;
 
 /// <summary>
-/// A cooling valve in Ember Keep's lava works. A blow of the sword turns its wheel, draining the whole basement's lava
-/// or flooding it back (see <see cref="LavaWorks"/>).
+/// A cooling valve in Ember Keep. A blow of the sword turns its wheel, draining its lava level or flooding it back (see
+/// <see cref="LavaWorks"/>): the whole basement's, or the slag sluice's for the sluice's own valve. That one is stiff with
+/// slag and turns to a sharp knock from afar too, an arrow.
 /// </summary>
 public sealed class LavaValve : Entity
 {
     public readonly string Id;
+    /// <summary>Which lava level it works.</summary>
+    public string Flag = LavaWorks.LowFlag;
+    /// <summary>Whether an arrow turns it as well as the sword.</summary>
+    public bool ArrowTurns;
     public int Turns;
     private float _spin, _spinSpeed;
 
@@ -26,11 +31,11 @@ public sealed class LavaValve : Entity
 
     public override bool TakeHit(Hit hit)
     {
-        if (hit.Kind != HitKind.Sword) return false;
+        if (hit.Kind != HitKind.Sword && !(ArrowTurns && hit.Kind == HitKind.Arrow)) return false;
         Turns++;
         _spinSpeed = 16;
         PlaySound("switch");
-        LavaWorks.SetLow(W, !LavaWorks.Low(W.Save));
+        LavaWorks.SetLow(W, !LavaWorks.Low(W.Save, Flag), flag: Flag);
         return true;
     }
 
@@ -38,7 +43,7 @@ public sealed class LavaValve : Entity
     {
         _spinSpeed = MathHelper.Lerp(_spinSpeed, 0, MathF.Min(1, dt * 2.5f));
         _spin += _spinSpeed * dt;
-        if (!LavaWorks.Low(W.Save) && W.Rng.NextDouble() < 0.04)
+        if (!LavaWorks.Low(W.Save, Flag) && W.Rng.NextDouble() < 0.04)
             W.Burst(new Vector3(Pos.X + 0.75f, 0.35f, Pos.Y), new Color(200, 190, 180), 1, 0.8f, 0.08f); // steam from the pipe
     }
 

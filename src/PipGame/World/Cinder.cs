@@ -240,7 +240,7 @@ public static class Cinder
             Music = "emberkeep",
             DisplayName = "Ember Keep",
         };
-        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(LavaWorks.Cells).ToArray());
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(LavaWorks.UpperCells).Concat(LavaWorks.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance: two lava channels
@@ -351,7 +351,7 @@ public static class Cinder
         d.Add(new Door(DoorKind.Locked, "e_lockB", d.L(1, 1, 15.5f, 6), true));
         d.Add(new Door(DoorKind.Boss, "e_boss", d.L(1, 1, 8, 0.5f), false));
 
-        // ---------------- (0,1) lava moat + eye switch -> heart container
+        // ---------------- (0,1) lava moat + eye switch -> heart container; north, past the bridge, the door to the slag sluice (LavaWorks)
         d.Fill(0, 1, 1, 3, 14, 4, Tile.Lava);
         var eye = new EyeSwitch("e_eye", d.L(0, 1, 11.5f, 1.4f), 0) { OnShut = w => LavaBridge(w) };
         d.Add(eye);

@@ -18,6 +18,9 @@ namespace PipGame.World;
 ///   (B+2,2) Cinderjaw's lair: a basin round which the magma salamander swims; a valve to strand it. Prize: the compass
 ///   (B+1,3) the cooling works, under the entrance: the stair up into the entrance hall
 ///   (B+1,1) the slag store: a ledge of gems behind a basin
+///   (0,0) on the first floor, the slag sluice, north of the heart room: a lava level of its own, and a valve an arrow
+///         turns as well as the sword. Drain it to cross the basin, shoot it from the far side to float the pumice in
+///         the shaft, and on to a gem hoard
 /// </summary>
 public static class LavaWorks
 {
@@ -26,18 +29,29 @@ public static class LavaWorks
     public static readonly Point Hall = new(Below + 1, 2), Gallery = new(Below + 0, 2), Lair = new(Below + 2, 2), Works = new(Below + 1, 3), Store = new(Below + 1, 1);
     public static readonly (int cx, int cy)[] Cells = { (Below + 1, 2), (Below + 0, 2), (Below + 2, 2), (Below + 1, 3), (Below + 1, 1) };
 
-    public static bool Low(SaveData s) => s.Has(LowFlag);
+    /// <summary>The first floor's slag sluice, a room of its own north of the heart room, with its own lava level.</summary>
+    public static readonly Point Sluice = new(0, 0);
+    public static readonly (int cx, int cy)[] UpperCells = { (0, 0) };
+    public const string SluiceFlag = "keep:sluice_low", SluiceChest = "e_sluice";
 
-    /// <summary>Basins (lava high, crust low) and shafts (pumice high, pit low), filled as the map is built.</summary>
-    private static readonly List<Point> Basins = new(), Shafts = new();
+    public static bool Low(SaveData s, string flag = LowFlag) => s.Has(flag);
 
-    /// <summary>Drains or floods the whole basement at once.</summary>
-    public static void SetLow(GameWorld w, bool low, bool instant = false)
+    /// <summary>
+    /// Each lava level's basins (lava high, crust low) and shafts (pumice high, pit low), filled as the map is built: the
+    /// basement's, and the sluice's, which has a flag of its own so draining one never touches the other.
+    /// </summary>
+    private static readonly Dictionary<string, (List<Point> basins, List<Point> shafts)> Levels = new();
+
+    private static (List<Point> basins, List<Point> shafts) Level(string flag) =>
+        Levels.TryGetValue(flag, out var l) ? l : Levels[flag] = (new List<Point>(), new List<Point>());
+
+    /// <summary>Drains or floods a lava level at once: the whole basement, unless another level's flag is given.</summary>
+    public static void SetLow(GameWorld w, bool low, bool instant = false, string flag = LowFlag)
     {
-        bool changed = Low(w.Save) != low;
-        if (low) w.Save.Set(LowFlag); else w.Save.Flags.Remove(LowFlag);
+        bool changed = Low(w.Save, flag) != low;
+        if (low) w.Save.Set(flag); else w.Save.Flags.Remove(flag);
         if (w.Map.Name != "emberkeep") return;
-        Apply(w.Map, low);
+        Apply(w.Map, flag, low);
         w.RebuildStatic();
         if (instant || !changed) return;
         w.App.Audio.Play(low ? "tide" : "burn");
@@ -52,10 +66,11 @@ public static class LavaWorks
                 }
     }
 
-    private static void Apply(Map m, bool low)
+    private static void Apply(Map m, string flag, bool low)
     {
-        foreach (var t in Basins) m[t.X, t.Y] = low ? Tile.Crust : Tile.Lava;
-        foreach (var t in Shafts) m[t.X, t.Y] = low ? Tile.Pit : Tile.Pumice;
+        if (!Levels.TryGetValue(flag, out var level)) return;
+        foreach (var t in level.basins) m[t.X, t.Y] = low ? Tile.Crust : Tile.Lava;
+        foreach (var t in level.shafts) m[t.X, t.Y] = low ? Tile.Pit : Tile.Pumice;
     }
 
     public static void Build(RoomBuilder d, Map m)
@@ -63,23 +78,39 @@ public static class LavaWorks
         m.MapChest = true;
         m.Floors.Add(new Map.Floor { Name = "1F", Cells = new Rectangle(0, 0, 3, 4) });
         m.Floors.Add(new Map.Floor { Name = "B1", Cells = new Rectangle(Below, 0, 3, 4) });
-        Basins.Clear();
-        Shafts.Clear();
-        void Basin(Point room, int x0, int y0, int x1, int y1)
+        Levels.Clear();
+        void Basin(Point room, int x0, int y0, int x1, int y1, string flag = LowFlag)
         {
             d.Fill(room.X, room.Y, x0, y0, x1, y1, Tile.Lava);
-            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Basins.Add(new Point(room.X * Map.RoomW + x, room.Y * Map.RoomH + y));
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Level(flag).basins.Add(new Point(room.X * Map.RoomW + x, room.Y * Map.RoomH + y));
             // (anything laid over the basin later, such as an island, is dropped from the list at the end)
         }
-        void Shaft(Point room, int x0, int y0, int x1, int y1)
+        void Shaft(Point room, int x0, int y0, int x1, int y1, string flag = LowFlag)
         {
             d.Fill(room.X, room.Y, x0, y0, x1, y1, Tile.Pumice);
-            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Shafts.Add(new Point(room.X * Map.RoomW + x, room.Y * Map.RoomH + y));
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Level(flag).shafts.Add(new Point(room.X * Map.RoomW + x, room.Y * Map.RoomH + y));
         }
 
         // ---------------- 1F: the stair down in the hub, and the sealed stair up into the entrance hall
         d.Add(new Stairs(d.LT(1, 2, 3, 1), true, d.L(Hall.X, Hall.Y, 3.5f, 2.6f), 0));
         d.Add(new Stairs(d.LT(1, 3, 14, 1), true, d.L(Works.X, Works.Y, 14.5f, 2.6f), 0) { IsOpen = w => w.Save.Has(StairFlag) });
+
+        // ---------------- (0,0) on the first floor, the slag sluice: north of the heart room, through a door above the
+        // lava bridge its eye raises. From the door north: a strip of floor, a basin, a middle strip, a shaft, and the
+        // ledge with the prize, under a lava level of its own. The valve is by the door and stiff with slag, so an arrow
+        // turns it as well as the sword: drain it to walk the crust to the middle strip, then shoot the valve from there to
+        // flood it, and the pumice carries Pip on to the ledge. Wherever he stands, the valve is in sight, so a shot always
+        // puts the level back the other way.
+        int sx = Sluice.X, sy = Sluice.Y;
+        d.OpenNS(sx, sy);
+        Basin(Sluice, 1, 6, 14, 8, SluiceFlag);
+        Shaft(Sluice, 1, 3, 14, 4, SluiceFlag);
+        d.Add(new LavaValve("e_valveS", d.LT(sx, sy, 3, 9)) { Flag = SluiceFlag, ArrowTurns = true });
+        d.Add(new Chest(SluiceChest, d.LT(sx, sy, 8, 1), ItemKind.GemHoard));
+        d.Add(new SignPost(d.LT(sx, sy, 11, 9), "Stamped on an iron plate, half lost under slag:\n\"THE OLD SLUICE. Its wheel is stiff. A good sharp knock will turn it, from near or far.\""));
+        d.Add(new Fire(d.LT(sx, sy, 14, 10), true));
+        d.Add(new Breakable(d.LT(sx, sy, 14, 5), true, ItemKind.Arrows));  // arrows to spare, on the middle strip...
+        d.Add(new Breakable(d.LT(sx, sy, 1, 1), true, ItemKind.Arrows));   // ...and on the ledge
 
         // ---------------- (B+1,2) the valve hall, under the hub
         d.OpenEW(Gallery.X, Gallery.Y); d.OpenEW(Hall.X, Hall.Y); d.OpenNS(Hall.X, Hall.Y); d.OpenNS(Store.X, Store.Y);
@@ -149,8 +180,11 @@ public static class LavaWorks
             w.App.Audio.Play("secret");
         };
         // only what is still lava or pumice once the rooms are laid out rises and falls
-        Basins.RemoveAll(t => m[t.X, t.Y] != Tile.Lava);
-        Shafts.RemoveAll(t => m[t.X, t.Y] != Tile.Pumice);
+        foreach (var (basins, shafts) in Levels.Values)
+        {
+            basins.RemoveAll(t => m[t.X, t.Y] != Tile.Lava);
+            shafts.RemoveAll(t => m[t.X, t.Y] != Tile.Pumice);
+        }
         d.Add(new Trigger(d.L(Lair.X, Lair.Y, 8, 6), null,
             w => w.CurrentRoom == Lair && !w.Save.Has(SalamanderFlag) && !sal.Awake && w.Player.Pos.X > Lair.X * Map.RoomW + 1.2f,
             w => sal.Wake()));
@@ -159,7 +193,7 @@ public static class LavaWorks
     /// <summary>The lava as it was left, and the salamander gone if beaten.</summary>
     public static void OnLoad(GameWorld w)
     {
-        Apply(w.Map, Low(w.Save));
+        foreach (var flag in Levels.Keys) Apply(w.Map, flag, Low(w.Save, flag));
         w.RebuildStatic();
         if (w.Save.Has(SalamanderFlag)) foreach (var s in w.All<MagmaSalamander>()) s.Dead = true;
     }
