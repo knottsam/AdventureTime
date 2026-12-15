@@ -117,8 +117,58 @@ public static partial class TestScripts
         s.Add(Do(a => _badDoors = BadDoors()));
         s.Add(Probe(a => _badDoors.Count == 0 ? "all doors land clear" : "bad doors:\n  " + string.Join("\n  ", _badDoors)));
         s.Add(Check(a => _badDoors.Count == 0, "every door's landing is clear"));
+        s.AddRange(StuckSafeguard());
         return s;
     }
+
+    /// <summary>A wall tile in the current map with open ground on its east, two tiles deep and a tile either side, and nothing solid near.</summary>
+    private static Point WallWithRoomEast(PipApp a)
+    {
+        var w = W(a);
+        var m = w.Map;
+        bool open(int x, int y) => m[x, y] is Tile.Grass or Tile.Snow or Tile.Path or Tile.Floor;
+        for (int y = 2; y < m.H - 2; y++)
+            for (int x = 1; x < m.W - 3; x++)
+                if (Map.IsSolid(m[x, y]) && Enumerable.Range(1, 2).All(dx => open(x + dx, y - 1) && open(x + dx, y) && open(x + dx, y + 1))
+                    && !w.Entities.Any(e => e.Solid && !e.Dead && Vector2.Distance(e.Pos, new Vector2(x + 1.5f, y + 0.5f)) < 2.5f))
+                    return new Point(x, y);
+        return new Point(-1, -1);
+    }
+
+    private static Point _wall;
+
+    /// <summary>Pip left inside a wall comes free when he tries to walk, and says where in stuck.log; a chest appearing under him never puts him in one.</summary>
+    private static List<Step> StuckSafeguard() => new()
+    {
+        Note("== Stuck in a wall: the safeguard frees Pip and logs it; a chest appearing under Pip moves him clear"),
+        Do(a => { _wall = WallWithRoomEast(a); try { File.Delete(Player.StuckLogPath); } catch { } }),
+        Check(a => _wall.X >= 0, "found a wall with open ground east of it"),
+        // a fifth of a tile into the wall: every step, any way, is refused
+        Do(a => { P(a).Pos = new Vector2(_wall.X + 1.1f, _wall.Y + 0.5f); P(a).Invuln = 0; }),
+        Wait(2),
+        Check(a => P(a).Boxed(), "Pip pushed into the wall can't step any way"),
+        Move(new Vector2(1, 0), 60),
+        Check(a => !P(a).Boxed() && W(a).Clear(P(a).Pos, P(a).Radius, P(a)) && P(a).Pos.X > _wall.X + 1.25f && P(a).Pos.X < _wall.X + 5f,
+            "walking, Pip comes free of the wall and moves on"),
+        Check(a => File.Exists(Player.StuckLogPath) && File.ReadAllText(Player.StuckLogPath).Contains($"stuck in {W(a).Map.Name}"), "and it's written down in stuck.log"),
+        // a hidden chest revealed right where Pip stands, with the wall at his back: he used to be shoved straight into it
+        Do(a => W(a).Add(new Chest("test_stuck_chest", new Vector2(_wall.X + 1.5f, _wall.Y + 0.5f), ItemKind.GemGreen, hidden: true))),
+        Wait(1),
+        Do(a =>
+        {
+            var c = W(a).All<Chest>().First(x => x.Id == "test_stuck_chest");
+            P(a).Pos = c.Pos + new Vector2(-0.12f, 0);
+            c.Reveal();
+        }),
+        Check(a =>
+        {
+            var p = P(a);
+            var c = W(a).All<Chest>().First(x => x.Id == "test_stuck_chest");
+            bool offChest = MathF.Abs(p.Pos.X - c.Pos.X) >= c.CollHalf.X + p.Radius || MathF.Abs(p.Pos.Y - c.Pos.Y) >= c.CollHalf.Y + p.Radius;
+            return offChest && W(a).Clear(p.Pos, p.Radius, p) && Vector2.Distance(p.Pos, c.Pos) < 1.5f;
+        }, "a chest appearing under Pip moves him just clear of it, not into the wall"),
+        Do(a => { foreach (var c in W(a).All<Chest>().Where(x => x.Id == "test_stuck_chest")) c.Dead = true; }),
+    };
 
     private static List<string> _badDoors = new();
 

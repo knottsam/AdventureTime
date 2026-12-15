@@ -406,6 +406,41 @@ public sealed class GameWorld : IDisposable
         }
     }
 
+    /// <summary>
+    /// Whether a box is somewhere it could stand: clear of solid tiles and of every solid thing (with no
+    /// allowance for one it already overlaps, unlike <see cref="BoxBlocked"/>), not over a hole, and in a
+    /// dungeon inside the current room.
+    /// </summary>
+    public bool Clear(Vector2 p, float half, Entity self)
+    {
+        if (BoxBlocked(p, half, self, ignoreEntities: true) || Map.IsHole(TileAt(p))) return false;
+        if (Map.IsDungeon && Map.RoomOf(p) != CurrentRoom) return false;
+        foreach (var e in Entities)
+        {
+            if (e == self || e.Dead || !e.Solid || e is Pickup) continue;
+            var h = e.CollHalf;
+            if (MathF.Abs(e.Pos.X - p.X) < h.X + half && MathF.Abs(e.Pos.Y - p.Y) < h.Y + half) return false;
+        }
+        return true;
+    }
+
+    /// <summary>The nearest point to pos where a box can stand (see <see cref="Clear"/>), searched in rings a fifth of a tile apart out to within; null if there is none.</summary>
+    public Vector2? NearestClear(Vector2 pos, float half, Entity self, float within = 3f)
+    {
+        if (Clear(pos, half, self)) return pos;
+        for (float r = 0.2f; r <= within + 0.001f; r += 0.2f)
+        {
+            int n = Math.Max(8, (int)MathF.Ceiling(r * MathF.Tau / 0.2f));
+            for (int k = 0; k < n; k++)
+            {
+                float a = k * MathF.Tau / n;
+                var p = pos + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r;
+                if (Clear(p, half, self)) return p;
+            }
+        }
+        return null;
+    }
+
     public Tile TileAt(Vector2 p) => Map[(int)MathF.Floor(p.X), (int)MathF.Floor(p.Y)];
 
     // ------------------------------------------------------------ effects

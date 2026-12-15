@@ -222,8 +222,10 @@ public sealed class Chest : Entity
         W.Save.Set("reveal:" + Id);
         W.Poof(new Vector3(Pos.X, 0.4f, Pos.Y));
         PlaySound("secret");
-        // push the player out if they're standing on it
-        if (W.Player.Overlaps(this)) W.Player.Pos += Vector2.Normalize(W.Player.Pos - Pos + new Vector2(0, 0.01f)) * 0.9f;
+        // move Pip off it if standing on it, to the nearest spot clear of it and of everything else (never into a wall)
+        var p = W.Player;
+        bool onIt = MathF.Abs(p.Pos.X - Pos.X) < CollHalf.X + p.Radius && MathF.Abs(p.Pos.Y - Pos.Y) < CollHalf.Y + p.Radius;
+        if (onIt && W.NearestClear(p.Pos, p.Radius, p) is Vector2 clear) p.Pos = clear;
     }
 
     public override bool CanInteract => !Hidden && !_open;

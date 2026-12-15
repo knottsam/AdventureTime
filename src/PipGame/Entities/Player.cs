@@ -208,6 +208,62 @@ public sealed class Player : Entity
         }
     }
 
+    private float _stuckTime;
+
+    /// <summary>The file beside the save where <see cref="Unstick"/> notes each time Pip was found stuck, to find out how.</summary>
+    public static string StuckLogPath => Path.Combine(SaveData.SaveDir, "stuck.log");
+
+    /// <summary>Whether Pip can't take even a small step in any of eight directions.</summary>
+    public bool Boxed()
+    {
+        for (int k = 0; k < 8; k++)
+        {
+            float a = k * MathF.PI / 4;
+            if (!W.BoxBlocked(Pos + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 0.06f, Radius, this)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Pip has been walking into nothing but walls for half a second: writes where and how to <see cref="StuckLogPath"/>
+    /// (the tiles round him and anything solid near), then puts him on the nearest spot he can stand.
+    /// </summary>
+    private void Unstick()
+    {
+        _stuckTime = 0;
+        var to = W.NearestClear(Pos, Radius, this);
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} stuck in {W.Map.Name} at {Pos.X:0.000},{Pos.Y:0.000} facing {Facing:0.00}, chapter {S.Chapter}, ");
+            sb.AppendLine(to is Vector2 t ? $"moved to {t.X:0.000},{t.Y:0.000}" : "nowhere clear to move to");
+            int tx = (int)MathF.Floor(Pos.X), ty = (int)MathF.Floor(Pos.Y);
+            for (int y = ty - 1; y <= ty + 1; y++)
+            {
+                sb.Append("  tiles");
+                for (int x = tx - 1; x <= tx + 1; x++) sb.Append($" {x},{y}:{W.Map[x, y]}");
+                sb.AppendLine();
+            }
+            foreach (var e in W.Entities.Where(e => e.Solid && !e.Dead && Vector2.Distance(e.Pos, Pos) < 3f))
+                sb.AppendLine($"  solid {e.GetType().Name} at {e.Pos.X:0.000},{e.Pos.Y:0.000} half {e.CollHalf.X:0.00},{e.CollHalf.Y:0.00}");
+            foreach (var e in W.Entities.Where(e => e is Enemy && !e.Dead && Vector2.Distance(e.Pos, Pos) < 4f))
+                sb.AppendLine($"  enemy {e.GetType().Name} at {e.Pos.X:0.000},{e.Pos.Y:0.000}");
+            Console.Write("[stuck] " + sb);
+            Directory.CreateDirectory(SaveData.SaveDir);
+            File.AppendAllText(StuckLogPath, sb.ToString());
+        }
+        catch
+        {
+            // the log is only a help; never let it stop the game
+        }
+        if (to is Vector2 clear)
+        {
+            Pos = clear;
+            _lastSafe = clear;
+            _vel = Vector2.Zero;
+        }
+    }
+
     private void UpdateNormal(float dt)
     {
         var move = In.Move;
@@ -249,7 +305,12 @@ public sealed class Player : Entity
         if (_vel.LengthSquared() > 0.0004f || move.LengthSquared() > 0.01f)
         {
             if (!shield && !_charging && move.LengthSquared() > 0.01f) Facing = AngleOf(move);
+            var before = Pos;
             var (bx, by) = W.Move(this, _vel * dt, true);
+            // a safeguard: walking, yet unable to take a step any way at all, Pip is somewhere he never should be
+            if (move.LengthSquared() > 0.01f && Pos == before && Boxed()) _stuckTime += dt;
+            else _stuckTime = 0;
+            if (_stuckTime > 0.5f) Unstick();
             if (bx) _vel.X = 0;
             if (by) _vel.Y = 0;
             float sp = MathF.Min(1, _vel.Length() / WalkSpeed);
