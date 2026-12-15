@@ -387,7 +387,8 @@ public static partial class TestScripts
             "tide:low", "switch:s_swA", "switch:s_swB", "reveal:s_keyA", "reveal:s_heart", "reveal:s_keyB", "snapjaw_defeated", "crack:s_sluice", "dredgemaw_defeated",
             "sun:dungeon:3,3", "sun:dungeon:3,2", "sun:dungeon:3,1", "sun:dungeon:3,0", "sun:d_crystal", "hound_defeated",
             "burrow:water", "burrow:stair", "mole_defeated", "thaw:icetemple:4,3", "thaw:icetemple:3,3", "serpent_defeated",
-            "keep:low", "e_works_open", "salamander_defeated" };
+            "keep:low", "e_works_open", "salamander_defeated",
+            "spire:west", "w_loft_open", "kestrel_defeated" };
         var s = new List<Step> { Wait(30) };
         foreach (bool done in new[] { false, true })
         {

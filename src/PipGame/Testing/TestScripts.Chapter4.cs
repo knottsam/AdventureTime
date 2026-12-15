@@ -294,7 +294,10 @@ public static partial class TestScripts
             Check(a => a.Save.Has("stormwing_defeated"), "Stormwing defeated"),
             Do(a => maxHp = a.Save.MaxHp),
             Until(a => W(a).All<Pickup>().Any(k => k.Kind == ItemKind.HeartContainer), 120, "heart container appears"),
+            // the Galestone falls wherever Stormwing did: walk round it, so the heart comes first
+            Do(a => { foreach (var k in W(a).All<Pickup>()) if (k.Kind == ItemKind.Galestone) k.Solid = true; }),
             PathTo(G(1, 0, 3.5f, 9.4f), 600, 0.2f),
+            Do(a => { foreach (var k in W(a).All<Pickup>()) if (k.Kind == ItemKind.Galestone) k.Solid = false; }),
             Move(new Vector2(0, -1), 20),
             AdvanceUntil(a => !a.Play.HasDialogue && a.Save.MaxHp == maxHp + 2, 600, "Stormwing's heart container"),
             Do(a => { var st = W(a).All<Pickup>().FirstOrDefault(k => k.Kind == ItemKind.Galestone); if (st != null) P(a).Pos = st.Pos + new Vector2(0, 1.4f); }),

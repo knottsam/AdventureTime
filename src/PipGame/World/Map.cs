@@ -38,6 +38,7 @@ public enum Tile : byte
     Icefall,    // a frozen fall of water filling a gap, solid; it thaws to water (the Glacier Temple's Undercroft)
     Crust,      // cooled lava rock, walkable, left where a basin of lava drained (Ember Keep's lava works)
     Pumice,     // a slab of stone afloat on a shaft of lava, walkable while the lava is high (Ember Keep's lava works)
+    Windway,    // a bridge of wind over the sky, so strong across the gap it holds Pip up, while the wind blows its way (the Windmill Spire's loft)
 }
 
 public sealed class Warp
@@ -148,6 +149,7 @@ public sealed class Map
         Tile.Icefall => new(196, 232, 250),
         Tile.Crust => new(84, 62, 58),
         Tile.Pumice => new(150, 128, 112),
+        Tile.Windway => new(228, 240, 250),
         _ => new(122, 176, 96),
     };
 
@@ -538,7 +540,7 @@ public sealed class Map
                 {
                     var (dx, dy) = Dir4(d);
                     var n = this[x + dx, y + dy];
-                    if (n == Tile.Sky || n == Tile.Void) continue;
+                    if (n is Tile.Sky or Tile.Void or Tile.Windway) continue;
                     if (n == Tile.Bridge)
                     {
                         SideFace(tb, x, y, d, -0.12f, 0.0f, new Color(110, 72, 44));
@@ -656,6 +658,26 @@ public sealed class Map
                     tb.Pop();
                 }
                 tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.5f, 0.9f, y + 0.5f), new Vector3(0.18f, 0.06f, 0.14f));
+                break;
+            }
+            case Tile.Windway:
+            {
+                // the clouds far below, and a drift of wind-packed cloud across the gap, its streaks running with the wind
+                SkyBelow(tb, x, y, v);
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (this[x + dx, y + dy] is Tile.Sky or Tile.Void or Tile.Windway or Tile.Bridge) continue;
+                    SideFace(tb, x, y, d, -0.16f, 0.0f, new Color(120, 126, 150));
+                    SideFace(tb, x, y, d, -1.1f, -0.16f, Lerp(new Color(150, 110, 76), new Color(132, 96, 66), ((x * 3 + y) % 3) * 0.3f));
+                    SideFace(tb, x, y, d, -2.6f, -1.1f, Lerp(new Color(120, 108, 120), new Color(100, 90, 104), ((x + y * 5) % 3) * 0.3f));
+                }
+                tb.SetColor(Lerp(new Color(236, 244, 252), new Color(218, 232, 246), v)).Box(new Vector3(x + 0.5f, -0.08f, y + 0.5f), new Vector3(1f, 0.1f, 1f));
+                for (int i = 0; i < 3; i++)
+                {
+                    float pz = y + 0.2f + i * 0.3f, px = x + 0.15f + Hash(x * 3 + i, y) * 0.4f;
+                    tb.SetColor(new Color(252, 254, 255)).Sphere(new Vector3(px + 0.2f, -0.02f, pz), new Vector3(0.32f, 0.05f, 0.1f), 6, 3);
+                }
                 break;
             }
             case Tile.Sunway:

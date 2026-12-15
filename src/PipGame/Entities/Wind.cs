@@ -67,6 +67,10 @@ public sealed class Gust : Entity
                     case Pinwheel pw:
                         pw.Spin();
                         continue;
+                    case WindVane vane:
+                        vane.Blow(_dir);
+                        End(true);
+                        return;
                     case LeafPile lp:
                         lp.Blow(_dir);
                         continue;
@@ -370,6 +374,9 @@ public sealed class WindVent : Entity
     public float Strength = 4.2f;
     public float OnTime = 2.2f, OffTime = 1.6f;
     public bool Always;
+    /// <summary>Swung round by the Windmill Spire's wind vanes: it faces <see cref="BaseFacing"/> while the loft's wind blows east, and the other way while it blows west.</summary>
+    public bool Veers;
+    public readonly float BaseFacing;
     private float _t, _angle, _spin;
     private const float Warn = 0.6f;
 
@@ -380,6 +387,7 @@ public sealed class WindVent : Entity
         Solid = true;
         Radius = 0.45f;
         Half = new Vector2(0.5f, 0.5f);
+        BaseFacing = facing;
         _t = phase;
     }
 

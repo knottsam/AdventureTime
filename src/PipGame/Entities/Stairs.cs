@@ -7,7 +7,8 @@ namespace PipGame.Entities;
 /// A stair between two floors of a dungeon, one tile. Stepping onto it fades out and puts Pip by the
 /// stair at the other end (To, facing ToFacing), in the same map, so nothing Pip has done is undone.
 /// The steps run north: build a stair with a wall to its north. A stair down can be sealed with a
-/// stone lid (IsOpen false) until something opens it, such as climbing up to it from below (OnUse).
+/// stone lid (IsOpen false) until something opens it, such as climbing up to it from below (OnUse); a stair up
+/// can be barred the same way, by a hatch bolted from above, until someone comes down it.
 /// </summary>
 public sealed class Stairs : Entity
 {
@@ -38,11 +39,17 @@ public sealed class Stairs : Entity
 
     public override bool CanInteract => !Open;
     public override string InteractLabel => "Look";
-    public override void Interact() => W.App.Play.Say("", new[] { "A stone lid seals a stair going down. It won't budge from up here." });
+    public override void Interact() => W.App.Play.Say("", new[] { Down ? "A stone lid seals a stair going down. It won't budge from up here." : "The stair climbs to a hatch, bolted shut from above. It won't budge from down here." });
 
     public override void Draw(Renderer3D r)
     {
-        var m = !Open ? Models.StairLid : Down ? Models.StairDown : Models.StairUp;
-        r.Draw(m, Matrix.CreateTranslation(Pos.X, 0, Pos.Y), outline: Down ? !Open : true);
+        var at = Matrix.CreateTranslation(Pos.X, 0, Pos.Y);
+        if (!Down)
+        {
+            r.Draw(Models.StairUp, at);
+            if (!Open) r.Draw(Models.StairBarred, at); // boards nailed across, the hatch bolted above
+            return;
+        }
+        r.Draw(!Open ? Models.StairLid : Models.StairDown, at, outline: !Open);
     }
 }

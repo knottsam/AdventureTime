@@ -83,6 +83,8 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 
 **Ember Keep's lava works (built, 2026-12-15, not yet play-tested).** Sam chose: a basement grown east (the keep went from 48 to 96 wide and is now two floors, 1F and B1), with a stair down from the hub and a stair up into the entrance hall, sealed from above until it is climbed, so nothing on the first floor moved and the play scripts are untouched; cooling valves struck with the sword that drain the whole basement or flood it back, two states like the burrow's water: drained, the lava basins cool to a crust that can be walked and the shafts empty to a drop; flooded, the basins burn and slabs of pumice float up to bridge the shafts. The mini-boss is Cinderjaw, a magma salamander on a new rig that swims its pool out of reach and surfaces to spit fire; drained, it is stranded on the crust and can be struck twice before it roars and floods the works again. The prizes are the map (in the crust gallery, reached over the crust and then a pumice bridge) and the compass (behind the salamander). That makes the keep 14 rooms. Not done: lava that rises and falls on the first floor.
 
+**The Windmill Spire's loft (built, 2026-12-15, not yet play-tested).** Sam chose: a top floor grown east (the spire went from 48 to 96 wide and is now two floors, 1F and 2F), with a stair up from the mill floor's east end (so it comes after the block puzzle) and a stair down into the entrance hall, barred from below until it is come down, so nothing on the first floor moved and play4's route is untouched; the wind vane, floor-wide: a gust from the Gale Fan across any vane swings the whole loft's wind east or west, every bellows up there swinging with it, and gaps the wind runs along are held up by it (`Tile.Windway`), east-wind gaps in an east wind and west-wind ones in a west. Every part of the floor a wind can strand Pip in has a vane of its own. The mini-boss is Windhover, a great kestrel on a new rig that hangs on the wind out of reach and stoops on Pip; swinging the wind while it's aloft throws it into the far wall, dazed for two blows. The prizes are the map (on a ledge across the crosswind hall, an east-wind gap and then a west-wind one) and the compass (behind the kestrel). That makes the spire 13 rooms. Not done: the wind on the first floor.
+
 ### Ideas to use across dungeons
 
 - **A dungeon-wide mechanic for every dungeon**, like the Sanctum's tide and the Vault's seasons. It is the most effective way to make a dungeon feel deep: the same room has to be solved two ways. Ideas:
@@ -105,7 +107,7 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 | Rootwood Burrow | 5 (9 with the lower floor, done) | 9 | a lower burrow through the floor holes, root-growth puzzles, and a mini-boss before the feather |
 | Glacier Temple | 9 + Undercroft (14 with the meltwater halls, done) | 14 | thaw and freeze across both floors |
 | Ember Keep | 9 (14 with the lava works, done) | 14 | a lava-level basement |
-| Windmill Spire | 9 | 13 | a top floor above the mill and the wind vane |
+| Windmill Spire | 9 (13 with the loft, done) | 13 | a top floor above the mill and the wind vane |
 | Mirewood Sanctum | 11 | 13 | a sunken wing reached only at low tide |
 | Vault of Seasons | 15 | 15 | already the biggest. Add only what the lore needs (Phase 4). |
 
@@ -186,7 +188,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
-| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15); the Rootwood Burrow's lower floor (done, 2026-12-15); the Glacier Temple's meltwater halls (done, 2026-12-15); Ember Keep's lava works (done, 2026-12-15) | large |
+| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15); the Rootwood Burrow's lower floor (done, 2026-12-15); the Glacier Temple's meltwater halls (done, 2026-12-15); Ember Keep's lava works (done, 2026-12-15); the Windmill Spire's loft (done, 2026-12-15) | large |
 | 4 | Fishing and the completion tracker | medium |
 | 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
 | 6 | Chapter interludes, villager arcs | medium |

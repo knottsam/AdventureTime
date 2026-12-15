@@ -49,6 +49,7 @@ public static partial class TestScripts
         "roots" => RootsTour(),
         "thaw" => ThawTour(),
         "lava" => LavaTour(),
+        "loft" => LoftTour(),
         _ => Smoke(),
     };
 

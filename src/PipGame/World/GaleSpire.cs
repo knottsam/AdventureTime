@@ -9,7 +9,7 @@ public static partial class Gale
     // ================================================================== the Windmill Spire
     public static MapDef Spire()
     {
-        var m = new Map("windspire", 48, 48, Tile.Void)
+        var m = new Map("windspire", 96, 48, Tile.Void) // grew east from 48 wide for the loft (SpireLoft)
         {
             IsDungeon = true,
             WindTheme = true,
@@ -18,7 +18,7 @@ public static partial class Gale
             Music = "windspire",
             DisplayName = "The Windmill Spire",
         };
-        var d = new RoomBuilder(m);
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(SpireLoft.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance: open to the sky on both sides
@@ -189,9 +189,12 @@ public static partial class Gale
                 "The Galestone stays with me, where the storm can guard it for ever!",
             });
 
+        SpireLoft.Build(d, m);
+
         def.OnLoad = w =>
         {
             restoreLair(w);
+            SpireLoft.OnLoad(w);
             if (w.Save.Has("switch:w_sw"))
             {
                 block.Pos = sw.Pos;
