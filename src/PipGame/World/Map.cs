@@ -33,6 +33,8 @@ public enum Tile : byte
     Silt,       // the wet floor of a drained basin (the Mirewood Sanctum)
     Vines,      // a living vine bridge over a pit (the Vault of Seasons, in spring)
     Sunway,     // a walkway of sun-glass over a pit, shown once its room is lit (the Sunken Ruin's east wing)
+    Roots,      // a bridge of living root over a pit, grown while the lower burrow is watered (the Rootwood Burrow)
+    RootWall,   // a tangle of grown root filling a doorway, while the lower burrow is watered
 }
 
 public sealed class Warp
@@ -138,6 +140,8 @@ public sealed class Map
         Tile.Silt => new(132, 118, 88),
         Tile.Vines => new(96, 150, 70),
         Tile.Sunway => new(240, 214, 130),
+        Tile.Roots => new(150, 108, 70),
+        Tile.RootWall => new(110, 80, 56),
         _ => new(122, 176, 96),
     };
 
@@ -146,14 +150,14 @@ public sealed class Map
 
     public static bool IsSolid(Tile t) => t switch
     {
-        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow => true,
+        Tile.Void or Tile.Cliff or Tile.Water or Tile.Tree or Tile.Pine or Tile.Boulder or Tile.Fence or Tile.Solid or Tile.Wall or Tile.WallLow or Tile.RootWall => true,
         _ => false,
     };
 
     /// <summary>Solid for flying things (arrows): low obstacles and water don't stop them.</summary>
     public static bool BlocksProjectiles(Tile t) => t switch
     {
-        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder => true,
+        Tile.Cliff or Tile.Tree or Tile.Pine or Tile.Solid or Tile.Wall or Tile.Void or Tile.Boulder or Tile.RootWall => true,
         _ => false,
     };
 
@@ -570,9 +574,46 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway or Tile.Roots)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 break;
+            case Tile.Roots:
+            {
+                // the pit below, then thick roots grown across it side by side, bark-brown with paler knots
+                TopQuad(tb, x, y, -2.5f, new Color(14, 10, 18));
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway or Tile.Roots)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                }
+                bool alongX = this[x - 1, y] == Tile.Roots || this[x + 1, y] == Tile.Roots || !(this[x, y - 1] == Tile.Roots || this[x, y + 1] == Tile.Roots);
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = (i + 0.5f) / 3f;
+                    var bark = Lerp(new Color(132, 94, 62), new Color(110, 78, 52), Hash(x * 3 + i, y * 7));
+                    tb.SetColor(bark);
+                    if (alongX) tb.Box(new Vector3(x + 0.5f, -0.06f, y + a), new Vector3(1.04f, 0.14f, 0.3f));
+                    else tb.Box(new Vector3(x + a, -0.06f, y + 0.5f), new Vector3(0.3f, 0.14f, 1.04f));
+                }
+                tb.SetColor(new Color(176, 136, 92)).Box(new Vector3(x + 0.25f + v * 0.5f, 0.02f, y + 0.3f + Hash(y, x) * 0.4f), new Vector3(0.14f, 0.04f, 0.12f));
+                tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.7f - v * 0.4f, 0.03f, y + 0.6f), new Vector3(0.12f, 0.03f, 0.08f)); // a new leaf
+                break;
+            }
+            case Tile.RootWall:
+            {
+                // the floor, and a knot of thick roots twisting up out of it to fill the doorway
+                TopQuad(tb, x, y, 0, new Color(112, 88, 62));
+                for (int i = 0; i < 4; i++)
+                {
+                    float px = x + 0.2f + Hash(x * 5 + i, y) * 0.6f, pz = y + 0.2f + Hash(x, y * 5 + i) * 0.6f;
+                    tb.SetColor(i % 2 == 0 ? new Color(124, 88, 58) : new Color(104, 74, 50));
+                    tb.Push(Matrix.CreateRotationZ((Hash(x + i, y + i) - 0.5f) * 0.6f) * Matrix.CreateRotationX((Hash(y + i, x) - 0.5f) * 0.6f) * Matrix.CreateTranslation(px, 0, pz));
+                    tb.Cylinder(Vector3.Zero, 0.16f, 0.09f, 1.1f, 6);
+                    tb.Pop();
+                }
+                tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.5f, 0.9f, y + 0.5f), new Vector3(0.18f, 0.06f, 0.14f));
+                break;
+            }
             case Tile.Sunway:
             {
                 // the pit below, then a slab of warm sun-glass across it, its edges gilt and a glint in the middle
@@ -580,7 +621,7 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway or Tile.Roots)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 var glass = Lerp(new Color(252, 226, 150), new Color(240, 206, 120), v);
                 tb.SetColor(new Color(196, 150, 70)).Box(new Vector3(x + 0.5f, -0.06f, y + 0.5f), new Vector3(1f, 0.1f, 1f));
@@ -595,7 +636,7 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway or Tile.Roots)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 var vine = Lerp(new Color(92, 150, 66), new Color(76, 128, 56), v);
                 for (int i = 0; i < 4; i++)

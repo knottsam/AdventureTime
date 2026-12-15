@@ -324,7 +324,7 @@ public static class Mossbrook
     // ================================================================== the Rootwood Burrow
     public static MapDef Burrow()
     {
-        var m = new Map("burrow", 48, 24, Tile.Void)
+        var m = new Map("burrow", 96, 24, Tile.Void)
         {
             IsDungeon = true,
             CaveTheme = true,
@@ -333,7 +333,7 @@ public static class Mossbrook
             Music = "burrow",
             DisplayName = "The Rootwood Burrow",
         };
-        var d = new RoomBuilder(m, new[] { (0, 1), (1, 1), (2, 1), (1, 0), (2, 0) });
+        var d = new RoomBuilder(m, new[] { (0, 1), (1, 1), (2, 1), (1, 0), (2, 0) }.Concat(BurrowDeep.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,1) the entrance hall
@@ -409,9 +409,12 @@ public static class Mossbrook
                 "A FOX? With the burrowers' FEATHER? Hrrrm. Let's see how high you hop, then.",
             }, () => toad.Wake())));
 
+        BurrowDeep.Build(d, m);
+
         def.OnLoad = w =>
         {
             w.Save.Set("visited_burrow");
+            BurrowDeep.OnLoad(w);
             if (!w.Save.Has("gulper_defeated")) return;
             toad.Dead = true;
             if (!w.Save.Has("got:b_heart")) w.Add(new Pickup(ItemKind.HeartContainer, heartPos, "b_heart"));
