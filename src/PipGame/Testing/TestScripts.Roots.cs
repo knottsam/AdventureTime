@@ -12,7 +12,8 @@ namespace PipGame.Testing;
 /// the floor: root bridges grow over the holes and roots choke two doorways; struck again, they wither. Over a root
 /// bridge to the island and the dungeon map; Grubbletooth the great mole tunnels after Pip, can't be touched in the
 /// earth, and is only caught (and open to the sword) when it bursts up through a grown snare of root. The compass;
-/// the floor dried and the way out by the cistern and the stair, which unseals the stair down in the entrance hall.
+/// the floor dried and the way out by the cistern and the stair (on the way, the Jump Feather over the dried gap to the cistern
+/// ledge, whose root bridge grows only while both ways in are choked), which unseals the stair down in the entrance hall.
 /// All of it keeps on a reload.
 /// </summary>
 public static partial class TestScripts
@@ -72,7 +73,7 @@ public static partial class TestScripts
 
     private static List<Step> RootsTour()
     {
-        int hp = 0, moleHp = 0;
+        int hp = 0, moleHp = 0, gems = 0;
         return new List<Step>
         {
             Wait(30),
@@ -159,6 +160,25 @@ public static partial class TestScripts
             Check(a => !BurrowDeep.Watered(a.Save) && BT(a, Deep + 1, 1, 15, 5) == Tile.Floor, "the lair's wheel dries the floor; its east door clears"),
             Until(a => W(a).All<RootSnare>().All(s => !s.Grown), 120, "the snares wither"),
             PathTo(G(Deep + 2, 1, 3, 6), 600),
+
+            // ---------------- the cistern ledge: its root bridge grows only while both ways in are choked
+            Note("== the cistern ledge"),
+            Check(a => BT(a, Deep + 2, 1, 4, 9) == Tile.Pit && !a.Save.Has("chest:b_ledge"), "dry, the ledge's bridge has withered to a gap"),
+            Do(a => BurrowDeep.SetWatered(W(a), true, instant: true)),
+            Check(a => BT(a, Deep + 2, 1, 4, 9) == Tile.Roots && BT(a, Deep + 2, 0, 7, 11) == Tile.RootWall && BT(a, Deep + 1, 1, 15, 5) == Tile.RootWall, "watered, it grows, but only while both doorways in are choked"),
+            Do(a => BurrowDeep.SetWatered(W(a), false, instant: true)),
+            Do(a => gems = a.Save.Gems),
+            PathTo(G(Deep + 2, 1, 5.4f, 9.5f), 600, 0.12f),
+            Face(West),
+            Hop(new Vector2(-1, 0), "roots-ledge-jump"),
+            Check(a => P(a).Pos.X < (Deep + 2) * 16 + 4 && P(a).State == Player.St.Normal, "the Jump Feather clears the gap onto the ledge"),
+            OpenChest(G(Deep + 2, 1, 2.5f, 9.6f), North),
+            Check(a => a.Save.Has("chest:b_ledge") && a.Save.Gems > gems, "a gem hoard on the ledge"),
+            Drawn(4), Shot("roots-ledge"),
+            Do(a => { P(a).Pos = G(Deep + 2, 1, 3.3f, 9.5f); P(a).StopMomentum(); }),
+            Face(East),
+            Hop(new Vector2(1, 0)),
+            Check(a => P(a).Pos.X > (Deep + 2) * 16 + 5 && P(a).State == Player.St.Normal, "and back over"),
             PathTo(G(Deep + 2, 1, 7.5f, 1.5f), 600),
             PathTo(G(Deep + 2, 0, 12.5f, 3), 600),
             Move(new Vector2(0, -1), 40),
@@ -187,6 +207,11 @@ public static partial class TestScripts
                 foreach (var t in traps) Console.WriteLine($"[roots] dry: {t}");
                 return traps.Count == 0 && TrapSearch.LastReach.Contains(new Point((Deep + 2) * 16 + 8, 12 + 3));
             }, "dry, no traps either, and the cistern can be reached"),
+            Check(a =>
+            {
+                var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn("burrow"), jump: false);
+                return traps.Count == 0 && TrapSearch.LastReach.Contains(new Point((Deep + 2) * 16 + 8, 12 + 3)) && !TrapSearch.LastReach.Contains(new Point((Deep + 2) * 16 + 2, 12 + 9));
+            }, "without the feather, the ledge can't be reached"),
         };
     }
 }

@@ -17,7 +17,8 @@ namespace PipGame.World;
 ///   (5,0) the landing, under the root gallery: a sluice, a stair up; root bridge west, a choked doorway south
 ///   (4,0) the taproot hall: a root bridge out to an island and the dungeon map
 ///   (4,1) Grubbletooth's lair: a sluice; root snares that grow up while watered catch the great mole. Prize: the compass
-///   (5,1) the cistern, between the lair and the landing: gems
+///   (5,1) the cistern, between the lair and the landing: gems; a ledge whose root bridge grows only while the
+///         doorways in are choked, so it takes the Jump Feather over the gap: a gem hoard
 /// </summary>
 public static class BurrowDeep
 {
@@ -32,6 +33,7 @@ public static class BurrowDeep
     {
         (Below + 2, 0, 1, 5, 4, 6),   // the landing's west bridge, to the taproot hall
         (Below + 1, 0, 4, 3, 6, 3),   // out to the map's island
+        (Below + 2, 1, 4, 9, 4, 9),   // the cistern ledge's, which grows only while both ways in are choked
     };
     private static readonly (int cx, int cy, int x0, int y0, int x1, int y1)[] Chokes =
     {
@@ -126,6 +128,12 @@ public static class BurrowDeep
         // ---------------- (R,1) the cistern, between the lair and the landing
         d.OpenEW(L, 1);
         d.Fill(R, 1, 6, 4, 9, 7, Tile.Water);
+        // a ledge behind a moat of one tile: its root bridge only grows while the doorways in are choked, so dry it takes
+        // the Jump Feather (the Bridges entry puts the gap back on load)
+        d.Fill(R, 1, 1, 7, 4, 7, Tile.Pit);
+        d.Fill(R, 1, 4, 8, 4, 10, Tile.Pit);
+        d.Add(new Chest("b_ledge", d.LT(R, 1, 2, 8), ItemKind.GemHoard));
+        d.Add(new RootHeart(d.LT(R, 1, 6, 10)));
         d.Add(new Chest("b_cistern", d.LT(R, 1, 13, 2), ItemKind.GemRed));
         d.Add(new Slime(d.LT(R, 1, 3, 3)));
         d.Add(new Slime(d.LT(R, 1, 12, 8)));
