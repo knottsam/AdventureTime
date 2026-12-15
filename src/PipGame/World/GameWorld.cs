@@ -83,6 +83,7 @@ public sealed class GameWorld : IDisposable
         _added.Clear();
         Particles.Clear();
         RoomEntered = null;
+        RoomDark = null;
         Map = def.Map;
         Rng = new Random(MapSeed(Map.Name));
         // while Corvin has the stones, the colour drains out of every land (but not the dungeons and caves)
@@ -455,6 +456,14 @@ public sealed class GameWorld : IDisposable
 
     public void Shake(float amount) => Camera.ShakeTime = MathF.Max(Camera.ShakeTime, amount);
 
+    /// <summary>How dark a dungeon room is, 0 (as lit as the rest) to 1 (the dim blue of a shuttered room); null when no room is dark. The Sunken Ruin's east wing sets it.</summary>
+    public Func<Point, float> RoomDark;
+
+    /// <summary>The light a room is drawn in.</summary>
+    public Vector3 LightOf(Point room) => RoomDark == null ? Vector3.One : Vector3.Lerp(Vector3.One, DarkLight, MathHelper.Clamp(RoomDark(room), 0, 1));
+
+    public static readonly Vector3 DarkLight = new(0.36f, 0.38f, 0.52f);
+
     // ------------------------------------------------------------ draw
     public void Draw(Renderer3D r, float aspect)
     {
@@ -464,7 +473,7 @@ public sealed class GameWorld : IDisposable
         r.Ambient = Map.Ambient;
         float grey = Map.Greyed ? Map.GreyAmount : 0;
         r.BeginFrame();
-        r.DrawStatic(Static, room => room == CurrentRoom || (RoomTransition > 0 && room == PrevRoom));
+        r.DrawStatic(Static, room => room == CurrentRoom || (RoomTransition > 0 && room == PrevRoom), RoomDark == null ? null : LightOf);
 
         var camT = Camera.Target;
         foreach (var e in Entities)
@@ -481,17 +490,20 @@ public sealed class GameWorld : IDisposable
             else if (MathF.Abs(e.Pos.X - camT.X) > 16 || MathF.Abs(e.Pos.Y - camT.Z) > 13) continue;
             // living things (and what they drop) keep their colour in a greyed land
             r.Grey = e is PipGame.Entities.Player or Npc or Enemy or Pickup ? 0 : grey;
+            if (RoomDark != null) r.Light = LightOf(Map.RoomOf(e.Pos));
             e.Draw(r);
         }
         r.Grey = grey;
 
         foreach (var p in Particles)
         {
+            if (RoomDark != null) r.Light = LightOf(Map.RoomOf(new Vector2(p.Pos.X, p.Pos.Z)));
             float s = p.Size * MathHelper.Clamp(p.Life / 0.3f, 0, 1);
             r.Draw(Models.Cube, Matrix.CreateScale(s) * Matrix.CreateRotationY(p.Life * 5) * Matrix.CreateTranslation(p.Pos), p.Color, p.Glow ? 0.5f : 0, false);
         }
         r.Grey = 0;
         r.Ambient = Color.White;
+        r.Light = Vector3.One;
     }
 
     public void Dispose() => Static?.Dispose();

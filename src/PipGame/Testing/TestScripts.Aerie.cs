@@ -71,7 +71,7 @@ public static partial class TestScripts
             Do(a => sp = SpriteNear(a, new Vector2(51.5f, 27.5f))),
             KeepHeroAlive(true),
             Check(a => { int hp = sp.Hp; sp.TakeHit(new Hit { Damage = 1, Kind = HitKind.Sword, From = sp.Pos + new Vector2(0, -1), Source = P(a) }); return sp.Hp == hp && sp.Shielded; }, "the sprite's whirl turns the sword"),
-            Do(a => { var p = P(a); p.Pos = sp.Pos + new Vector2(2.5f, -1.0f); p.StopMomentum(); sp.Pos = sp.Pos; }),
+            Do(a => { var p = P(a); p.Pos = sp.Pos + new Vector2(2.5f, -1.0f); p.StopMomentum(); }),
             Equip("fan"),
             Do(a => { sp.Pos = P(a).Pos + new Vector2(-2.2f, 0); P(a).Facing = West; }),
             Press(Btn.Item), Wait(10),

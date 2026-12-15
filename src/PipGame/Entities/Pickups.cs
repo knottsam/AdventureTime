@@ -60,6 +60,8 @@ public sealed class Pickup : Entity
         ItemKind.Kite => Models.KiteToy,
         ItemKind.EmberOre => Models.EmberOre,
         ItemKind.LensPiece => Models.LensPiece,
+        ItemKind.DungeonMap => Models.DungeonMap,
+        ItemKind.Compass => Models.Compass,
         ItemKind.JumpFeather => Models.JumpFeather,
         ItemKind.Moonpetal => Models.Moonpetal,
         ItemKind.CharmClover => Models.Charms[0],

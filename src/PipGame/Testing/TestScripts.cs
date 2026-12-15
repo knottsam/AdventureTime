@@ -45,6 +45,7 @@ public static partial class TestScripts
         "lodge" => LodgeTour(),
         "mine" => MineTour(),
         "aerie" => AerieTour(),
+        "wing" => SunWingTour(),
         _ => Smoke(),
     };
 

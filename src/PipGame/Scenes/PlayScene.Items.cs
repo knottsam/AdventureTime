@@ -171,6 +171,14 @@ public sealed partial class PlayScene
                 S.Set("got:moonpetal");
                 text = new[] { "You picked a MOONPETAL!", "It glows a soft blue, even in daylight. Hazel the herbalist will be thrilled." };
                 break;
+            case ItemKind.DungeonMap:
+                S.Set("map:" + World.Map.Name);
+                text = new[] { "You found the DUNGEON MAP!", "Every room of this dungeon now shows on the little map in the corner, even the ones you haven't been in yet." };
+                break;
+            case ItemKind.Compass:
+                S.Set("compass:" + World.Map.Name);
+                text = new[] { "You found the COMPASS!", "The little map in the corner now marks every chest you haven't opened in this dungeon, and the guardian's lair." };
+                break;
             case ItemKind.LensPiece:
             {
                 int n = Aerie.LensIds.Count(id => S.Has("got:" + id) || S.Has("lamp:" + id)) + 1; // this one is marked taken just after

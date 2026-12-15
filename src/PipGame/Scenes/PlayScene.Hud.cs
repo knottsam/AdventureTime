@@ -175,6 +175,9 @@ public sealed partial class PlayScene
         float a = HudFade(3, r);
         ui.DrawPanel(sb, r, new Color(30, 22, 40, 190) * a, new Color(255, 236, 200, 200) * a);
         bool bigKey = S.HasBigKey(m.Name);
+        bool hasMap = S.Has("map:" + m.Name), hasCompass = S.Has("compass:" + m.Name);
+        // the compass marks every chest not yet opened, hidden ones too
+        var chests = hasCompass ? World.All<Chest>().Where(c => !S.Has("chest:" + c.Id)).GroupBy(c => Map.CellOf(c.Pos)).ToDictionary(g => g.Key, g => g.Count()) : null;
         var bossCell = m.BossCell;
         for (int ry = 0; ry < rows; ry++)
         for (int rx = 0; rx < cols; rx++)
@@ -192,11 +195,16 @@ public sealed partial class PlayScene
             bool seen = S.Has($"room:{m.Name}:{room.X},{room.Y}");
             bool here = World.CurrentRoom == room;
             bool boss = at == bossCell;
+            // a dungeon with a map to find keeps its unseen rooms dark until Pip has it
+            if (m.MapChest && !hasMap && !seen && !here && !(boss && bigKey)) continue;
             var col = here ? ((int)(World.Time * 3) % 2 == 0 ? new Color(250, 150, 60) : new Color(255, 200, 120))
-                : seen ? new Color(200, 180, 160) : new Color(80, 70, 90);
-            if (!seen && !here && !(boss && bigKey)) col *= 0.6f;
+                : seen ? new Color(200, 180, 160) : hasMap ? new Color(130, 116, 112) : new Color(80, 70, 90);
+            if (!seen && !here && !hasMap && !(boss && bigKey)) col *= 0.6f;
             ui.Rect(sb, cell, col * a);
-            if (boss && (seen || bigKey)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70) * a);
+            if (boss && (seen || bigKey || hasCompass)) ui.Rect(sb, new Rectangle(cell.Center.X - 4, cell.Center.Y - 4, 8, 8), new Color(220, 50, 70) * a);
+            if (chests != null && chests.TryGetValue(at, out int nc))
+                for (int i = 0; i < nc; i++)
+                    ui.Rect(sb, new Rectangle(cell.X + 3 + i * 6, cell.Bottom - 7, 4, 4), new Color(255, 214, 90) * a);
             // a stair in a room Pip has seen: a small pale step
             if (seen && World.Entities.Any(e => e is Stairs && Map.CellOf(e.Pos) == at))
                 ui.Rect(sb, new Rectangle(cell.Center.X - 3, cell.Center.Y - 3, 6, 6), new Color(90, 120, 170) * a);

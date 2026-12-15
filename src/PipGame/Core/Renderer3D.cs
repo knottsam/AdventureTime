@@ -24,6 +24,9 @@ public sealed class Renderer3D
     /// <summary>How far colours are drained towards grey, 0 to 1 (the lands while the stones are stolen).</summary>
     public float Grey;
 
+    /// <summary>How much light reaches what is drawn next, (1,1,1) for full: a dark room is drawn dim and blue (the Sunken Ruin's east wing until its shutters open).</summary>
+    public Vector3 Light = Vector3.One;
+
     /// <summary>A colour drained towards a cool grey of the same brightness.</summary>
     public static Color Desaturate(Color c, float amount)
     {
@@ -62,6 +65,8 @@ public sealed class Renderer3D
 
     public void BeginFrame()
     {
+        Light = Vector3.One;
+        _fx.DiffuseColor = Light;
         Device.DepthStencilState = DepthStencilState.Default;
         Device.BlendState = BlendState.Opaque;
         Device.RasterizerState = CullBack;
@@ -109,6 +114,7 @@ public sealed class Renderer3D
             _scratch[i] = new VertexPositionColor(mesh.Positions[i], col);
         }
         _fx.World = world;
+        _fx.DiffuseColor = Light;
         // a mirrored transform flips triangle winding, so swap which side gets culled
         bool mirrored = world.Determinant() < 0;
         var front = mirrored ? CullFront : CullBack;
@@ -144,6 +150,7 @@ public sealed class Renderer3D
     public void DrawShadow(Vector3 groundPos, float radius, float strength = 1f)
     {
         _fx.World = Matrix.CreateScale(radius, 1, radius) * Matrix.CreateTranslation(groundPos + new Vector3(0, 0.02f, 0));
+        _fx.DiffuseColor = Light;
         Device.BlendState = BlendState.AlphaBlend;
         Device.DepthStencilState = DepthReadOnly;
         Device.RasterizerState = CullNone;
@@ -168,6 +175,7 @@ public sealed class Renderer3D
     public void DrawTransparent(VertexPositionColor[] verts, int triCount)
     {
         _fx.World = Matrix.Identity;
+        _fx.DiffuseColor = Light;
         Device.BlendState = BlendState.AlphaBlend;
         Device.DepthStencilState = DepthReadOnly;
         Device.RasterizerState = CullNone;
@@ -181,7 +189,7 @@ public sealed class Renderer3D
     /// <summary>How many static chunks, and how many of their vertices, the last DrawStatic drew (tests check the culling with these).</summary>
     public int StaticChunksDrawn, StaticVertsDrawn;
 
-    public void DrawStatic(StaticBatch batch, Func<Point, bool> roomVisible = null)
+    public void DrawStatic(StaticBatch batch, Func<Point, bool> roomVisible = null, Func<Point, Vector3> roomLight = null)
     {
         _fx.World = Matrix.Identity;
         // only what the camera can see: a big land is drawn a few chunks at a time
@@ -193,6 +201,7 @@ public sealed class Renderer3D
             if (view.Contains(chunk.Bounds) == ContainmentType.Disjoint) continue;
             StaticChunksDrawn++;
             StaticVertsDrawn += (chunk.Main?.VertexCount ?? 0) + (chunk.Outline?.VertexCount ?? 0);
+            _fx.DiffuseColor = chunk.Key.HasValue && roomLight != null ? roomLight(chunk.Key.Value) : Vector3.One;
             if (chunk.Main != null)
             {
                 Device.RasterizerState = CullBack;
@@ -209,6 +218,7 @@ public sealed class Renderer3D
             }
         }
         Device.SetVertexBuffer(null);
+        _fx.DiffuseColor = Light;
         Device.RasterizerState = CullBack;
     }
 }

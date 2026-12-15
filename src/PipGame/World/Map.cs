@@ -32,6 +32,7 @@ public enum Tile : byte
     Boardwalk,  // wooden planks over water
     Silt,       // the wet floor of a drained basin (the Mirewood Sanctum)
     Vines,      // a living vine bridge over a pit (the Vault of Seasons, in spring)
+    Sunway,     // a walkway of sun-glass over a pit, shown once its room is lit (the Sunken Ruin's east wing)
 }
 
 public sealed class Warp
@@ -79,6 +80,8 @@ public sealed class Map
     public bool CaveTheme; // dungeon in packed earth and roots
     public bool MireTheme; // dungeon in green-grey stone, moss and weed (the Mirewood Sanctum)
     public bool VaultTheme; // dungeon in old slate and gold (the Vault of Seasons)
+    /// <summary>The dungeon hides a map: until Pip finds it, the little map shows only the rooms he has been in.</summary>
+    public bool MapChest;
     /// <summary>Rooms drawn in another dungeon's style: "ice", "fire", "wind", "cave", "mire" or "vault". The Vault of Seasons gives each wing its season's look.</summary>
     public readonly Dictionary<Point, string> RoomThemes = new();
     /// <summary>Drained of colour (the stolen stones, chapter six): the ground and everything fixed to it are drawn nearly grey.</summary>
@@ -134,6 +137,7 @@ public sealed class Map
         Tile.Stone => new(150, 150, 146),
         Tile.Silt => new(132, 118, 88),
         Tile.Vines => new(96, 150, 70),
+        Tile.Sunway => new(240, 214, 130),
         _ => new(122, 176, 96),
     };
 
@@ -197,11 +201,15 @@ public sealed class Map
         return Floors.Count > 0 ? Floors[0] : new Floor { Name = "", Cells = new Rectangle(0, 0, W / RoomW, H / RoomH) };
     }
 
+    /// <summary>Where the boss room is when it isn't the middle of the top row (the Sunken Ruin, grown a column east).</summary>
+    public Point? BossAt;
+
     /// <summary>The boss's room cell: the middle of the top row of the first floor.</summary>
     public Point BossCell
     {
         get
         {
+            if (BossAt.HasValue) return BossAt.Value;
             var c = FloorOf(Floors.Count > 0 ? Floors[0].Cells.Location : Point.Zero).Cells;
             return new Point(c.X + c.Width / 2, c.Y);
         }
@@ -562,9 +570,24 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 break;
+            case Tile.Sunway:
+            {
+                // the pit below, then a slab of warm sun-glass across it, its edges gilt and a glint in the middle
+                TopQuad(tb, x, y, -2.5f, new Color(14, 10, 18));
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                }
+                var glass = Lerp(new Color(252, 226, 150), new Color(240, 206, 120), v);
+                tb.SetColor(new Color(196, 150, 70)).Box(new Vector3(x + 0.5f, -0.06f, y + 0.5f), new Vector3(1f, 0.1f, 1f));
+                tb.SetColor(glass).Box(new Vector3(x + 0.5f, -0.02f, y + 0.5f), new Vector3(0.86f, 0.06f, 0.86f));
+                tb.SetColor(new Color(255, 246, 210)).Box(new Vector3(x + 0.3f + v * 0.3f, 0.012f, y + 0.3f + Hash(y, x) * 0.3f), new Vector3(0.18f, 0.02f, 0.06f));
+                break;
+            }
             case Tile.Vines:
             {
                 // the pit below, then a mat of living vine across it, with leaves and the odd flower
@@ -572,7 +595,7 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
+                    if (this[x + dx, y + dy] is not (Tile.Pit or Tile.Vines or Tile.Sunway)) SideFace(tb, x, y, d, -2.5f, 0.0f, new Color(50, 46, 60));
                 }
                 var vine = Lerp(new Color(92, 150, 66), new Color(76, 128, 56), v);
                 for (int i = 0; i < 4; i++)

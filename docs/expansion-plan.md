@@ -75,6 +75,8 @@ Ideas per land (Sam agreed these on 2026-12-14; the details of each are still to
 
 Prefer **adding to** the existing dungeons over rebuilding them. The play scripts walk through every room, so a rebuilt room means a rewritten script, while new wings leave the old route alone.
 
+**The Sunken Ruin's sunlit wing (built, 2026-12-15, not yet play-tested).** Sam chose: a door at the great hall's east end, open in chapter one, into an optional wing of four rooms in a new column east (the ruin grew from 48 to 64 wide, so no older room moved and the play scripts are untouched); sun shutters shot open with arrows, whose light melts the shades (which a blade passes through in the dark) and shows walkways of sun-glass across the pits, with one room needing both of its windows open at once and one carrying the light by two mirrors turned with the sword onto a sun crystal; the Stone Hound as the mini-boss, on the wolf rig, its hide turning every blow until it is lured through a pool of sunlight and sets solid; and the map and compass as the wing's prizes, the start of the map-and-compass idea below (the minimap hides unseen rooms in a dungeon with a map until it is found; the compass marks unopened chests and the boss room). A room once lit stays lit. That makes the ruin 13 rooms. Not done: a shortcut back from the wing, and maps and compasses in the other dungeons as they grow.
+
 ### Ideas to use across dungeons
 
 - **A dungeon-wide mechanic for every dungeon**, like the Sanctum's tide and the Vault's seasons. It is the most effective way to make a dungeon feel deep: the same room has to be solved two ways. Ideas:
@@ -93,7 +95,7 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 
 | Dungeon | Now | Target | How |
 |---|---|---|---|
-| Sunken Ruin | 9 | 12–13 | a sunlit east wing with the shutter mechanic, and a mini-boss (a stone hound) |
+| Sunken Ruin | 9 (13 with the wing, done) | 12–13 | a sunlit east wing with the shutter mechanic, and a mini-boss (a stone hound) |
 | Rootwood Burrow | 5 | 9 | a lower burrow through the floor holes, root-growth puzzles, and a mini-boss before the feather |
 | Glacier Temple | 9 + Undercroft | 14 | thaw and freeze across both floors |
 | Ember Keep | 9 | 14 | a lava-level basement |
@@ -178,7 +180,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
-| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing | large |
+| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15) | large |
 | 4 | Fishing and the completion tracker | medium |
 | 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
 | 6 | Chapter interludes, villager arcs | medium |

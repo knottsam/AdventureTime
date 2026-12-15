@@ -23,6 +23,8 @@ public static partial class TestScripts
         ("snowwolf", p => new SnowWolf(p)),
         ("crawler", p => new RockCrawler(p)),
         ("sprite", p => new StormSprite(p)),
+        ("shade", p => new Shade(p)),
+        ("hound", p => new StoneHound(p)),
     };
 
     private static List<Step> Gallery()

@@ -470,7 +470,7 @@ public static class Maps
 
     private static MapDef Dungeon()
     {
-        var m = new Map("dungeon", 48, 48, Tile.Void)
+        var m = new Map("dungeon", 64, 48, Tile.Void) // grew east from 48 wide for the sunlit wing (RuinWing)
         {
             IsDungeon = true,
             Sky = new Color(18, 14, 24),
@@ -478,7 +478,8 @@ public static class Maps
             Music = "dungeon",
             DisplayName = "The Sunken Ruin",
         };
-        var d = new RoomBuilder(m);
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(RuinWing.Cells).ToArray());
+        RuinWing.Build(d, m);
 
         Door NorthDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 8, 0.5f), false);
         Door EastDoor(int cx, int cy, DoorKind k, string id) => new(k, id, d.L(cx, cy, 15.5f, 6), true);
@@ -632,6 +633,7 @@ public static class Maps
                 w.Map.Warps.Add(new Warp { Area = RuinStair, TargetMap = "vault", TargetPos = Vault.EntryPos, TargetFacing = MathHelper.Pi });
             }
             restoreLair(w);
+            RuinWing.OnLoad(w);
             if (w.Save.Has("switch:d_swA")) { blockA.Pos = swA.Pos; blockA.Locked = true; }
             if (w.Save.Has("switch:d_swB")) { blockB.Pos = d.LT(0, 1, 3, 3); blockB.Locked = true; }
             // reset unsolved push blocks when re-entering their room
