@@ -48,6 +48,7 @@ public static partial class TestScripts
         "wing" => SunWingTour(),
         "roots" => RootsTour(),
         "thaw" => ThawTour(),
+        "lava" => LavaTour(),
         _ => Smoke(),
     };
 

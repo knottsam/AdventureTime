@@ -81,6 +81,8 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 
 **The Glacier Temple's meltwater halls (built, 2026-12-15, not yet play-tested).** Sam chose: grow the Undercroft with caverns south of the drop cavern, so nothing on the first floor moved (two were enough to reach the target of 14 rooms); thaw and freeze per room, with cold braziers lit by a burning arrow (an arrow flown through a torch catches fire, for any torch in the game), the Ember Blade or a blast, and frost crystals struck with the sword to refreeze; thawed, the ice floors melt to water, frozen falls (`Tile.Icefall`) open and blocks of ice float as rafts that drift until the water ends; the mini-boss is Rimecoil, an ice serpent on a new rig that swims under its thawed pool, rears across from Pip and breathes a path of ice to its resting head, which is when to strike; the map is on a ledge reached by raft (the block slid into place while frozen), the compass behind the serpent. Not done: the thaw anywhere on the first floor.
 
+**Ember Keep's lava works (built, 2026-12-15, not yet play-tested).** Sam chose: a basement grown east (the keep went from 48 to 96 wide and is now two floors, 1F and B1), with a stair down from the hub and a stair up into the entrance hall, sealed from above until it is climbed, so nothing on the first floor moved and the play scripts are untouched; cooling valves struck with the sword that drain the whole basement or flood it back, two states like the burrow's water: drained, the lava basins cool to a crust that can be walked and the shafts empty to a drop; flooded, the basins burn and slabs of pumice float up to bridge the shafts. The mini-boss is Cinderjaw, a magma salamander on a new rig that swims its pool out of reach and surfaces to spit fire; drained, it is stranded on the crust and can be struck twice before it roars and floods the works again. The prizes are the map (in the crust gallery, reached over the crust and then a pumice bridge) and the compass (behind the salamander). That makes the keep 14 rooms. Not done: lava that rises and falls on the first floor.
+
 ### Ideas to use across dungeons
 
 - **A dungeon-wide mechanic for every dungeon**, like the Sanctum's tide and the Vault's seasons. It is the most effective way to make a dungeon feel deep: the same room has to be solved two ways. Ideas:
@@ -102,7 +104,7 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 | Sunken Ruin | 9 (13 with the wing, done) | 12–13 | a sunlit east wing with the shutter mechanic, and a mini-boss (a stone hound) |
 | Rootwood Burrow | 5 (9 with the lower floor, done) | 9 | a lower burrow through the floor holes, root-growth puzzles, and a mini-boss before the feather |
 | Glacier Temple | 9 + Undercroft (14 with the meltwater halls, done) | 14 | thaw and freeze across both floors |
-| Ember Keep | 9 | 14 | a lava-level basement |
+| Ember Keep | 9 (14 with the lava works, done) | 14 | a lava-level basement |
 | Windmill Spire | 9 | 13 | a top floor above the mill and the wind vane |
 | Mirewood Sanctum | 11 | 13 | a sunken wing reached only at low tide |
 | Vault of Seasons | 15 | 15 | already the biggest. Add only what the lore needs (Phase 4). |
@@ -184,7 +186,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
-| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15); the Rootwood Burrow's lower floor (done, 2026-12-15); the Glacier Temple's meltwater halls (done, 2026-12-15) | large |
+| 3 | Meadow grown (Bramble Farm, Old Orchard, moles) (done, 2026-12-14) and the Sunken Ruin's east wing (done, 2026-12-15); the Rootwood Burrow's lower floor (done, 2026-12-15); the Glacier Temple's meltwater halls (done, 2026-12-15); Ember Keep's lava works (done, 2026-12-15) | large |
 | 4 | Fishing and the completion tracker | medium |
 | 5 | One land and its dungeon at a time: Mossbrook and the Burrow, Frostpeak and the Temple, Cinder and the Keep, the Gale Isles and the Spire, the Sanctum | large each |
 | 6 | Chapter interludes, villager arcs | medium |

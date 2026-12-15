@@ -36,6 +36,8 @@ public enum Tile : byte
     Roots,      // a bridge of living root over a pit, grown while the lower burrow is watered (the Rootwood Burrow)
     RootWall,   // a tangle of grown root filling a doorway, while the lower burrow is watered
     Icefall,    // a frozen fall of water filling a gap, solid; it thaws to water (the Glacier Temple's Undercroft)
+    Crust,      // cooled lava rock, walkable, left where a basin of lava drained (Ember Keep's lava works)
+    Pumice,     // a slab of stone afloat on a shaft of lava, walkable while the lava is high (Ember Keep's lava works)
 }
 
 public sealed class Warp
@@ -144,6 +146,8 @@ public sealed class Map
         Tile.Roots => new(150, 108, 70),
         Tile.RootWall => new(110, 80, 56),
         Tile.Icefall => new(196, 232, 250),
+        Tile.Crust => new(84, 62, 58),
+        Tile.Pumice => new(150, 128, 112),
         _ => new(122, 176, 96),
     };
 
@@ -411,7 +415,7 @@ public sealed class Map
                 for (int d = 0; d < 4; d++)
                 {
                     var (dx, dy) = Dir4(d);
-                    if (this[x + dx, y + dy] != Tile.Lava) SideFace(tb, x, y, d, -0.24f, 0.0f, new Color(50, 34, 36));
+                    if (this[x + dx, y + dy] is not (Tile.Lava or Tile.Pumice)) SideFace(tb, x, y, d, -0.24f, 0.0f, new Color(50, 34, 36));
                 }
                 break;
             case Tile.Ice:
@@ -599,6 +603,31 @@ public sealed class Map
                 }
                 tb.SetColor(new Color(176, 136, 92)).Box(new Vector3(x + 0.25f + v * 0.5f, 0.02f, y + 0.3f + Hash(y, x) * 0.4f), new Vector3(0.14f, 0.04f, 0.12f));
                 tb.SetColor(new Color(96, 150, 70)).Box(new Vector3(x + 0.7f - v * 0.4f, 0.03f, y + 0.6f), new Vector3(0.12f, 0.03f, 0.08f)); // a new leaf
+                break;
+            }
+            case Tile.Crust:
+            {
+                // lava gone hard and dark as it drained, still glowing in its cracks
+                TopQuad(tb, x, y, 0.002f, Lerp(new Color(78, 58, 56), new Color(64, 48, 48), v));
+                for (int i = 0; i < 2; i++)
+                {
+                    float px = x + 0.2f + Hash(x * 7 + i, y) * 0.6f, pz = y + 0.2f + Hash(x, y * 7 + i) * 0.6f;
+                    tb.SetColor(new Color(240, 110, 40)).Box(new Vector3(px, 0.012f, pz), new Vector3(0.36f, 0.01f, 0.05f), false);
+                }
+                tb.SetColor(new Color(96, 72, 66)).Sphere(new Vector3(x + 0.3f + Hash(x, y) * 0.4f, 0.02f, y + 0.6f), new Vector3(0.16f, 0.06f, 0.14f), 6, 3);
+                break;
+            }
+            case Tile.Pumice:
+            {
+                // the lava below, and a flat slab of pale stone riding on it
+                TopQuad(tb, x, y, -0.22f, Lerp(new Color(255, 120, 30), new Color(240, 80, 30), v));
+                for (int d = 0; d < 4; d++)
+                {
+                    var (dx, dy) = Dir4(d);
+                    if (this[x + dx, y + dy] is not (Tile.Lava or Tile.Pumice)) SideFace(tb, x, y, d, -0.24f, 0.0f, new Color(50, 34, 36));
+                }
+                tb.SetColor(Lerp(new Color(156, 134, 118), new Color(136, 116, 104), v)).Box(new Vector3(x + 0.5f, -0.06f, y + 0.5f), new Vector3(0.9f, 0.14f, 0.9f));
+                tb.SetColor(new Color(120, 100, 92)).Box(new Vector3(x + 0.3f + Hash(x, y) * 0.3f, 0.012f, y + 0.4f), new Vector3(0.12f, 0.01f, 0.1f), false);
                 break;
             }
             case Tile.Icefall:

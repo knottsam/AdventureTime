@@ -96,6 +96,7 @@ public static partial class Models
         BuildRuin();
         BuildRoots();
         BuildThaw();
+        BuildLava();
         BuildFloors();
         BuildQuestItems();
     }

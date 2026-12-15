@@ -231,7 +231,7 @@ public static class Cinder
     // ================================================================== Ember Keep
     public static MapDef Keep()
     {
-        var m = new Map("emberkeep", 48, 48, Tile.Void)
+        var m = new Map("emberkeep", 96, 48, Tile.Void) // grew east from 48 wide for the lava works (LavaWorks)
         {
             IsDungeon = true,
             FireTheme = true,
@@ -240,7 +240,7 @@ public static class Cinder
             Music = "emberkeep",
             DisplayName = "Ember Keep",
         };
-        var d = new RoomBuilder(m);
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(LavaWorks.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance: two lava channels
@@ -389,9 +389,12 @@ public static class Cinder
                 "Let's see you dodge THIS!",
             });
 
+        LavaWorks.Build(d, m);
+
         def.OnLoad = w =>
         {
             if (w.Save.Has("eye:e_eye")) LavaBridge(w, true);
+            LavaWorks.OnLoad(w);
             restoreLair(w);
             if (w.Save.Has("switch:e_sw")) { block.Pos = sw.Pos; block.Locked = true; }
             var start = block.Pos;
