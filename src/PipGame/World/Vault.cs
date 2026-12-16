@@ -17,10 +17,11 @@ public enum Season { Grey, Spring, Summer, Autumn, Winter }
 /// The wings open in the order of the year, each by the season before it, and stay open once they have:
 /// spring grows the vine bridge to the summer wing, summer melts the ice before the autumn wing, and
 /// autumn's wind turns the great sails that open the winter wing. In each wing a puzzle gallery, solved
-/// with the items that wing calls for, guards the gate to its stone. Fifteen rooms:
+/// with the items that wing calls for, guards the gate to its stone. Sixteen rooms:
 ///
-///                     (2,0) the Turning Core
-///                            | Big Key door
+///   (1,0) the quiet room  (2,0) the Turning Core
+///    (the whole Old Song,     | Big Key door
+///     off-centre door)       |
 ///   (1,1) Turning Room --- (2,1) Threshold ~~lava~~ (3,1) Sleeping Orchard
 ///    Big Key, sealed until    |                     Heart Piece
 ///    all four stones are home |
@@ -183,7 +184,7 @@ public static class Vault
 
     public static MapDef Build()
     {
-        var rooms = new[] { (2, 4), (2, 3), (1, 3), (0, 3), (3, 3), (4, 3), (2, 2), (1, 2), (0, 2), (3, 2), (4, 2), (2, 1), (1, 1), (2, 0), (3, 1) };
+        var rooms = new[] { (2, 4), (2, 3), (1, 3), (0, 3), (3, 3), (4, 3), (2, 2), (1, 2), (0, 2), (3, 2), (4, 2), (2, 1), (1, 1), (2, 0), (3, 1), (1, 0) };
         var m = new Map("vault", 80, 60, Tile.Void)
         {
             IsDungeon = true,
@@ -388,6 +389,7 @@ public static class Vault
         d.Add(new Breakable(d.LT(1, 1, 14, 10), true, ItemKind.Heart));
         d.Add(new Fire(d.LT(1, 1, 2, 4), true));
         d.Add(new SignPost(d.LT(1, 1, 14, 2), "THE TURNING ROOM\nSpring to cross, summer to dry, winter to walk on fire. The year must turn for the key."));
+        BuildMemoryRoom(d);
 
         // ---------------- (3,1) the Sleeping Orchard: a Heart Piece for a whole year watched
         // Past the Threshold's lava, so first reached in winter. The great tree sleeps; it wakes only
@@ -484,6 +486,29 @@ public static class Vault
             SetSeason(w, Current(w.Save), true);
         };
         return def;
+    }
+
+    /// <summary>The quiet room the whole Old Song opens, north of the Turning Room (see <see cref="Story"/>).</summary>
+    public static readonly Point MemoryRoom = new(1, 0);
+
+    /// <summary>
+    /// (1,0) the quiet room: a bare tree and an empty nest, and the memory of a young crow calling for the
+    /// seasons. Its door is off-centre in the Turning Room's north wall (the room's pool fills the middle),
+    /// on the near side of the pit, and opens once Pip knows every verse of the Old Song.
+    /// </summary>
+    private static void BuildMemoryRoom(RoomBuilder d)
+    {
+        d.Fill(1, 0, 12, 11, 13, 11, Tile.Floor);
+        d.Fill(1, 1, 12, 0, 13, 0, Tile.Floor);
+        d.Add(new Door(DoorKind.Shutter, "v_memory", d.L(1, 1, 13, 0.5f), false)
+        {
+            StartsOpen = false,
+            OpenCondition = w => Story.AllFound(w.Save),
+        });
+        d.Fill(1, 0, 5, 2, 10, 7, Tile.Carpet);
+        d.Add(new CrowMemory(d.L(1, 0, 7.4f, 4.6f)));
+        d.Add(new Fire(d.LT(1, 0, 2, 1), true));
+        d.Add(new Fire(d.LT(1, 0, 13, 1), true));
     }
 
     /// <summary>Set once Corvin is beaten in the Turning Core, the stones are free and he's an ordinary crow again.</summary>

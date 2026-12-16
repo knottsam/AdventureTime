@@ -1,6 +1,6 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b and a restyle of the menus are done (2026-12-15); Phases 4 to 6 are not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b, a restyle of the menus (2026-12-15) and the story thread of Phase 4 (2026-12-16) are done; the rest of Phases 4 to 6 is not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
 ## Where the game stood before the expansion
 
@@ -38,15 +38,15 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 | Ember Keep | 15 | lava works (B1) | cooling valves | Cinderjaw | `lava` |
 | Windmill Spire | 14 | the loft (2F) | wind vanes | Windhover | `loft` |
 | Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
-| Vault of Seasons | 15 | unchanged | seasons | four guardians | `play6` |
+| Vault of Seasons | 16 | the quiet room (the Old Song) | seasons | four guardians | `play6` |
 
-**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; a Jump Feather ledge in the burrow's cistern; the Jump Feather on a button of its own (O, RT), out of the item cycle; the frozen moat on the Glacier Temple's first floor; the slag sluice on Ember Keep's; the windward gallery on the Windmill Spire's; the mine rails curving round their corners (`Models.RailCorner`); Mossbrook's Mirewood (2026-12-16).
+**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; a Jump Feather ledge in the burrow's cistern; the Jump Feather on a button of its own (O, RT), out of the item cycle; the frozen moat on the Glacier Temple's first floor; the slag sluice on Ember Keep's; the windward gallery on the Windmill Spire's; the mine rails curving round their corners (`Models.RailCorner`); Mossbrook's Mirewood (2026-12-16); Foxglove Cave grown (2026-12-16); the story thread (2026-12-16).
 
 **Next, in order:**
 
 1. **Play-test** the grown lands and the six dungeon wings, and fix what turns up (reproduce each bug in a test first).
 2. **Small leftovers**, any of which can be picked up between bigger steps: **done (2026-12-15):** a second use of the Jump Feather in the burrow's lower floor, a ledge in the cistern whose root bridge grows only while both doorways into the cistern are choked, so dry the feather crosses its one-tile gap to a gem hoard (the burrow is made with the feather in mind, so it needs no `JumpSecrets` entry). Also done: the thaw on the Glacier Temple's first floor (the frozen moat). Also done: the lava level on Ember Keep's first floor (the slag sluice), and the wind on the Windmill Spire's first floor (the windward gallery, which finishes the three first-floor leftovers). Also done: Mossbrook's row of Phase 2 (the Mirewood by ferry, Fen's ferry lanterns, marsh lights). Also done: Foxglove Cave grown, the first of the caves (2026-12-16). **Next:** the other four caves, after Sam has played Foxglove.
-3. **Step 2 of the suggested order:** the story thread (Corvin glimpses from chapter one, the Old Song verses), Phase 4.
+3. **Step 2 of the suggested order (done, 2026-12-16):** the story thread: Corvin glimpses in chapters one, two, four and five, the twelve Old Song stones and their pack page, and the Vault's quiet room (the `story` script).
 4. **Step 4:** fishing and the completion tracker. Then the rest of the suggested order.
 5. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
 
@@ -151,8 +151,8 @@ The **caves** can grow from two rooms to four or five, each with a small guardia
 
 ### The thread through the game
 
-1. **Corvin from chapter one.** A crow watches from the ruin's arch as Pip arrives, and a black feather lies by Gravelmaw's dais after the fight. In chapter two, Pell mentions a crow asking him about the old songs. When Corvin appears in chapter three, the player has met him already.
-2. **The Old Song, in verses.** One carved verse in every dungeon and in some hidden places outdoors (about twelve in all), collected into a new pack page. Together they tell how the five stones were set in the Vault to keep the year, and how a young crow who called for the seasons again and again was never answered. That sets up his last line ("Nothing ever came when I called"). Finding all the verses opens one last room in the Vault (a Heart Piece, or a quiet scene with Corvin before the fight).
+1. **Corvin from chapter one (done).** A crow watches from a pillar by the ruin's arch as Pip arrives (the arch's top is above the camera's reach), and a black feather lies by Gravelmaw's dais after the fight. In chapter two, Pell mentions a crow asking him about the old songs. When Corvin appears in chapter three, the player has met him already. After it, a feather in Stormwing's loft (chapter four) and a crow over the flood, with a word from Ottilie (chapter five), show he is still about.
+2. **The Old Song, in verses (done).** One carved verse in every dungeon and in some hidden places outdoors (about twelve in all), collected into a new pack page. Together they tell how the five stones were set in the Vault to keep the year, and how a young crow who called for the seasons again and again was never answered. That sets up his last line ("Nothing ever came when I called"). Finding all the verses opens one last room in the Vault, north of the Turning Room: a quiet scene, the memory of the young crow calling from a bare tree, with no prize (Sam's choice).
 3. **Villagers who change.** Give each Bramblewick villager a small arc across the six chapters, not just new lines. For example, Wren goes from wanting to come along, to helping (the flower quest), to standing guard at the festival. Mira's shop grows. Tobbin teaches Pip to fish (Phase 6).
 
 ### Between the chapters
@@ -219,7 +219,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1 | Groundwork: draw chunks, map page, owl perches, per-map random sequence (done) | medium |
 | 1b | Rig helper, model gallery, Rimefang rebuilt as a wolf; then Snapjaw and Gulper (done, 2026-12-14) | medium |
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
-| 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) | small–medium |
+| 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) (done, 2026-12-16) | small–medium |
 | 3 | Phase 2's lands grown and Phase 3's six dungeon wings, each with a mechanic, a mini-boss and a map and compass (done, 2026-12-15; to be play-tested next) | large |
 | 4 | Fishing and the completion tracker | medium |
 | 5 | One land and its dungeon at a time (done in step 3, with Mossbrook's Mirewood after it) | large each |
@@ -229,7 +229,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 
 Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
-Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. The next step is to play-test them, then step 2.
+Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. The next step is to play-test them; step 2 is done.
 
 ## Things to keep in mind
 
@@ -246,6 +246,6 @@ Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, 
 1. Bigger main maps, linked sub-areas behind warps, or a mix? **Answered: both.** Also agreed on 2026-12-14: the meadow first, the ideas per land, one new foe per land, and the Heart Piece and shell counts kept as they are. (A mix is suggested: grow each land by about half, and put special places like the mine or the drowned forest behind warps.)
 2. Rebuild the existing dungeons' rooms, or only add wings? **Answered: add wings.** Every dungeon in Phase 3 grew a wing and kept its old rooms, so the play scripts and what had been play-tested stayed as they were.
 3. Which mini-games appeal? Fishing is the natural first one.
-4. Should the Old Song verses unlock anything in the Vault, and how much of Corvin's past should they tell?
+4. Should the Old Song verses unlock anything in the Vault, and how much of Corvin's past should they tell? **Answered (2026-12-16):** a quiet scene, no prize; his past told plainly in the last few verses.
 5. Is a post-game (the Year's Trial) wanted, or should the game end at the credits with exploration only?
 6. Which other bosses or foes look wrong or stiff in play? The animation list above comes from reading the code, so play-testing will turn up more.

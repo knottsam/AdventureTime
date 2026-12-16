@@ -20,6 +20,7 @@ public static class Maps
         var def = BuildMap(name);
         Shells.Place(def);
         OwlPost.Place(def);
+        Story.Place(def);
         return def;
     }
 

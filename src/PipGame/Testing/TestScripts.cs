@@ -52,6 +52,7 @@ public static partial class TestScripts
         "loft" => LoftTour(),
         "drowned" => DrownedTour(),
         "mirewood" => MirewoodTour(),
+        "story" => StoryTour(),
         _ => Smoke(),
     };
 

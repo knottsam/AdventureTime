@@ -31,6 +31,7 @@ public sealed partial class PlayScene
 
     public bool HasDialogue => _dlg != null;
     public string DialogueText => _dlg?.Current;
+    public string DialogueSpeaker => _dlg?.Speaker;
     public bool DialogueTyping => _dlg != null && _dlg.Shown < _dlg.Current.Length;
 
     /// <summary>

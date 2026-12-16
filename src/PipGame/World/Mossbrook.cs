@@ -232,7 +232,9 @@ public static class Mossbrook
     }
 
     // ================================================================== Reedholm's folk
-    public static Npc Ottilie(Vector2 pos) => new("Ottilie", Models.Otter, pos, 0, w =>
+    public static Npc Ottilie(Vector2 pos) => new("Ottilie", Models.Otter, pos, 0, w => Story.WithAside(w, OttilieLines(w), w.Save.Chapter == 5 && !w.Save.Has("got:tidestone"), Story.OttilieAside, Story.OttilieLine));
+
+    private static string[] OttilieLines(GameWorld w)
     {
         var s = w.Save;
         if (Vault.ColourGone(s))
@@ -269,7 +271,7 @@ public static class Mossbrook
             "The spring flood came right up to the doorsteps this year. Took a week to go down.",
             "If you're the exploring sort, the Rootwood Burrow is in the cliff past the marsh. Old Gulper the toad lives at the bottom. Mind your toes.",
         };
-    });
+    }
 
     public static Npc Hazel(Vector2 pos) => new("Hazel", Models.Hedgehog, pos, 0, w =>
     {

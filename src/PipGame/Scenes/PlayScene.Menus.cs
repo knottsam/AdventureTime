@@ -285,7 +285,17 @@ public sealed partial class PlayScene
     }
 
     /// <summary>The pack's pages in the order Left and Right step through them (charms only once Pip has one).</summary>
-    private string[] PackPageList => S.AnyCharm ? new[] { "items", "map", "quests", "charms", "controls" } : new[] { "items", "map", "quests", "controls" };
+    private string[] PackPageList
+    {
+        get
+        {
+            var pages = new List<string> { "items", "map", "quests" };
+            if (S.AnyCharm) pages.Add("charms");
+            if (Story.Found(S) > 0) pages.Add("song");
+            pages.Add("controls");
+            return pages.ToArray();
+        }
+    }
 
     private static string PackPageTitle(string page) => page switch
     {
@@ -293,6 +303,7 @@ public sealed partial class PlayScene
         "map" => "MAP",
         "quests" => "SIDE QUESTS",
         "charms" => "CHARMS",
+        "song" => "OLD SONG",
         _ => "CONTROLS",
     };
 
@@ -318,6 +329,7 @@ public sealed partial class PlayScene
             case "map": DrawMapPage(sb, size); return;
             case "quests": DrawQuests(sb, size); return;
             case "charms": DrawCharms(sb, size); return;
+            case "song": DrawSong(sb, size); return;
             case "controls": DrawPackControls(sb, size); return;
         }
         var ui = _app.Ui;
@@ -479,6 +491,33 @@ public sealed partial class PlayScene
         ui.Font.Draw(sb, $"Found {found} of {SaveData.Charms.Length}", new Vector2(rx, page.Bottom - 130), ink, 3, false);
         ui.Bar(sb, new Rectangle(rx, page.Bottom - 98, rw, 20), found / (float)SaveData.Charms.Length, Ui.Accent);
         Hints(sb, page, ("↑, ↓", "Choose"), (In.Label(Btn.Interact), "Wear"), PageHint, CloseHint);
+    }
+
+    /// <summary>The Old Song page: every verse in the song's order, two columns of six, the ones not yet read left blank.</summary>
+    private void DrawSong(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        var page = PackFrame(sb, size);
+        int found = Story.Found(S);
+        const int gutter = 24, rowH = 72;
+        int colW = (page.Width - 40 - gutter) / 2;
+        for (int i = 0; i < Story.VerseCount; i++)
+        {
+            int col = i / 6, row = i % 6;
+            int x = page.X + 20 + col * (colW + gutter), y = page.Y + 18 + row * rowH;
+            bool have = Story.HasVerse(S, i + 1);
+            if (row % 2 == 0) ui.Round(sb, new Rectangle(x - 6, y - 6, colW + 12, rowH - 6), Ui.PaperShade * 0.6f, 6);
+            ui.Font.Draw(sb, (i + 1).ToString(), new Vector2(x, y + 12), have ? Ui.Accent : Ui.Soft * 0.45f, 2, false);
+            if (have) ui.Font.Draw(sb, Story.Verses[i], new Vector2(x + 34, y + 4), Ui.Ink, 2, false);
+            else ui.Font.Draw(sb, "...", new Vector2(x + 34, y + 12), Ui.Soft * 0.45f, 2, false);
+        }
+        int by = page.Bottom - 104;
+        ui.Font.Draw(sb, $"Found {found} of {Story.VerseCount}", new Vector2(page.X + 24, by), Ui.Ink, 3, false);
+        ui.Bar(sb, new Rectangle(page.X + 300, by + 2, 230, 20), found / (float)Story.VerseCount, Ui.Accent);
+        string note = found == Story.VerseCount ? (S.Has("visited_vault") ? "The whole song. A door in the Vault of Seasons stands open." : "The whole song, every verse.")
+            : "Verses carved on old stones, in every dungeon and in quiet corners of the lands.";
+        ui.Font.Draw(sb, ui.Font.Wrap(note, 2, page.Right - 24 - (page.X + 560)), new Vector2(page.X + 560, by - 4), Ui.Soft, 2, false);
+        Hints(sb, page, PageHint, CloseHint);
     }
 
     // ------------------------------------------------------------ map page

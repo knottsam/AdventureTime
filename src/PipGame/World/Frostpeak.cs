@@ -200,7 +200,9 @@ public static class Frostpeak
         }
     }
 
-    public static Npc Pell(Vector2 pos) => new("Old Pell", Models.Owl, pos, 0, w =>
+    public static Npc Pell(Vector2 pos) => new("Old Pell", Models.Owl, pos, 0, w => Story.WithAside(w, PellLines(w), w.Save.Chapter == 2, Story.PellAside, Story.PellLine));
+
+    private static string[] PellLines(GameWorld w)
     {
         var s = w.Save;
         if (Vault.ColourGone(s) && s.Has("got:galestone"))
@@ -239,7 +241,7 @@ public static class Frostpeak
             "Its crystal shell turns aside swords and arrows. But when it rears up, there's an iron ring beneath its shell.",
             "Hook that ring and pull! Flip it over, and its belly is soft as snow.",
         };
-    });
+    }
 
     // ================================================================== the Glacier Temple
     /// <summary>How many room cells east of the temple its lower floor, the Undercroft, lies.</summary>
