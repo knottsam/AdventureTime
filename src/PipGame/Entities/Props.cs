@@ -145,11 +145,9 @@ public sealed class OwlPerch : Entity
     private void AskWhere(List<(string Land, Point Tile, string Name)> others)
     {
         PlaySound("talk");
-        var choices = others.Select(p => p.Name).Append("Stay here").ToArray();
-        W.App.Play.Ask("Owl", "Hoo? Where to?", choices, i =>
+        // a map card of the lands, the found perches lit
+        W.App.Play.OpenOwlMap(Land, others.Select(p => p.Land), to =>
         {
-            if (i >= others.Count) return;
-            var to = others[i].Land;
             W.App.Audio.Play("gust");
             W.App.Play.WarpTo(to, OwlPost.Landing(to), MathHelper.Pi);
         });

@@ -209,6 +209,17 @@ public static partial class TestScripts
     {
         Note("== Pell's owl perches"),
         Check(a => OwlPost.Perches.All(p => Maps.Build(p.Land).Entities.OfType<OwlPerch>().Count(e => e.Land == p.Land) == 1), "every land has its perch"),
+        Check(a =>
+        {
+            bool ok = true;
+            foreach (var p in OwlPost.Perches)
+                foreach (var e in Maps.Build(p.Land).Entities.OfType<Enemy>().Where(e => Vector2.Distance(e.Pos, OwlPost.Landing(p.Land)) < 4))
+                {
+                    Console.WriteLine($"[world] a {e.GetType().Name} starts at {e.Pos}, by the {p.Land} perch's landing");
+                    ok = false;
+                }
+            return ok;
+        }, "no foe starts by a perch, where the owls set Pip down"),
         Do(a => a.Play.WarpTo("overworld", OwlPost.Landing("overworld"), North)),
         Until(a => W(a).Map.Name == "overworld", 200, "back in the meadow"),
         Wait(30),
@@ -227,19 +238,37 @@ public static partial class TestScripts
 
         AtPerch("frostpeak"),
         Check(a => a.Play.DialogueText?.Contains("little brown owl") == true, "an owl comes to the perch the first time"),
-        AdvanceUntil(a => a.Play.DialogueText == "Hoo? Where to?", 200, "the owl asks where to"),
-        Until(a => !a.Play.DialogueTyping, 200, "the question typed out"),
+        AdvanceUntil(a => a.Play.OwlMapOpen, 200, "the owl's map opens"),
+        Check(a => a.Play.OwlMapSelected == "overworld", "the only other found perch is picked"),
+        Press(Btn.Left), Wait(4),
+        Check(a => a.Play.OwlMapSelected == "overworld", "an arrow towards no found perch leaves it"),
         Drawn(2), Shot("w_perch_ask"),
-        Press(Btn.Up), Wait(4), Press(Btn.Confirm), Wait(20),
-        Check(a => !a.Play.HasDialogue && W(a).Map.Name == "frostpeak", "\"Stay here\" stays"),
+        Press(Btn.Back), Wait(20),
+        Check(a => !a.Play.OwlMapOpen && !a.Play.Busy && W(a).Map.Name == "frostpeak", "Back stays"),
 
         AtPerch("frostpeak"),
-        Until(a => a.Play.DialogueText == "Hoo? Where to?" && !a.Play.DialogueTyping, 200, "asked straight away the second time"),
+        Until(a => a.Play.OwlMapOpen, 200, "the map opens straight away the second time"),
         Press(Btn.Confirm),
         Until(a => W(a).Map.Name == "overworld", 200, "the owls fly Pip to Bramblewick"),
         Wait(30),
         Check(a => Vector2.Distance(P(a).Pos, OwlPost.Landing("overworld")) < 0.5f, "landing by the meadow's perch"),
         Drawn(2), Shot("w_perch_landed"),
         Press(Btn.Inventory), Wait(10), Drawn(2), Shot("w_map_perch"), Press(Btn.Inventory), Wait(10),
+
+        // every perch found: the arrows go the way they point, over the meadow in the middle
+        Do(a => { foreach (var p in OwlPost.Perches) a.Save.Set(OwlPost.FoundFlag(p.Land)); }),
+        AtPerch("overworld"),
+        Until(a => a.Play.OwlMapOpen, 200, "the owl's map opens in the meadow"),
+        Check(a => a.Play.OwlMapSelected == "frostpeak", "the first nearest perch is picked"),
+        Press(Btn.Left), Wait(4), Check(a => a.Play.OwlMapSelected == "cinder", "left goes over the meadow to Cinder Peak"),
+        Press(Btn.Up), Wait(4), Check(a => a.Play.OwlMapSelected == "galeisles", "up goes to the Gale Isles"),
+        Press(Btn.Down), Wait(4), Check(a => a.Play.OwlMapSelected == "mossbrook", "down goes straight to Mossbrook, not aside to Cinder Peak"),
+        Press(Btn.Right), Wait(4), Check(a => a.Play.OwlMapSelected == "frostpeak", "right from Mossbrook goes up to Frostpeak"),
+        Press(Btn.Down), Wait(4), Check(a => a.Play.OwlMapSelected == "mossbrook", "and down again"),
+        Drawn(2), Shot("w_perch_all"),
+        Press(Btn.Confirm),
+        Until(a => W(a).Map.Name == "mossbrook", 200, "the owls fly Pip to Mossbrook"),
+        Wait(30),
+        Check(a => Vector2.Distance(P(a).Pos, OwlPost.Landing("mossbrook")) < 0.5f, "landing by the vale's perch"),
     };
 }

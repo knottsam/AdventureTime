@@ -17,7 +17,7 @@ public sealed partial class PlayScene : IScene
     public GameWorld World;
 
     // overlays
-    private enum Overlay { None, Pause, Controls, Inventory, GameOver }
+    private enum Overlay { None, Pause, Controls, Inventory, GameOver, OwlMap }
     private Overlay _overlay;
     private int _menuSel;
     private float _fade;          // 0 = clear, 1 = black
@@ -194,6 +194,9 @@ public sealed partial class PlayScene : IScene
             case Overlay.Controls:
                 UpdateControls();
                 return;
+            case Overlay.OwlMap:
+                UpdateOwlMap();
+                return;
             case Overlay.Inventory:
                 {
                     // pages: items, the map, side quests, charms once Pip has one, and controls
@@ -298,7 +301,7 @@ public sealed partial class PlayScene : IScene
 
         sb.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend, transformMatrix: _app.UiTransform);
         // the HUD, banners and toasts stay out from under the full-screen menus
-        bool menu = _overlay is Overlay.Pause or Overlay.Controls or Overlay.Inventory;
+        bool menu = _overlay is Overlay.Pause or Overlay.Controls or Overlay.Inventory or Overlay.OwlMap;
         if (!menu) DrawHud(sb, size);
         BannerArea = null;
         if (_bannerTime > 0 && !menu) DrawBanner(sb, size);
@@ -309,6 +312,7 @@ public sealed partial class PlayScene : IScene
             case Overlay.Pause: DrawPause(sb, size); break;
             case Overlay.Controls: DrawControls(sb, size); break;
             case Overlay.Inventory: DrawInventory(sb, size); break;
+            case Overlay.OwlMap: DrawOwlMap(sb, size); break;
             case Overlay.GameOver: DrawGameOver(sb, size); break;
         }
         if (_fade > 0) _app.Ui.Rect(sb, new Rectangle(0, 0, size.X, size.Y), _fadeColor * MathHelper.Clamp(_fade, 0, 1));

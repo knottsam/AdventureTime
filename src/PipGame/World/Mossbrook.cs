@@ -149,7 +149,7 @@ public static class Mossbrook
         E.Add(new Slime(C(16, 6)));
         E.Add(new Slime(C(34, 8)));
         E.Add(new Slime(C(32, 35)));
-        E.Add(new Goblin(C(30, 5)));
+        E.Add(new Goblin(C(33, 11))); // clear of the owl perch's landing at (30, 5)
         E.Add(new Goblin(C(20, 10)));
         E.Add(new Archer(C(12, 10)));
         E.Add(new Beetle(C(41, 34)));
