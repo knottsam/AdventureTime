@@ -225,6 +225,26 @@ public static partial class TestScripts
             Press(Btn.Interact), Wait(10),
             Check(a => a.Play.HasDialogue, "the talk button still reads it"),
             SkipDialogue(),
+            // and so it does at a perch or a person: only the talk button talks (fighting near them mustn't start a conversation)
+            Teleport(OwlPost.Landing("overworld").X, OwlPost.Landing("overworld").Y, North), Wait(30),
+            Check(a => P(a).FindInteractable() is OwlPerch, "facing the meadow's owl perch"),
+            Press(Btn.Sword), Wait(4),
+            Check(a => !a.Play.HasDialogue && P(a).State == Player.St.Swing, "the sword button swings at a perch"),
+            Wait(40),
+            Do(a =>
+            {
+                var n = W(a).All<Npc>().First(n => !W(a).BoxBlocked(n.Pos + new Vector2(0, 0.9f), P(a).Radius, P(a)));
+                P(a).Pos = n.Pos + new Vector2(0, 0.9f);
+                P(a).Facing = North;
+            }),
+            Wait(20),
+            Check(a => P(a).FindInteractable() is Npc, "facing someone in the village"),
+            Press(Btn.Sword), Wait(4),
+            Check(a => !a.Play.HasDialogue && P(a).State == Player.St.Swing, "the sword button swings beside a person"),
+            Wait(40),
+            Press(Btn.Interact), Wait(10),
+            Check(a => a.Play.HasDialogue, "the talk button talks to them"),
+            SkipDialogue(),
         });
         return s;
     }

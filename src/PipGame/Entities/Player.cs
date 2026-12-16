@@ -344,10 +344,10 @@ public sealed class Player : Entity
             _pushTime = 0;
         }
 
-        // interact (talk / read / open) — also on the sword button when something is in front,
-        // except a sign: fighting next to one mustn't keep reading it
+        // interact (talk / read / open): only on the talk button, so fighting beside a person, a perch
+        // or a sign swings the sword rather than starting a conversation
         var target = FindInteractable();
-        if (target != null && (In.Pressed(Btn.Interact) || (In.Pressed(Btn.Sword) && target is not SignPost)))
+        if (target != null && In.Pressed(Btn.Interact))
         {
             if (W.App.Play.TalkBlocked(target)) return; // a mashed press just after this conversation ended
             Facing = AngleOf(target.Pos - Pos);

@@ -74,7 +74,7 @@ Then run `publish/PipAndTheSunkenRuin.exe`.
 
 These are the defaults. **Pause > Controls** changes any of them: pick an action, then press the new key or button (Esc or Start cancels). A key another action was using moves over, and the two swap if that one is left with none. Moving, Enter / A to confirm, and Esc / B to back out always work, so the menus can be reached whatever the bindings. The game's hints and prompts show whichever keys or buttons are bound, for the keyboard or the gamepad, whichever was used last. A settings file from before the Jump button gains it on RT, taken from the shield, which keeps LT and LB.
 
-Facing an NPC, chest or door and pressing the sword button also talks to it or opens it. Signs are read only with the talk button, so swinging near one doesn't open it.
+Only the talk button talks, reads and opens: the sword button always swings, so fighting beside a person, a perch or a sign never starts a conversation.
 
 The HUD keeps to the corners: hearts in one row at the top left, the sword and item slots at the top right, gems, arrows, bombs, the tonic and dungeon keys at the bottom left, and the dungeon map at the bottom right. Any of them fades when Pip, an enemy or a pickup is underneath it. Area and boss name banners place themselves where they don't cover Pip.
 
