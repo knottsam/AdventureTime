@@ -16,6 +16,8 @@ This is the game as it was on 2026-12-14, before Phase 2. The list of what was t
 | Side content | 10 quests, the Long Swap, 21 Heart Pieces, 30 glimmer shells, 7 charms |
 | NPCs | Bramblewick 4, Reedholm 4, one hermit in each other land (Pell, Dagny, Bryn) |
 
+Chapter six was built to Sam's choices of 2026-12-10, which stand: four new guardians for the Vault's wings rather than echoes of old bosses; a classic linear order, the wings in a fixed sequence with each recovered stone opening the next; Corvin redeemed, left an ordinary crow sweeping Bramblewick's square, not killed; and the overworld grey while the stones are gone.
+
 What works well, and should be kept: every item has uses in every later land (jump and swim secrets), the Sanctum's tide and the Vault's seasons are good dungeon-wide mechanics, and every chapter changes the villagers' lines.
 
 What is thin:
@@ -40,19 +42,19 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 | Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
 | Vault of Seasons | 16 | the quiet room (the Old Song) | seasons | four guardians | `play6` |
 
-**Not yet play-tested** (Sam's design choices for each are in the paragraphs below and in Claude's memory notes):
+**Not yet play-tested** (Sam's design choices for each are in the paragraphs below):
 
 - Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and the Mirewood.
 - All six Phase 3 dungeon wings, and the first-floor leftovers: the burrow's cistern ledge, the frozen moat, the slag sluice and the windward gallery.
 - Foxglove Cave's four rooms and Gravelback the cave snail. The other four caves wait on this play-test.
 - The story thread: the twelve song stones (are the outdoor ones too hidden or too easy?), the Old Song pack page, the Vault's quiet room and its scene, and the crows (do they read clearly at their size?).
 
-Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log`; a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; the Jump Feather on a button of its own (O, RT); the mine rails curving round their corners; a check that the Heart Pieces add up to 21 (`collect`).
+Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log`; a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; the Jump Feather on a button of its own (O, RT); the mine rails curving round their corners; a check that the Heart Pieces add up to 21 (`collect`); and a fix so that O and RT really jump (the input code had left the Jump action out, and `menus` now checks that every action's default key presses it).
 
 **Next, in order:**
 
 1. **Play-test** everything in the list above, and fix what turns up (reproduce each bug in a test first).
-2. **The other four small caves** (Icicle, Smoke and the rest), grown like Foxglove: a two-by-two loop, one small key, a new rigged guardian each (see the caves memory note). Start only after Sam has played Foxglove.
+2. **The other four small caves** (Icicle Grotto, the Smoke Hole, Gust Hollow and Glowworm Grotto), grown like Foxglove: a two-by-two loop, one small key, a new rigged guardian each (see Foxglove Cave under Phase 3 for the full recipe). Start only after Sam has played Foxglove.
 3. **Step 4 of the suggested order:** fishing and the completion tracker. Then step 6 (chapter interludes and villager arcs), step 7 and step 8.
 4. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
 
@@ -95,7 +97,7 @@ Ideas per land (Sam agreed these on 2026-12-14; the details of each are still to
 
 **Tests:** each grown land gets its tour updated, a check that every new Heart Piece and shell is reachable with only the items it lists (extend `collect`), and `JumpSecrets` / `SwimSecrets` updated.
 
-**The meadow (built, 2026-12-14).** Sam has played it and it works well, so the same recipe goes on to the other lands. Sam chose: grow the main map east and south only (48 by 44 to 68 by 56), so nothing already there moved; the Old Orchard as a small map of its own behind a warp through the north-west woods; moles that tunnel, surface, throw a clod and duck, struck only when up and flushed out by a bomb, in the turnip field only; the badger family (Burdock, Marigold, Tansy) with one errand, clearing the moles, for 50 gems. The pond island's heart piece moved across the orchard brook (hookshot), the deep pond's under the hill at the end of the mill race (Flippers), and three meadow shells to the orchard, behind the barn and into the windmill (Gale Fan), all under their old ids so an old save counts nothing twice. Also a copse south-west of the village with a gem chest. The old meadow's edge stays as a belt of woods between it and the new ground. The farm has its own track since 2026-12-15 (`Map.MusicAreas`). Not done yet: the Sunken Ruin's east wing (Phase 3), which the suggested order pairs with the meadow.
+**The meadow (built, 2026-12-14).** Sam has played it and it works well, so the same recipe goes on to the other lands: grow the map east or south only, so nothing already there moves; put special places on small maps of their own behind a warp; one new foe on the rig; a family or camp with one errand; moved items under their old ids; and a check on foot that no story barrier can be walked round. Sam chose: grow the main map east and south only (48 by 44 to 68 by 56), so nothing already there moved; the Old Orchard as a small map of its own behind a warp through the north-west woods; moles that tunnel, surface, throw a clod and duck, struck only when up and flushed out by a bomb, in the turnip field only; the badger family (Burdock, Marigold, Tansy) with one errand, clearing the moles, for 50 gems. The pond island's heart piece moved across the orchard brook (hookshot), the deep pond's under the hill at the end of the mill race (Flippers), and three meadow shells to the orchard, behind the barn and into the windmill (Gale Fan), all under their old ids so an old save counts nothing twice. Also a copse south-west of the village with a gem chest. The old meadow's edge stays as a belt of woods between it and the new ground. The farm has its own track since 2026-12-15 (`Map.MusicAreas`). Not done yet: the Sunken Ruin's east wing (Phase 3), which the suggested order pairs with the meadow.
 
 **Frostpeak (built, 2026-12-14, not yet play-tested).** Sam chose the same recipe again: grow east only (44 by 40 to 68 by 40), keeping the old east edge as a belt of woods with one way through; Hoarfrost Lodge and its hot springs there, with Juniper, Old Fennel, Birch and Flurry the snow hares; the cable car's wind wheel frozen until the Gale Fan comes, so the lodge opens in chapter two and the Upper Slopes reward a return; the Upper Slopes as a small map of their own (the Floe Tarn crossed with the Jump Feather, the cornice blown out of a gully with the fan, room left east of the station for Phase 3's ice slide); snow wolves on the rig (Rimefang's build, smaller and grey, sharing its poses) hunting in pairs that circle on opposite sides and take turns, one feinting while the other springs; and Flurry, the lost leveret, led home through the wolves' woods, hiding whenever a wolf comes near. Two shells moved up to the slopes under their old ids. The lodge has its own track since 2026-12-15.
 
@@ -149,11 +151,11 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 
 The **caves** can grow from two rooms to four or five, each with a small guardian before its charm. That makes them true mini-dungeons, a fair trade for a charm.
 
-**Foxglove Cave (built, 2026-12-16, not yet play-tested).** Sam chose: one cave first, played before the other four follow the same recipe; a new small creature on the rig for each guardian, beaten with that cave's item; four rooms in a two-by-two loop, the first room and the way in unchanged, with a shortcut back to the entrance once the charm is won; and one small key per cave, on its own key ring. Foxglove's loop: the way in, bombed through to the goblins' hall (its south shutter lifts once it's cleared), the rubble hall (a shelf of rock across it, a cracked boulder in its one gap, the key beyond), a locked door west into the hollow of Gravelback, the great cave snail: a blade on its head shuts it in its stony shell, a blast while it's out only makes it flinch inside, and a bomb against the closed shell cracks it and leaves it dazed for two blows; three cracks beat it, and half beaten it spits slime. The charm's chest appears where the snail fell, and a shutter in the first room's south wall lifts for the way back. An older save keeps its charm and its opened chest. **Next:** the other four caves, once Sam has played this one.
+**Foxglove Cave (built, 2026-12-16, not yet play-tested).** Sam chose: one cave first, played before the other four follow the same recipe; a new small creature on the rig for each guardian, beaten with that cave's item and added to the gallery; four rooms in a two-by-two loop, the first room and the way in unchanged, with a shortcut back to the entrance once the charm is won; and one small key per cave, found in a side spot, opening the door to the guardian and kept on its own key ring, apart from the dungeons' keys. Foxglove's loop: the way in, bombed through to the goblins' hall (its south shutter lifts once it's cleared), the rubble hall (a shelf of rock across it, a cracked boulder in its one gap, the key beyond), a locked door west into the hollow of Gravelback, the great cave snail: a blade on its head shuts it in its stony shell, a blast while it's out only makes it flinch inside, and a bomb against the closed shell cracks it and leaves it dazed for two blows; three cracks beat it, and half beaten it spits slime. The charm's chest appears where the snail fell, and a shutter in the first room's south wall lifts for the way back. An older save keeps its charm and its opened chest. **Next:** the other four caves, once Sam has played this one.
 
 **Tests:** each grown dungeon's play script continues through the new wing, `traps` covers every mechanic state (as it does for the Sanctum's water levels), and `bigrooms` / `floors` cover any new big rooms or floors.
 
-## Phase 4: story
+## Phase 4: story (partly done: the story thread)
 
 ### The thread through the game
 
@@ -239,7 +241,9 @@ Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, 
 
 ## Things to keep in mind
 
-- **Old saves must still load.** New regions and quests are found by flags that default to off. A cleared save should be able to go and find everything new without replaying a chapter.
+- **Sam's recorded choices stand.** Where this plan says "Sam chose", build to it and don't ask again. Agree the details of each new piece with Sam before building it.
+- **Old saves must still load.** New regions and quests are found by flags that default to off. A cleared save should be able to go and find everything new without replaying a chapter. When a map grows, add its old size to `Maps.FormerSizes` so the map page keeps an older save's explored blocks.
+- **No story barrier can be walked round.** Check each new one on foot, or with a test.
 - **The music and sound stay warm and soft.** Each new region may want its own track (add it to `Audio.Tracks`).
 - **No hard-coded key names** in new text: use the action tokens.
 - **Keep the HUD in the corners.** The map page and the completion tracker belong in the pack, not on screen.
