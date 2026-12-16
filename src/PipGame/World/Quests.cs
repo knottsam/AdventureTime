@@ -11,6 +11,15 @@ public static class Quests
 {
     public const int TotalHeartPieces = 21;
 
+    /// <summary>
+    /// The flag each quest sets as it hands over a Heart Piece. The rest are out in the world, as pickups or in
+    /// chests; the collect script counts those map by map and checks the two add up to <see cref="TotalHeartPieces"/>.
+    /// </summary>
+    public static readonly string[] HeartPieceQuests =
+    {
+        "q:lure:done", "q:lily:done", "q:purse:done", "q:pick:done", Mirewood.LanternDone, "q:kite:done", "q:petal:done",
+    };
+
     public sealed class Entry
     {
         public string Title;

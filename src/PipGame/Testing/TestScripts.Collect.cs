@@ -226,6 +226,31 @@ public static partial class TestScripts
             Wait(150),
         });
         s.AddRange(PackPages("s_end"));
+
+        // ---------------- every Heart Piece: the ones out in the world, map by map, and the quests' rewards
+        var pieces = new List<(string Map, string Id)>();
+        s.Add(Note("== The Heart Pieces"));
+        // the two that only show once something is done: the snowdrift blown away, and the Sleeping Orchard's fruit
+        s.Add(Do(a => { a.Save.Set("leaves:fp_drift"); a.Save.Set(Vault.OrchardFlag); }));
+        foreach (var map in Maps.All)
+        {
+            s.Add(Do(a => a.Play.WarpTo(map, Maps.DefaultSpawn(map), Maps.DefaultFacing(map))));
+            s.Add(Wait(70));
+            s.Add(Do(a =>
+            {
+                var w = W(a);
+                foreach (var p in w.All<Pickup>().Where(p => p.Kind == ItemKind.HeartPiece)) pieces.Add((map, p.Id));
+                foreach (var c in w.All<Chest>().Where(c => c.Item == ItemKind.HeartPiece)) pieces.Add((map, c.Id));
+            }));
+        }
+        s.Add(Check(a =>
+        {
+            Console.WriteLine($"[collect] {pieces.Count} Heart Pieces out in the world: {string.Join(", ", pieces.Select(p => p.Map + ":" + p.Id))}; {Quests.HeartPieceQuests.Length} from quests");
+            return pieces.Count + Quests.HeartPieceQuests.Length == Quests.TotalHeartPieces;
+        }, $"the Heart Pieces in the world and from quests add up to {Quests.TotalHeartPieces}"));
+        s.Add(Check(a => pieces.All(p => !string.IsNullOrEmpty(p.Id)) && pieces.Select(p => p.Id).Distinct().Count() == pieces.Count
+            && Quests.HeartPieceQuests.Distinct().Count() == Quests.HeartPieceQuests.Length, "each Heart Piece has its own id, and each quest gives one once"));
+        s.Add(Check(a => pieces.All(p => p.Id != "hp_marsh"), "the marsh's old piece is Fen's to give now, not out in the reeds too"));
         return s;
     }
 }
