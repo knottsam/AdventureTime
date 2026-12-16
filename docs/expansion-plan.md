@@ -1,6 +1,6 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b, a restyle of the menus (2026-12-15), Foxglove Cave and the story thread of Phase 4 (2026-12-16) are done; the rest of Phases 4 to 6 is not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b, a restyle of the menus (2026-12-15), Foxglove Cave, the story thread of Phase 4 and the completion tracker (2026-12-16) are done; the rest of Phases 4 to 6 is not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
 ## Where the game stood before the expansion
 
@@ -44,18 +44,18 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 
 **Not yet play-tested** (Sam's design choices for each are in the paragraphs below):
 
-- Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and the Mirewood.
+- The Gale Isles as grown in Phase 2, and the Mirewood. (Sam has played the grown meadow, and most of the grown Frostpeak and Cinder Peak, by 2026-12-16.)
 - All six Phase 3 dungeon wings, and the first-floor leftovers: the burrow's cistern ledge, the frozen moat, the slag sluice and the windward gallery.
 - Foxglove Cave's four rooms and Gravelback the cave snail. The other four caves wait on this play-test.
 - The story thread: the twelve song stones (are the outdoor ones too hidden or too easy?), the Old Song pack page, the Vault's quiet room and its scene, and the crows (do they read clearly at their size?).
 
-Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log`; a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; the Jump Feather on a button of its own (O, RT); the mine rails curving round their corners; a check that the Heart Pieces add up to 21 (`collect`); and a fix so that O and RT really jump (the input code had left the Jump action out, and `menus` now checks that every action's default key presses it).
+Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log`; a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; the Jump Feather on a button of its own (O, RT); the mine rails curving round their corners; a check that the Heart Pieces add up to 21 (`collect`); and a fix so that O and RT really jump (the input code had left the Jump action out, and `menus` now checks that every action's default key presses it). The completion tracker: a Progress page in the pack and a percentage on the title screen (`World/Completion.cs`, checked in `collect`).
 
 **Next, in order:**
 
 1. **Play-test** everything in the list above, and fix what turns up (reproduce each bug in a test first).
 2. **The other four small caves** (Icicle Grotto, the Smoke Hole, Gust Hollow and Glowworm Grotto), grown like Foxglove: a two-by-two loop, one small key, a new rigged guardian each (see Foxglove Cave under Phase 3 for the full recipe). Start only after Sam has played Foxglove.
-3. **Step 4 of the suggested order:** fishing and the completion tracker. Then step 6 (chapter interludes and villager arcs), step 7 and step 8.
+3. **The rest of step 4 of the suggested order:** fishing (the completion tracker is done). Then step 6 (chapter interludes and villager arcs), step 7 and step 8.
 4. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
 
 ## Phase 0: play-test what exists (done)
@@ -171,7 +171,7 @@ At present each chapter begins as soon as the last one ends. Add a short **inter
 
 The save carries on after the credits, so give it things to do:
 
-- **a completion tracker** on the title screen's save summary and in the pack: hearts, shells, verses, quests, charms, as a percentage
+- **a completion tracker** on the title screen's save summary and in the pack: hearts, shells, verses, quests, charms, as a percentage (done, 2026-12-16: the pack's Progress page, by land, with maps and compasses too; fishing's finds will need adding to it)
 - **the Year's Trial** in the Vault: the four guardians and the old bosses fought again, one after another, with a reward at the end
 - Corvin, as a sweeper, with a post-game errand of his own: he wants to apologise to every land's people, and Pip helps him
 
@@ -229,7 +229,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 1c | The menus restyled: a shared frame, the pack's pages as tabs, key caps, meters, and a proper heart on the Pieces of Heart page (done, 2026-12-14) | small |
 | 2 | Story thread: Corvin glimpses, the Old Song verses (in the existing maps first) (done, 2026-12-16) | small–medium |
 | 3 | Phase 2's lands grown and Phase 3's six dungeon wings, each with a mechanic, a mini-boss and a map and compass (done, 2026-12-15; to be play-tested next) | large |
-| 4 | Fishing and the completion tracker | medium |
+| 4 | Fishing and the completion tracker (the tracker done, 2026-12-16) | medium |
 | 5 | One land and its dungeon at a time (done in step 3, with Mossbrook's Mirewood after it) | large each |
 | 6 | Chapter interludes, villager arcs | medium |
 | 7 | Mirror Shield, charm bracelet, the remaining mini-games | medium |
@@ -237,7 +237,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 
 Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
-Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. Step 2 is done too. The next step is to play-test them all, then the other four caves and step 4.
+Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. Step 2 is done too, and so is step 4's completion tracker. The next step is to play-test them all, then the other four caves and fishing.
 
 ## Things to keep in mind
 

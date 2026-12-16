@@ -178,8 +178,8 @@ public static partial class TestScripts
 
             Note("== The charms page"),
             Press(Btn.Inventory), Wait(10),
-            Press(Btn.Left), Wait(10),
-            Press(Btn.Left), Wait(10), // items -> controls -> charms
+            new PageStep { Page = "charms" }, Wait(10),
+            Check(a => a.Play.OpenPackPage == "charms", "the pack turns to the charms page"),
             Shot("c_charms_page"),
             Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4), Press(Btn.Down), Wait(4),
             Press(Btn.Confirm), Wait(10),

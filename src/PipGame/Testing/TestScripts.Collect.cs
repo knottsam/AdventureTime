@@ -227,8 +227,20 @@ public static partial class TestScripts
         });
         s.AddRange(PackPages("s_end"));
 
+        // the Progress page agrees with the save: every shell counted once, the pieces as many as Pip holds
+        s.Add(Note("== The Progress page"));
+        s.Add(Check(a => Completion.ShellCount(a.Save).Found == a.Save.Shells, "the tracker counts as many shells as the save holds"));
+        s.Add(Check(a => Completion.QuestCount(a.Save).Total == Quests.All(a.Save).Count && Quests.Log(a.Save).All(q => Quests.All(a.Save).Any(e => e.Title == q.Title)), "every quest in the log is counted"));
+        s.Add(Press(Btn.Inventory));
+        s.Add(new PageStep { Page = "progress" });
+        s.Add(Wait(10)); s.Add(Drawn(2)); s.Add(Shot("s_progress"));
+        s.Add(Do(a => Console.WriteLine($"[collect] progress {Completion.Percent(a.Save)}%: hearts {Completion.Hearts(a.Save)}, shells {Completion.ShellCount(a.Save)}, verses {Completion.Verses(a.Save)}, maps {Completion.MapsAndCompasses(a.Save)}, quests {Completion.QuestCount(a.Save)}, charms {Completion.Charms(a.Save)}")));
+        s.Add(Check(a => Completion.Percent(a.Save) is > 0 and < 100, "the Progress page shows a part-done game as between 0 and 100 per cent"));
+        s.Add(Press(Btn.Inventory)); s.Add(Wait(10));
+
         // ---------------- every Heart Piece: the ones out in the world, map by map, and the quests' rewards
         var pieces = new List<(string Map, string Id)>();
+        var flags = new List<string>(); // the flag each piece in the world sets once it's taken
         s.Add(Note("== The Heart Pieces"));
         // the two that only show once something is done: the snowdrift blown away, and the Sleeping Orchard's fruit
         s.Add(Do(a => { a.Save.Set("leaves:fp_drift"); a.Save.Set(Vault.OrchardFlag); }));
@@ -239,8 +251,8 @@ public static partial class TestScripts
             s.Add(Do(a =>
             {
                 var w = W(a);
-                foreach (var p in w.All<Pickup>().Where(p => p.Kind == ItemKind.HeartPiece)) pieces.Add((map, p.Id));
-                foreach (var c in w.All<Chest>().Where(c => c.Item == ItemKind.HeartPiece)) pieces.Add((map, c.Id));
+                foreach (var p in w.All<Pickup>().Where(p => p.Kind == ItemKind.HeartPiece)) { pieces.Add((map, p.Id)); flags.Add("got:" + p.Id); }
+                foreach (var c in w.All<Chest>().Where(c => c.Item == ItemKind.HeartPiece)) { pieces.Add((map, c.Id)); flags.Add("chest:" + c.Id); }
             }));
         }
         s.Add(Check(a =>
@@ -251,6 +263,18 @@ public static partial class TestScripts
         s.Add(Check(a => pieces.All(p => !string.IsNullOrEmpty(p.Id)) && pieces.Select(p => p.Id).Distinct().Count() == pieces.Count
             && Quests.HeartPieceQuests.Distinct().Count() == Quests.HeartPieceQuests.Length, "each Heart Piece has its own id, and each quest gives one once"));
         s.Add(Check(a => pieces.All(p => p.Id != "hp_marsh"), "the marsh's old piece is Fen's to give now, not out in the reeds too"));
+
+        // the Progress page's lists match the world, so moving a piece, shell or stone can't throw its counts off
+        s.Add(Check(a => Completion.HeartPieces.Length == Quests.TotalHeartPieces
+            && Completion.HeartPieces.Where(p => !p.FromQuest).Select(p => p.Flag).OrderBy(f => f).SequenceEqual(flags.OrderBy(f => f))
+            && Completion.HeartPieces.Where(p => p.FromQuest).Select(p => p.Flag).OrderBy(f => f)
+                .SequenceEqual(Quests.HeartPieceQuests.Select(f => f == Mirewood.LanternDone ? "got:hp_marsh" : f).OrderBy(f => f)),
+            "the Progress page lists every Heart Piece in the world, and the one each quest gives (Fen's by the marsh's old id)"));
+        s.Add(Check(a => Completion.HeartPieces.Where(p => !p.FromQuest).All(p => pieces.Any(x => p.Flag.EndsWith(":" + x.Id) && Completion.RowOf(x.Map) == p.Row)), "each Heart Piece is on the Progress page in the land it's found in"));
+        s.Add(Check(a => Completion.MapDungeons.OrderBy(d => d).SequenceEqual(Maps.All.Where(m => Maps.Build(m).Map.MapChest).OrderBy(d => d)), "the Progress page counts a map and compass in every dungeon that has them"));
+        s.Add(Check(a => Shells.All.All(x => Completion.Rows.Contains(Completion.RowOf(x.Map))) && Story.Stones.All(x => Completion.Rows.Contains(Completion.RowOf(x.Map)))
+            && Completion.HeartPieces.All(p => Completion.Rows.Contains(p.Row)), "every find belongs to a row of the Progress page"));
+        s.Add(Check(a => Completion.Percent(new SaveData()) == 0, "a new game is 0 per cent found"));
         return s;
     }
 }

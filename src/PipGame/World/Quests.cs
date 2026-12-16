@@ -22,6 +22,7 @@ public static class Quests
 
     public sealed class Entry
     {
+        public bool Visible;
         public string Title;
         public string Status;
         public bool Done;
@@ -539,14 +540,16 @@ public static class Quests
         return true;
     }
 
-    /// <summary>The quest log shown in the pack.</summary>
-    public static List<Entry> Log(SaveData s)
+    /// <summary>The quest log shown in the pack: the quests Pip has heard of.</summary>
+    public static List<Entry> Log(SaveData s) => All(s).Where(e => e.Visible).ToList();
+
+    /// <summary>Every side quest, heard of or not (the completion tracker counts them all).</summary>
+    public static List<Entry> All(SaveData s)
     {
         var l = new List<Entry>();
         void Add(string title, bool visible, bool done, string todo, string ret, bool have)
         {
-            if (!visible) return;
-            l.Add(new Entry { Title = title, Done = done, Status = done ? "Done!" : have ? ret : todo });
+            l.Add(new Entry { Visible = visible, Title = title, Done = done, Status = done ? "Done!" : have ? ret : todo });
         }
         Add("Tobbin's Lucky Lure", s.Has("q:lure:start") || s.Has("got:lure"), s.Has("q:lure:done"),
             "A goblin took Tobbin's lure towards the ruin hollow.", "Bring the lure back to Tobbin at the village pond.", s.Has("got:lure"));

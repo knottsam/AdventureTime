@@ -292,6 +292,7 @@ public sealed partial class PlayScene
             var pages = new List<string> { "items", "map", "quests" };
             if (S.AnyCharm) pages.Add("charms");
             if (Story.Found(S) > 0) pages.Add("song");
+            pages.Add("progress");
             pages.Add("controls");
             return pages.ToArray();
         }
@@ -304,6 +305,7 @@ public sealed partial class PlayScene
         "quests" => "SIDE QUESTS",
         "charms" => "CHARMS",
         "song" => "OLD SONG",
+        "progress" => "PROGRESS",
         _ => "CONTROLS",
     };
 
@@ -330,6 +332,7 @@ public sealed partial class PlayScene
             case "quests": DrawQuests(sb, size); return;
             case "charms": DrawCharms(sb, size); return;
             case "song": DrawSong(sb, size); return;
+            case "progress": DrawProgress(sb, size); return;
             case "controls": DrawPackControls(sb, size); return;
         }
         var ui = _app.Ui;
@@ -517,6 +520,68 @@ public sealed partial class PlayScene
         string note = found == Story.VerseCount ? (S.Has("visited_vault") ? "The whole song. A door in the Vault of Seasons stands open." : "The whole song, every verse.")
             : "Verses carved on old stones, in every dungeon and in quiet corners of the lands.";
         ui.Font.Draw(sb, ui.Font.Wrap(note, 2, page.Right - 24 - (page.X + 560)), new Vector2(page.X + 560, by - 4), Ui.Soft, 2, false);
+        Hints(sb, page, PageHint, CloseHint);
+    }
+
+    /// <summary>The Progress page: what's been found in each land, and everything together as a percentage.</summary>
+    private void DrawProgress(SpriteBatch sb, Point size)
+    {
+        var ui = _app.Ui;
+        var page = PackFrame(sb, size);
+        var ink = Ui.Ink;
+        var soft = Ui.Soft;
+        var doneInk = new Color(60, 120, 70);
+
+        // left: a row for each land, a column for each kind of find
+        int lx = page.X + 28, y = page.Y + 24;
+        int[] cols = { lx + 390, lx + 480, lx + 570, lx + 660 };
+        void Centre(string text, float x, float ty, Color colour, int scale) =>
+            ui.Font.Draw(sb, text, new Vector2(x - ui.Font.Measure(text, scale).X / 2f, ty), colour, scale, false);
+        string[] heads = { "HEARTS", "SHELLS", "VERSES", "MAPS" };
+        for (int i = 0; i < cols.Length; i++)
+            Centre(heads[i], cols[i], y + 2, Ui.Accent, 2);
+        ui.Rect(sb, new Rectangle(lx, y + 26, cols[^1] + 45 - lx, 2), soft * 0.4f);
+        y += 40;
+        for (int r = 0; r < Completion.Rows.Length; r++)
+        {
+            string row = Completion.Rows[r];
+            bool known = Completion.Known(S, row);
+            if (r % 2 == 1) ui.Round(sb, new Rectangle(lx - 8, y - 6, cols[^1] + 53 - lx, 52), Ui.PaperShade * 0.6f, 6);
+            ui.Font.Draw(sb, known ? Completion.RowName(row) : "???", new Vector2(lx, y + 8), known ? ink : ink * 0.35f, 3, false);
+            var counts = new[] { Completion.Hearts(S, row), Completion.ShellCount(S, row), Completion.Verses(S, row), Completion.MapsAndCompasses(S, row) };
+            for (int i = 0; i < counts.Length; i++)
+            {
+                var c = counts[i];
+                string text = c.Total == 0 ? "-" : $"{c.Found}/{c.Total}";
+                var colour = c.Total == 0 ? soft * 0.4f : c.Complete ? doneInk : known ? ink : ink * 0.35f;
+                Centre(text, cols[i], y + 8, colour, 3);
+            }
+            y += 58;
+        }
+        ui.Font.Draw(sb, ui.Font.Wrap("Maps counts each dungeon's map and compass. Side quests and charms aren't tied to one land, so they're counted on the right.", 2, cols[^1] + 45 - lx),
+            new Vector2(lx, y + 14), soft, 2, false);
+
+        // right: everything together
+        int rx = page.X + 776, rw = page.Right - 28 - rx;
+        ui.Divider(sb, page.X + 752, page.Y + 16, page.Bottom - 64);
+        int ry = ui.Heading(sb, "ALL TOLD", rx, page.Y + 22, rw);
+        int pct = Completion.Percent(S);
+        Centre(pct + "%", rx + rw / 2f, ry + 6, pct == 100 ? doneInk : Ui.Accent, 6);
+        ry += 72;
+        void Total(string what, Completion.Count c, Color fill)
+        {
+            ui.Font.Draw(sb, what, new Vector2(rx, ry), c.Complete ? doneInk : ink, 2, false);
+            string n = $"{c.Found}/{c.Total}";
+            ui.Font.Draw(sb, n, new Vector2(rx + rw - ui.Font.Measure(n, 2).X, ry), c.Complete ? doneInk : ink, 2, false);
+            ui.Bar(sb, new Rectangle(rx, ry + 20, rw, 12), c.Total == 0 ? 0 : c.Found / (float)c.Total, fill);
+            ry += 48;
+        }
+        Total("Heart Pieces", Completion.Hearts(S), new Color(230, 80, 96));
+        Total("Glimmer Shells", Completion.ShellCount(S), new Color(120, 170, 220));
+        Total("Old Song", Completion.Verses(S), Ui.Accent);
+        Total("Maps & compasses", Completion.MapsAndCompasses(S), Ui.Leaf);
+        Total("Side quests", Completion.QuestCount(S), new Color(200, 150, 70));
+        Total("Charms", Completion.Charms(S), new Color(170, 120, 200));
         Hints(sb, page, PageHint, CloseHint);
     }
 

@@ -39,7 +39,7 @@ public sealed class TitleScene : IScene
             {
                 var t = TimeSpan.FromSeconds(sv.PlayTime);
                 string where = sv.Cleared ? "Cleared!" : $"Chapter {sv.Chapter}";
-                _summary = $"{where}   Hearts {sv.MaxHp / 2}   Gems {sv.Gems}   {(int)t.TotalHours}:{t.Minutes:00}";
+                _summary = $"{where}   Hearts {sv.MaxHp / 2}   Gems {sv.Gems}   Found {Completion.Percent(sv)}%   {(int)t.TotalHours}:{t.Minutes:00}";
             }
         }
         _items.Add("New game");
