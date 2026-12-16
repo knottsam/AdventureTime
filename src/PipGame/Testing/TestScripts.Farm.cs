@@ -113,20 +113,24 @@ public static partial class TestScripts
         {
             Wait(30),
             // ---------------- the new ground opens no way round chapter one's barriers
-            Note("== no way round the ice wall or the flooded ford"),
+            Note("== no way round the ice wall, the west rockfall or the flooded ford"),
             Do(a =>
             {
                 a.Save = new SaveData { HasSword = true, HasShield = true, MaxHp = 6, Hp = 6, Chapter = 1 };
+                a.Scene = a.Play;
                 a.Play.Begin("overworld", Maps.NewGameStart, North, false);
             }),
             Wait(30),
             Check(a =>
             {
                 var reach = WalkReach(W(a), Maps.NewGameStart);
-                bool frost = Reaches(reach, W(a), "frostpeak"), moss = Reaches(reach, W(a), "mossbrook");
-                Console.WriteLine($"[farm] chapter one on foot: {reach.Count} tiles, Frostpeak {frost}, Mossbrook {moss}, the farm {reach.Contains(new Point(56, 33))}, the orchard {Reaches(reach, W(a), "orchard")}");
-                return !frost && !moss && reach.Contains(new Point(56, 33)) && Reaches(reach, W(a), "orchard");
-            }, "in chapter one the farm and orchard can be walked to, but not Frostpeak past the ice or Mossbrook past the ford"),
+                bool frost = Reaches(reach, W(a), "frostpeak"), moss = Reaches(reach, W(a), "mossbrook"), cinder = Reaches(reach, W(a), "cinder");
+                Console.WriteLine($"[farm] chapter one on foot: {reach.Count} tiles, Frostpeak {frost}, Mossbrook {moss}, Cinder Peak {cinder}, the farm {reach.Contains(new Point(56, 33))}, the orchard {Reaches(reach, W(a), "orchard")}");
+                return !frost && !moss && !cinder && reach.Contains(new Point(56, 33)) && Reaches(reach, W(a), "orchard");
+            }, "in chapter one the farm and orchard can be walked to, but not Frostpeak past the ice, Cinder Peak past the rockfall or Mossbrook past the ford"),
+            Teleport(4.5f, 26f, -MathHelper.PiOver2),
+            Wait(20),
+            Shot("f_west_rockfall"),
             Chapter3Start("overworld", Maps.NewGameStart, North),
             Wait(30),
             Check(a => W(a).Map.W == Maps.MeadowW && W(a).Map.H == Maps.MeadowH, "the meadow has grown to 68 by 56"),

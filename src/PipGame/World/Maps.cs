@@ -263,10 +263,11 @@ public static class Maps
         m.AddProp(Models.Mushroom, Matrix.CreateTranslation(39.7f, 0, 18.6f), outline: true);
         m.AddProp(Models.Mushroom, Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(42.6f, 0, 17.8f), outline: true);
 
-        // the old west trail to Cinder Peak, blocked by a rockfall until the volcano wakes
+        // the old west trail to Cinder Peak, blocked by a rockfall until the volcano wakes;
+        // the rocks fill the gap in the forest rim (x 0 and 1), so there is no way round them
         m.Fill(0, 25, 9, 26, Tile.Path);
-        E.Add(new CrackedWall("ow_westrock_a", new Vector2(3.5f, 25.5f), false, true));
-        E.Add(new CrackedWall("ow_westrock_b", new Vector2(3.5f, 26.5f), false, true));
+        E.Add(new CrackedWall("ow_westrock_a", new Vector2(1.5f, 25.5f), false, true));
+        E.Add(new CrackedWall("ow_westrock_b", new Vector2(1.5f, 26.5f), false, true));
         m.Warps.Add(new Warp { Area = new Rectangle(0, 25, 1, 2), TargetMap = "cinder", TargetPos = Cinder.EntryPos, TargetFacing = -MathHelper.PiOver2 });
         E.Add(new SignPost(C(7, 24), "WEST: Cinder Peak\nThe old volcano. Sleeping, they say."));
 
