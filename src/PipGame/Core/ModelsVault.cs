@@ -69,7 +69,8 @@ public static partial class Models
 public static partial class Models
 {
     // the vault's four wing guardians (+Z is forward)
-    public static Mesh ThornrootBase, ThornrootPetal, ThornrootHeart, SlagHead, SlagHeadCracked, SlagSegment, SlagMound, HollowhatBody, HollowhatHat;
+    public static Mesh ThornrootBase, ThornrootPetal, ThornrootHeart, SlagHead, SlagHeadCracked, SlagSegment, SlagMound, HollowhatHat;
+    public static RigModel HollowhatRig;
 
     private static void BuildGuardians()
     {
@@ -136,29 +137,68 @@ public static partial class Models
         b.SetColor(glow).Sphere(V(-0.25f, 0.08f, -0.2f), V(0.14f, 0.06f, 0.12f), 6, 3);
         SlagMound = b.Build();
 
-        // Old Hollowhat: a hollow log body on a stake, straw arms and a sackcloth face; and its great pointed hat
-        b = new MeshBuilder();
-        b.SetColor(new Color(110, 84, 60)).Box(V(0, 0.2f, 0), V(0.12f, 0.4f, 0.12f));
-        b.SetColor(new Color(140, 100, 66)).Cylinder(V(0, 0.35f, 0), 0.42f, 0.36f, 0.85f, 9);
-        b.SetColor(new Color(40, 28, 24)).Cylinder(V(0, 0.55f, 0.32f), 0.15f, 0.15f, 0.3f, 7);
-        b.SetColor(new Color(200, 170, 90));
-        foreach (float x in new[] { -1f, 1f })
+        // Old Hollowhat (faces +Z), on the rig: a hollow log body on two straw-bound stick legs, straw arms,
+        // a sackcloth head with a face that can go wide-eyed, and its great pointed hat (a part of its own,
+        // and the same hat as a loose mesh for when the wind has it)
+        void Hat(MeshBuilder hb, float y)
         {
-            b.Box(V(0.62f * x, 1.0f, 0), V(0.55f, 0.1f, 0.1f));
-            b.Pyramid(V(0.88f * x, 1.0f, 0), new Vector2(0.14f, 0.14f), V(1.12f * x, 0.92f, 0.06f));
+            hb.SetColor(new Color(150, 80, 50)).Cylinder(V(0, y, 0), 0.95f, 0.9f, 0.08f, 14);
+            hb.SetColor(new Color(170, 92, 56)).Cylinder(V(0, y + 0.08f, 0), 0.42f, 0.32f, 0.22f, 10);
+            hb.SetColor(new Color(240, 190, 80)).Cylinder(V(0, y + 0.08f, 0), 0.44f, 0.44f, 0.1f, 10);
+            hb.SetColor(new Color(170, 92, 56)).Pyramid(V(0, y + 0.3f, 0), new Vector2(0.62f, 0.62f), V(0.15f, y + 1.15f, -0.2f));
+            hb.SetColor(new Color(232, 118, 62)).Box(V(0.45f, y + 0.13f, 0.3f), V(0.25f, 0.04f, 0.12f));
         }
-        b.SetColor(new Color(210, 186, 140)).Sphere(V(0, 1.3f, 0), V(0.34f, 0.32f, 0.32f), 9, 5);
-        b.SetColor(new Color(40, 28, 24)).Box(V(-0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
-        b.SetColor(new Color(40, 28, 24)).Box(V(0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
-        b.SetColor(new Color(40, 28, 24)).Box(V(0, 1.18f, 0.3f), V(0.24f, 0.05f, 0.04f));
-        HollowhatBody = b.Build();
-        b = new MeshBuilder();
-        b.SetColor(new Color(150, 80, 50)).Cylinder(V(0, 0, 0), 0.95f, 0.9f, 0.08f, 14);
-        b.SetColor(new Color(170, 92, 56)).Cylinder(V(0, 0.08f, 0), 0.42f, 0.32f, 0.22f, 10);
-        b.SetColor(new Color(240, 190, 80)).Cylinder(V(0, 0.08f, 0), 0.44f, 0.44f, 0.1f, 10);
-        b.SetColor(new Color(170, 92, 56)).Pyramid(V(0, 0.3f, 0), new Vector2(0.62f, 0.62f), V(0.15f, 1.15f, -0.2f));
-        b.SetColor(new Color(232, 118, 62)).Box(V(0.45f, 0.13f, 0.3f), V(0.25f, 0.04f, 0.12f));
-        HollowhatHat = b.Build();
+        Mesh HPart(Action<MeshBuilder> build) { var mb = new MeshBuilder(); build(mb); return mb.Build(); }
+        var straw = new Color(200, 170, 90);
+        var stick = new Color(110, 84, 60);
+        var hole = new Color(40, 28, 24);
+        var hh = new RigModel();
+        hh.Add("body", HPart(s =>
+        {
+            s.SetColor(new Color(140, 100, 66)).Cylinder(V(0, 0.35f, 0), 0.42f, 0.36f, 0.85f, 9);
+            s.SetColor(hole).Cylinder(V(0, 0.55f, 0.32f), 0.15f, 0.15f, 0.3f, 7);                 // the knothole
+            s.SetColor(new Color(118, 84, 56)).Cylinder(V(0, 0.78f, 0), 0.43f, 0.43f, 0.06f, 9);   // a band of bark
+            s.SetColor(straw).Pyramid(V(-0.2f, 1.18f, 0.05f), new Vector2(0.12f, 0.1f), V(-0.32f, 1.32f, 0.12f)); // straw poking out at the neck
+            s.SetColor(straw).Pyramid(V(0.22f, 1.18f, -0.02f), new Vector2(0.12f, 0.1f), V(0.34f, 1.3f, -0.1f));
+        }), V(0, 0.4f, 0));
+        foreach (var (name, x) in new[] { ("legL", -1f), ("legR", 1f) })
+            hh.Add(name, HPart(s =>
+            {
+                s.SetColor(stick).Box(V(0.15f * x, 0.2f, 0), V(0.08f, 0.44f, 0.08f));
+                s.SetColor(straw).Cylinder(V(0.15f * x, 0.24f, 0), 0.07f, 0.07f, 0.06f, 6);        // a binding of straw
+                s.SetColor(straw).Pyramid(V(0.15f * x, 0.05f, 0.02f), new Vector2(0.16f, 0.14f), V(0.15f * x, -0.02f, 0.16f)); // a tuft for a foot
+            }), V(0.15f * x, 0.42f, 0), "body");
+        foreach (var (name, x) in new[] { ("armL", -1f), ("armR", 1f) })
+            hh.Add(name, HPart(s =>
+            {
+                s.SetColor(straw).Box(V(0.62f * x, 1.0f, 0), V(0.55f, 0.1f, 0.1f));
+                s.SetColor(stick).Cylinder(V(0.5f * x, 0.96f, 0), 0.065f, 0.065f, 0.08f, 6);       // tied at the elbow
+                s.SetColor(straw).Pyramid(V(0.88f * x, 1.0f, 0), new Vector2(0.14f, 0.14f), V(1.12f * x, 0.92f, 0.06f));
+                s.SetColor(straw).Pyramid(V(0.88f * x, 1.0f, 0), new Vector2(0.1f, 0.1f), V(1.08f * x, 1.1f, -0.04f));
+            }), V(0.34f * x, 1.0f, 0), "body");
+        hh.Add("acorn", HPart(s =>
+        {
+            // the acorn it holds up before a volley
+            s.SetColor(new Color(150, 96, 48)).Sphere(V(1.06f, 1.02f, 0.06f), V(0.12f, 0.15f, 0.12f), 7, 5);
+            s.SetColor(new Color(96, 70, 44)).Sphere(V(1.06f, 1.12f, 0.06f), V(0.13f, 0.07f, 0.13f), 7, 3);
+            s.SetColor(new Color(96, 70, 44)).Box(V(1.06f, 1.21f, 0.06f), V(0.03f, 0.07f, 0.03f));
+        }), V(1.06f, 1.02f, 0.06f), "armR");
+        hh.Add("head", HPart(s =>
+        {
+            s.SetColor(new Color(210, 186, 140)).Sphere(V(0, 1.3f, 0), V(0.34f, 0.32f, 0.32f), 9, 5);
+            s.SetColor(new Color(170, 140, 96)).Box(V(0, 1.12f, 0), V(0.3f, 0.06f, 0.3f));          // tied off at the neck
+            s.SetColor(new Color(150, 120, 84)).Box(V(0.22f, 1.42f, 0.24f), V(0.02f, 0.12f, 0.02f)); // a stitched patch
+            s.SetColor(new Color(150, 120, 84)).Box(V(0.22f, 1.42f, 0.24f), V(0.12f, 0.02f, 0.02f));
+        }), V(0, 1.12f, 0), "body");
+        hh.Add("eyes", HPart(s =>
+        {
+            s.SetColor(hole).Box(V(-0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
+            s.SetColor(hole).Box(V(0.12f, 1.36f, 0.3f), V(0.1f, 0.1f, 0.04f));
+        }), V(0, 1.36f, 0.3f), "head");
+        hh.Add("mouth", HPart(s => s.SetColor(hole).Box(V(0, 1.18f, 0.3f), V(0.24f, 0.05f, 0.04f))), V(0, 1.18f, 0.3f), "head");
+        hh.Add("hat", HPart(s => Hat(s, 1.55f)), V(0, 1.55f, 0), "head");
+        HollowhatRig = hh;
+        HollowhatHat = HPart(s => Hat(s, 0));
 
         BuildRimefang();
     }

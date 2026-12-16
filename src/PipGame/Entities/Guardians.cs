@@ -388,13 +388,19 @@ public sealed class Slagwyrm : Guardian
 /// strike while it's reeling. If it gets back to its hat, it's armoured again. At half health it
 /// scurries faster and flings five acorns at once.
 /// </summary>
-public sealed class Hollowhat : Guardian
+public sealed class Hollowhat : Guardian, IPosable
 {
     public bool Hatted = true;
     public Vector2 HatPos;
     private Vector2 _hatFrom, _hatTo;
-    private float _hatFly = 1, _hop, _throw = 2f;
+    private float _hatFly = 1, _hop, _throw = 2f, _fling, _flinch;
     private int _dazeHits;
+
+    // the rig, and the part numbers it uses
+    private readonly Rig _rig = new(Models.HollowhatRig);
+    private static readonly int Body = Models.HollowhatRig["body"], LegL = Models.HollowhatRig["legL"], LegR = Models.HollowhatRig["legR"],
+        ArmL = Models.HollowhatRig["armL"], ArmR = Models.HollowhatRig["armR"], Head = Models.HollowhatRig["head"],
+        Eyes = Models.HollowhatRig["eyes"], Mouth = Models.HollowhatRig["mouth"], HatPart = Models.HollowhatRig["hat"], Acorn = Models.HollowhatRig["acorn"];
 
     public Hollowhat(Vector2 pos) : base(pos, 8)
     {
@@ -450,6 +456,7 @@ public sealed class Hollowhat : Guardian
 
     protected override void OnHurt(Hit hit)
     {
+        _flinch = 0.3f;
         // two blows and it shakes itself awake
         if (++_dazeHits >= 2) Stun = 0.01f;
     }
@@ -493,25 +500,148 @@ public sealed class Hollowhat : Guardian
                 var d = Vector2.Transform(aim, Matrix.CreateRotationZ(off));
                 W.Add(new EnemyShot(this, d, 6f, EnemyShot.Kind.Rock, 1) { Pos = Pos + d * 0.7f });
             }
+            _fling = 0.3f;
             PlaySound("throw");
         }
+    }
+
+    public override void Update(float dt)
+    {
+        base.Update(dt);
+        Animate(dt);
+    }
+
+    // ------------------------------------------------------------------ poses
+    private enum Look { Asleep, Hop, Windup, Throw, Startled, Scurry, Dazed, Hurt, Dying }
+
+    public IReadOnlyList<string> Poses { get; } = Enum.GetNames<Look>().Select(n => n.ToLowerInvariant()).ToArray();
+    public string GalleryPose { get; set; }
+
+    /// <summary>How long before a volley the throwing arm draws back: only a tell, the volley's timing is unchanged.</summary>
+    private const float WindupTime = 0.45f;
+
+    private Look Current()
+    {
+        if (GalleryPose != null) return Enum.Parse<Look>(GalleryPose, true);
+        if (Dying) return Look.Dying;
+        if (!Awake) return Look.Asleep;
+        if (Stun > 0) return _flinch > 0 ? Look.Hurt : Look.Dazed;
+        if (!Hatted) return HatFlying ? Look.Startled : Look.Scurry;
+        if (_fling > 0) return Look.Throw;
+        return _throw < WindupTime ? Look.Windup : Look.Hop;
+    }
+
+    private void Animate(float dt)
+    {
+        _fling = MathF.Max(0, _fling - dt);
+        _flinch = MathF.Max(0, _flinch - dt);
+        var look = Current();
+        float t = GalleryPose != null ? 0.35f : W.Time;
+        float ph = GalleryPose != null ? 1.2f : _hop;
+        float s = MathF.Abs(MathF.Sin(ph)); // how high in its hop
+        var g = _rig.Target.Clear();
+        float rate = 14;
+
+        switch (look)
+        {
+            case Look.Asleep:
+                // slumped on its sticks, head on its chest, arms hanging, the hat tipped down over its eyes
+                g.Move(Body, y: -0.08f).Set(Body, 0.12f).Move(Body, y: MathF.Sin(t * 1.4f) * 0.01f);
+                g.Set(LegL, -0.12f).Set(LegR, -0.12f);
+                g.Set(ArmL, 0.1f, 0, 1.15f).Set(ArmR, 0.1f, 0, -1.15f);
+                g.Set(Head, 0.55f, 0, 0.12f).Set(HatPart, 0.3f);
+                g.Scale(Eyes, 1, 0.2f, 1);
+                rate = 6;
+                break;
+            case Look.Hop:
+            case Look.Windup:
+            case Look.Throw:
+                // hopping after Pip: up on each bound, sticks tucked, arms flapping, the hat a beat behind
+                g.Move(Body, y: s * 0.25f);
+                g.Set(LegL, -0.5f * s, 0, -0.15f * s).Set(LegR, -0.3f * s, 0, 0.15f * s);
+                g.Set(ArmL, 0, 0, -0.25f - 0.45f * s).Set(ArmR, 0, 0, 0.25f + 0.45f * s);
+                g.Set(Head, -0.06f * s, 0, MathF.Sin(ph) * 0.08f).Set(HatPart, -0.12f * s, 0, -MathF.Sin(ph) * 0.07f);
+                if (look == Look.Windup)
+                {
+                    // the right arm stretched up and back past the brim with an acorn in its fist, body turned away,
+                    // hat pushed back on a squint: the tell that a volley is coming
+                    g.Add(Body, -0.12f, -0.35f).Set(ArmR, -0.2f, 0.35f, 1.1f).Scale(ArmR, 1.6f, 1.1f, 1.1f).Set(ArmL, 0, -0.3f, -0.35f);
+                    g.Set(HatPart, -0.3f).Scale(Eyes, 1.1f, 0.55f, 1);
+                    rate = 18;
+                }
+                else if (look == Look.Throw)
+                {
+                    // the arm flung through, body turned into it
+                    g.Add(Body, y: 0.3f).Set(ArmR, 0.2f, -1.25f, 0.15f).Set(ArmL, 0, 0.4f, -0.5f);
+                    g.Scale(Mouth, 0.7f, 2.2f, 1);
+                    rate = 30;
+                }
+                break;
+            case Look.Startled:
+                // the hat gone in a gust: jolted upright, arms flung up, eyes and mouth wide
+                g.Move(Body, y: 0.18f).Set(Body, -0.18f);
+                g.Set(LegL, 0.2f, 0, -0.25f).Set(LegR, 0.2f, 0, 0.25f);
+                g.Set(ArmL, -0.2f, 0, -1.1f + MathF.Sin(t * 30) * 0.08f).Set(ArmR, -0.2f, 0, 1.1f - MathF.Sin(t * 30) * 0.08f);
+                g.Set(Head, -0.35f);
+                g.Scale(Eyes, 1.5f, 1.7f, 1).Scale(Mouth, 0.6f, 3.4f, 1);
+                rate = 28;
+                break;
+            case Look.Scurry:
+                // pattering after the hat, leant right over, arms out in front grabbing for it
+                g.Set(Body, 0.38f).Move(Body, y: s * 0.07f);
+                g.Set(LegL, MathF.Sin(ph * 2) * 0.85f).Set(LegR, -MathF.Sin(ph * 2) * 0.85f);
+                g.Set(ArmL, -0.25f, 0.95f, -0.35f + MathF.Sin(ph * 2) * 0.25f).Set(ArmR, -0.25f, -0.95f, 0.35f + MathF.Sin(ph * 2) * 0.25f);
+                g.Set(Head, -0.3f, 0, MathF.Sin(ph) * 0.1f);
+                g.Scale(Eyes, 1.25f, 1.3f, 1).Scale(Mouth, 0.8f, 1.8f, 1);
+                rate = 20;
+                break;
+            case Look.Dazed:
+            case Look.Hurt:
+                // hooked and reeling: listing over, head lolling, arms gone limp
+                g.Set(Body, 0.05f, 0, 0.35f + MathF.Sin(t * 3) * 0.06f);
+                g.Set(LegL, 0.15f, 0, 0.1f).Set(LegR, -0.1f, 0, 0.2f);
+                g.Set(ArmL, 0.2f, 0, 0.7f + MathF.Sin(t * 4) * 0.1f).Set(ArmR, -0.1f, 0, -0.35f - MathF.Sin(t * 4 + 1) * 0.1f);
+                g.Set(Head, 0.3f, 0, 0.4f + MathF.Sin(t * 3 + 0.5f) * 0.12f);
+                g.Scale(Eyes, 1.2f, 0.35f, 1).Scale(Mouth, 1, 1.5f, 1);
+                if (look == Look.Hurt)
+                {
+                    // a blow knocks it back a moment: straw everywhere
+                    g.Add(Body, -0.3f).Add(Head, -0.35f).Add(ArmL, 0, 0, -0.9f).Add(ArmR, 0, 0, 0.9f);
+                    g.Scale(Eyes, 1.5f, 1.5f, 1);
+                    rate = 30;
+                }
+                break;
+            case Look.Dying:
+                // toppling slowly back off its sticks, arms out
+                g.Move(Body, y: -0.25f).Set(Body, -1.1f, 0, 0.2f);
+                g.Set(LegL, 0.6f, 0, -0.3f).Set(LegR, 0.4f, 0, 0.3f);
+                g.Set(ArmL, 0, 0, -0.6f).Set(ArmR, 0, 0, 0.5f);
+                g.Set(Head, -0.2f, 0, 0.35f);
+                g.Scale(Eyes, 1.1f, 0.2f, 1);
+                rate = 3;
+                break;
+        }
+        if (GalleryPose != null) _rig.Snap();
+        else _rig.Ease(dt, rate);
+        // the hat is worn or it's off, no easing between: in play by whether it's on, in the gallery by the pose
+        bool hatOn = GalleryPose != null ? look is Look.Asleep or Look.Hop or Look.Windup or Look.Throw : Hatted;
+        _rig.Now.Size[HatPart] = hatOn ? Vector3.One : Vector3.Zero;
+        // the acorn only in the wind-up, kept its own size however far the arm holding it is stretched
+        var arm = _rig.Now.Size[ArmR];
+        _rig.Now.Size[Acorn] = look == Look.Windup ? new Vector3(1 / arm.X, 1 / arm.Y, 1 / arm.Z) : Vector3.Zero;
     }
 
     public override void Draw(Renderer3D r)
     {
         Shadow(r, 0.7f);
-        float hop = MathF.Abs(MathF.Sin(_hop)) * (Hatted ? 0.25f : 0.12f);
-        var root = Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Stun > 0 ? 0 : hop, Pos.Y);
-        r.Draw(Models.HollowhatBody, Stun > 0 ? Matrix.CreateRotationZ(0.35f) * root : root, flash: Flash);
-        if (Hatted)
-            r.Draw(Models.HollowhatHat, Matrix.CreateTranslation(0, 1.55f, 0) * root, flash: Flash);
-        else
+        _rig.Draw(r, Root(), Flash);
+        if (!Hatted)
         {
             float arc = _hatFly < 1 ? MathF.Sin(_hatFly * MathHelper.Pi) * 2f : 0;
             r.DrawShadow(new Vector3(HatPos.X, 0, HatPos.Y), 0.6f);
             r.Draw(Models.HollowhatHat, Matrix.CreateRotationY(W.Time * (_hatFly < 1 ? 9 : 0.5f)) * Matrix.CreateTranslation(HatPos.X, arc, HatPos.Y));
         }
-        if (Stun > 0) Stars(r, 1.6f);
+        if (Current() is Look.Dazed or Look.Hurt) Stars(r, 1.6f);
     }
 }
 

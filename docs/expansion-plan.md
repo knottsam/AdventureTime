@@ -26,7 +26,7 @@ What is thin:
 2. **The dungeons are mostly linear.** In the 9-room dungeons each room holds one puzzle and the key route rarely doubles back. Only the Sanctum (tide) and the Vault (seasons) have state that changes the whole dungeon, and only the Sanctum has a mini-boss.
 3. **The story is told in endings and village lines.** Corvin appears from chapter three. His motive ("Nothing ever came when I called") arrives only in the last scene, with nothing earlier to set it up.
 4. **There is little to do apart from fighting and puzzles.** There are no mini-games, nowhere to spend gems after the shop and the Ember Blade, and nothing to do after the game but walk round.
-5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper were each drawn as one rigid mesh that only bobbed, squashed or tilted, and Rimefang, meant to be a great white wolf, read as a polar bear; step 1b rebuilt all three on a rig (done). Old Hollowhat, Slagwyrm and Dredgemaw are still stiff. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
+5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper were each drawn as one rigid mesh that only bobbed, squashed or tilted, and Rimefang, meant to be a great white wolf, read as a polar bear; step 1b rebuilt all three on a rig (done). Old Hollowhat was rebuilt on the rig too (2026-12-16); Slagwyrm and Dredgemaw are still stiff. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
 
 ## Where the expansion stands (2026-12-16)
 
@@ -56,7 +56,7 @@ Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Fa
 1. **Play-test** everything in the list above, and fix what turns up (reproduce each bug in a test first).
 2. **The other four small caves** (Icicle Grotto, the Smoke Hole, Gust Hollow and Glowworm Grotto), grown like Foxglove: a two-by-two loop, one small key, a new rigged guardian each (see Foxglove Cave under Phase 3 for the full recipe). Start only after Sam has played Foxglove.
 3. **The rest of step 4 of the suggested order:** fishing (the completion tracker is done). Then step 6 (chapter interludes and villager arcs), step 7 and step 8.
-4. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
+4. **Phase 5's remaining animation** (Slagwyrm, Dredgemaw, ordinary foes; Old Hollowhat is done) at any point as a change of pace.
 
 ## Phase 0: play-test what exists (done)
 
@@ -188,7 +188,7 @@ Every model is built in code from spheres, boxes and pyramids, and animated by m
 | **Rimefang** (done) | one mesh; reads as a bear | rebuild as a wolf: leaner, longer body, longer legs, a long snout, tall ears, a big bushy tail. Four legs in a trot cycle, a low crouch with the tail stiff before the lunge, a skid on the ice when it misses, its head shaking when dazed on the shield |
 | **Snapjaw** (done) | one mesh, separate flipped mesh | legs paddling as it walks, the head pulling back into the shell before a charge, legs waving when flipped, the jaw snapping |
 | **Gulper** (done) | body and tongue; squash and stretch | back legs that fold and kick out on the leap, a throat that puffs while he's winded, eyes that blink |
-| **Old Hollowhat** | body and hat; hops | straw arms swinging, a scurrying run after its hat, a startled pose when the hat blows off |
+| **Old Hollowhat** (done) | body and hat; hops | straw arms swinging, a scurrying run after its hat, a startled pose when the hat blows off; built with two stick legs for the run and an acorn held up past the brim as the tell before a volley |
 | **Slagwyrm, Dredgemaw** | segments | a jaw that opens to spit or swallow, segments that ripple in a wave instead of following the head stiffly |
 | **Gravelmaw, Shiverclaw, Corvin, Stormwing, Thornroot** | already in parts | smaller touches: wind-ups and hurt poses, blending between states |
 
@@ -235,7 +235,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 | 7 | Mirror Shield, charm bracelet, the remaining mini-games | medium |
 | 8 | Post-game: the Year's Trial, Corvin's apology errand | medium |
 
-Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
+Step 1b is done. The rest of Phase 5 (Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
 Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. Step 2 is done too, and so is step 4's completion tracker. The next step is to play-test them all, then the other four caves and fishing.
 
