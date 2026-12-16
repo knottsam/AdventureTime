@@ -219,6 +219,7 @@ public static partial class TestScripts
             Check(a => a.Save.Has("door:w_lockA"), "locked door A opened"),
             PathTo(G(1, 2, 0.3f, 5.5f), 300, 0.3f),
             PathTo(G(0, 2, 13.5f, 5.2f), 300, 0.1f),
+            Do(a => { foreach (var b in W(a).All<Bat>().Where(b => W(a).InCurrentRoom(b.Pos))) b.Dead = true; }), // (a bat can knock Pip off the narrow bridge as it winds up, as the spire's random sequence falls)
             Gust(North), Wait(10),
             Check(a => W(a).TileAt(G(0, 2, 8.5f, 5.5f)) == Tile.Bridge, "pinwheel lowers the bridge"),
             Shot("s_timed_bridge"),

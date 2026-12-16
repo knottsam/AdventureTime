@@ -74,7 +74,10 @@ public static partial class TestScripts
 
     private static List<Step> LoftTour()
     {
-        int kHp = 0;
+        int kHp = 0, gems = 0;
+        bool loftWest = false;
+        var gal = SpireLoft.Gallery; // (in the first floor's top-left cell, so its tiles are numbered as the map's)
+        bool GWest(PipApp a) => SpireLoft.West(a.Save, SpireLoft.GalleryFlag);
         var hall = SpireLoft.Hall;
         bool Reach(PipApp a, int x, int y) => TrapSearch.LastReach.Contains(new Point(x, y));
         return new List<Step>
@@ -176,12 +179,64 @@ public static partial class TestScripts
             Check(a => a.Save.Has("compass:windspire"), "Pip has the COMPASS"),
             KeepHeroAlive(false),
 
+            // ---------------- the windward gallery, on the first floor, with a wind of its own
+            Note("== the windward gallery"),
+            Do(a => { loftWest = SpireLoft.West(a.Save); gems = a.Save.Gems; }),
+            Do(a => a.Play.WarpTo("windspire", K(gal, 7.5f, 9.5f), North)), Wait(60), // down from the loft: warped, as a teleport across floors would slide
+            Check(a => W(a).CurrentRoom == gal && W(a).Map.FloorOf(gal).Name == "1F" && W(a).Map[gal.X * 16 + 7, gal.Y * 12 + 11] == Tile.Floor, "north of the leaf store, through a door in its north wall"),
+            Check(a => !GWest(a) && WT(a, gal, 10, 8) == Tile.Windway && WT(a, gal, 10, 1) == Tile.Sky && WT(a, gal, 5, 1) == Tile.Windway, "its wind blows east: the low gap east and the gap west hold, the high gap east doesn't"),
+            Check(a =>
+            {
+                TrapSearch.Find(W(a), K(gal, 7.5f, 9.5f), jump: true);
+                return Reach(a, 13, 7) && !Reach(a, 7, 2) && !Reach(a, 2, 2);
+            }, "east, the door reaches the east ledge, not the north landing or the west ledge, even with the feather"),
+            Do(a => { foreach (var b in W(a).All<Bat>()) if (W(a).Map.RoomOf(b.Pos) == gal) b.Dead = true; }),
+            Drawn(4), Shot("gallery-east"),
+            PathTo(K(gal, 13.5f, 7.5f), 600),
+            GustVane("w_vaneG2", true),
+            Check(a => GWest(a) && WT(a, gal, 10, 8) == Tile.Sky && WT(a, gal, 10, 1) == Tile.Windway && WT(a, gal, 5, 1) == Tile.Sky, "on the east ledge, its vane swings the gallery's wind west"),
+            Check(a => SpireLoft.West(a.Save) == loftWest && WT(a, hall, 10, 5) == (loftWest ? Tile.Sky : Tile.Windway), "the loft's wind never stirs"),
+            PathTo(K(gal, 7.5f, 2.5f), 600),
+            Check(a => W(a).Map.RoomOf(P(a).Pos) == gal && P(a).Pos.Y < gal.Y * 12 + 5 && P(a).State == Player.St.Normal, "over the high gap to the north landing"),
+            Drawn(4), Shot("gallery-landing"),
+            GustVane("w_vaneG3", false),
+            Check(a => !GWest(a) && WT(a, gal, 5, 1) == Tile.Windway && WT(a, gal, 10, 1) == Tile.Sky, "the landing's vane swings it east: the gap west holds, the way back lets go"),
+            PathTo(K(gal, 2.5f, 2.6f), 600),
+            OpenChest(K(gal, 2.5f, 2.4f), North),
+            Check(a => a.Save.Has("chest:" + SpireLoft.GalleryChest) && a.Save.Gems > gems, "a gem hoard on the west ledge"),
+            Drawn(4), Shot("gallery-hoard"),
+            // and back: to the landing, a gust west over the chasm at the west ledge's vane, the high gap, swing it east, home
+            PathTo(K(gal, 7.5f, 3.5f), 600),
+            Until(a => P(a).State == Player.St.Normal, 120, "Pip steady on the landing"),
+            Do(a => { P(a).Pos = K(gal, 7.4f, 4.5f); P(a).Facing = Entity.AngleOf(new Vector2(-1, 0)); P(a).StopMomentum(); }),
+            Wait(4), Press(Btn.Item), Wait(40),
+            Check(a => GWest(a) && W(a).All<WindVane>().First(v => v.Id == "w_vaneG4").Turns == 1, "a gust carries over the chasm and swings it west at the west ledge's vane"),
+            PathTo(K(gal, 13.5f, 3.5f), 600),
+            GustVane("w_vaneG2", false),
+            Check(a => !GWest(a) && WT(a, gal, 10, 8) == Tile.Windway, "and east again on the east ledge"),
+            PathTo(K(gal, 7.5f, 9.5f), 600),
+            Check(a => P(a).Pos.Y > K(gal, 0, 9).Y && P(a).State == Player.St.Normal && SpireLoft.West(a.Save) == loftWest, "back by the door, and the loft's wind never stirred"),
+
             // ---------------- it all keeps
             Note("== a reload"),
-            Do(a => SpireLoft.SetWest(W(a), true)),
+            Do(a => { SpireLoft.SetWest(W(a), true); SpireLoft.SetWest(W(a), true, flag: SpireLoft.GalleryFlag); }),
             Do(a => a.Play.WarpTo("windspire", Maps.DefaultSpawn("windspire"), North)),
             Wait(60),
             Check(a => WT(a, hall, 4, 8) == Tile.Windway && WT(a, hall, 10, 5) == Tile.Sky, "the wind is as it was left"),
+            Check(a => GWest(a) && WT(a, gal, 10, 1) == Tile.Windway && WT(a, gal, 10, 8) == Tile.Sky && WT(a, gal, 5, 1) == Tile.Sky, "and so is the gallery's"),
+            Check(a =>
+            {
+                var traps = TrapSearch.Find(W(a), K(gal, 7.5f, 9.5f), jump: true); // from inside: the hub's gate isn't opened in this script
+                foreach (var t in traps) Console.WriteLine($"[loft] gallery west: {t}");
+                return traps.Count == 0 && !Reach(a, 13, 7) && !Reach(a, 7, 2);
+            }, "the gallery in a west wind: the door's end alone, no traps, even with the feather"),
+            Do(a => SpireLoft.SetWest(W(a), false, flag: SpireLoft.GalleryFlag)),
+            Check(a =>
+            {
+                var traps = TrapSearch.Find(W(a), K(gal, 7.5f, 9.5f), jump: true);
+                foreach (var t in traps) Console.WriteLine($"[loft] gallery east: {t}");
+                return traps.Count == 0;
+            }, "the gallery in an east wind, no traps"),
             Check(a => Kestrel(a) == null && W(a).All<Stairs>().All(s => s.Open), "no kestrel comes back, and the stairs stay open"),
             Check(a =>
             {

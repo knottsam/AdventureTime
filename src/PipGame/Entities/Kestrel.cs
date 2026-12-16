@@ -5,14 +5,17 @@ using PipGame.World;
 namespace PipGame.Entities;
 
 /// <summary>
-/// A wind vane in the Windmill Spire's loft: a tall pole whose pennant streams the way the floor's wind blows. A gust
-/// from the Gale Fan blowing east or west across it swings the whole loft's wind that way (see <see cref="SpireLoft"/>).
+/// A wind vane in the Windmill Spire: a tall pole whose pennant streams the way its wind blows. A gust from the Gale Fan
+/// blowing east or west across it swings that wind that way (see <see cref="SpireLoft"/>): the whole loft's, or for the
+/// vanes in the first floor's windward gallery, the gallery's own.
 /// </summary>
 public sealed class WindVane : Entity
 {
     public readonly string Id;
     /// <summary>The great vane on the landing, drawn bigger.</summary>
     public bool Great;
+    /// <summary>Which wind it swings: the loft's, unless it stands in the windward gallery.</summary>
+    public string Flag = SpireLoft.WestFlag;
     public int Turns;
     private float _yaw, _flutter;
 
@@ -24,7 +27,7 @@ public sealed class WindVane : Entity
         Radius = 0.4f;
     }
 
-    public override void Added() => _yaw = SpireLoft.West(W.Save) ? MathHelper.Pi : 0;
+    public override void Added() => _yaw = SpireLoft.West(W.Save, Flag) ? MathHelper.Pi : 0;
 
     /// <summary>A gust from the fan: east or west, the wind swings to blow that way.</summary>
     public void Blow(Vector2 dir)
@@ -32,15 +35,15 @@ public sealed class WindVane : Entity
         _flutter = 1;
         if (MathF.Abs(dir.X) < 0.5f) return; // blown along its pole: it only shivers
         bool west = dir.X < 0;
-        if (west == SpireLoft.West(W.Save)) return; // the wind already blows that way
+        if (west == SpireLoft.West(W.Save, Flag)) return; // the wind already blows that way
         Turns++;
         PlaySound("switch");
-        SpireLoft.SetWest(W, west);
+        SpireLoft.SetWest(W, west, flag: Flag);
     }
 
     public override void Update(float dt)
     {
-        float target = SpireLoft.West(W.Save) ? MathHelper.Pi : 0;
+        float target = SpireLoft.West(W.Save, Flag) ? MathHelper.Pi : 0;
         _yaw += MathHelper.WrapAngle(target - _yaw) * MathF.Min(1, dt * 3);
         _flutter = MathF.Max(0, _flutter - dt);
     }
@@ -376,8 +379,9 @@ public sealed class GreatKestrel : Enemy, IBoss, IPosable
 }
 
 /// <summary>
-/// The loft's wind made visible: streaks racing along the gaps the wind holds up, wisps idling over those it doesn't,
-/// and the odd streak across whatever room of the loft Pip is in, all running the way the wind blows.
+/// The spire's winds made visible: streaks racing along the gaps a wind holds up, wisps idling over those it doesn't,
+/// and the odd streak across whatever windy room Pip is in (the loft's, or the windward gallery), all running the way
+/// that room's wind blows.
 /// </summary>
 public sealed class LoftWinds : Entity
 {
@@ -390,8 +394,9 @@ public sealed class LoftWinds : Entity
     public override void Update(float dt)
     {
         var room = W.CurrentRoom;
-        if (!SpireLoft.Cells.Contains((room.X, room.Y))) return;
-        bool west = SpireLoft.West(W.Save);
+        var flag = SpireLoft.FlagOf(room);
+        if (flag == null || !SpireLoft.Held.TryGetValue(flag, out var gaps)) return;
+        bool west = SpireLoft.West(W.Save, flag);
         var dir = new Vector3(west ? -1 : 1, 0, 0);
         var rng = W.Rng;
         void Streak(float x, float y, float h, float speed, float life, float size, Color c) => W.Particles.Add(new Particle
@@ -404,7 +409,7 @@ public sealed class LoftWinds : Entity
             MaxLife = life,
             Gravity = 0,
         });
-        foreach (var (list, held) in new[] { (SpireLoft.HeldEast, !west), (SpireLoft.HeldWest, west) })
+        foreach (var (list, held) in new[] { (gaps.east, !west), (gaps.west, west) })
             foreach (var t in list)
             {
                 if (t.X / Map.RoomW != room.X || t.Y / Map.RoomH != room.Y) continue;

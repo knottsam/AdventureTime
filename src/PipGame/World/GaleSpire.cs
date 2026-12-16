@@ -18,7 +18,7 @@ public static partial class Gale
             Music = "windspire",
             DisplayName = "The Windmill Spire",
         };
-        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(SpireLoft.Cells).ToArray());
+        var d = new RoomBuilder(m, RoomBuilder.StandardRooms.Concat(SpireLoft.UpperCells).Concat(SpireLoft.Cells).ToArray());
         var def = d.Def;
 
         // ---------------- (1,3) entrance: open to the sky on both sides
@@ -141,7 +141,7 @@ public static partial class Gale
         d.Gear(1, 1, 5.5f, 9f, 0.4f);
         d.Gear(1, 1, 10.5f, 9f, 1.1f);
 
-        // ---------------- (0,1) the leaf store -> heart container
+        // ---------------- (0,1) the leaf store -> heart container; north, the door to the windward gallery (SpireLoft)
         var heartChest = new Chest("w_heart", d.LT(0, 1, 3, 2), ItemKind.HeartContainer, false, true);
         d.Add(heartChest);
         var leafSw = new FloorSwitch("w_leafsw", d.LT(0, 1, 11, 8)) { OnPress = w => heartChest.Reveal() };
