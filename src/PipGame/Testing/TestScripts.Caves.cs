@@ -78,7 +78,7 @@ public static partial class TestScripts
             BombAt(East, new Vector2(-1, 0)),
             Check(a => a.Save.Has("crack:fc_wall"), "bombed through to the back room"),
         });
-        s.AddRange(BackRoomCharm("fc_charm", G(1, 0, 8.5f, 5.5f), "clover"));
+        s.AddRange(FoxgloveGrown());
         s.AddRange(new[]
         {
             Check(a => a.Save.Charm == "clover", "the first charm is worn at once"),

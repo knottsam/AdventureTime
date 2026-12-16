@@ -24,6 +24,7 @@ public static partial class TestScripts
         ("crawler", p => new RockCrawler(p)),
         ("sprite", p => new StormSprite(p)),
         ("marsh light", p => new MarshLight(p)),
+        ("great cave snail", p => new Gravelback(p)),
         ("shade", p => new Shade(p)),
         ("hound", p => new StoneHound(p)),
         ("greatmole", p => new GreatMole(p)),

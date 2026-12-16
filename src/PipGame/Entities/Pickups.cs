@@ -302,7 +302,7 @@ public interface IShotCatcher
 
 public sealed class EnemyShot : Projectile
 {
-    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather, WaterOrb, Clod }
+    public enum Kind { Arrow, Rock, Fireball, IceShard, BigFireball, Feather, WaterOrb, Clod, Goo }
     public readonly Kind K;
     private float _spin;
     public bool Reflectable;   // Pip's sword can bat it back
@@ -366,6 +366,7 @@ public sealed class EnemyShot : Projectile
                 Dead = true;
                 if (K == Kind.Rock) W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
                 if (K == Kind.Clod) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.Soil, 8, 2.5f, 0.09f);
+                if (K == Kind.Goo) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.SnailGoo, 8, 2.2f, 0.08f);
             }
         }
     }
@@ -374,6 +375,7 @@ public sealed class EnemyShot : Projectile
     {
         base.HitWall();
         if (K == Kind.Clod) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.Soil, 8, 2.5f, 0.09f);
+        if (K == Kind.Goo) W.Burst(new Vector3(Pos.X, Height, Pos.Y), Models.SnailGoo, 8, 2.2f, 0.08f);
         if (K == Kind.Rock)
         {
             W.Burst(new Vector3(Pos.X, 0.5f, Pos.Y), Pal.Rock, 10, 3, 0.12f);
@@ -403,6 +405,9 @@ public sealed class EnemyShot : Projectile
                 break;
             case Kind.Feather:
                 r.Draw(Models.Feather, Matrix.CreateRotationZ(_spin * 0.3f) * Matrix.CreateRotationY(Facing) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));
+                break;
+            case Kind.Goo:
+                r.Draw(Models.WaterOrb, Matrix.CreateScale(0.8f + MathF.Sin(_spin * 2) * 0.08f) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y), Models.SnailGoo, 0.15f, false);
                 break;
             case Kind.Clod:
                 r.Draw(Models.DirtClod, Matrix.CreateRotationX(_spin) * Matrix.CreateTranslation(Pos.X, Height, Pos.Y));

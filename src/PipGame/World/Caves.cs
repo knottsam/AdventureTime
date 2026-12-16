@@ -59,13 +59,14 @@ public static class Caves
         _ => Glowworm(),
     };
 
-    /// <summary>Two rooms side by side, the way out in the south wall of the first.</summary>
-    private static RoomBuilder Start(string name, string music, Action<Map> theme)
+    /// <summary>Two rooms side by side (or the rooms given), the way out in the south wall of the first.</summary>
+    private static RoomBuilder Start(string name, string music, Action<Map> theme, (int, int)[] rooms = null)
     {
         var c = Get(name);
-        var m = new Map(name, 32, 12, Tile.Void) { IsDungeon = true, Music = music, DisplayName = c.Title };
+        rooms ??= new[] { (0, 0), (1, 0) };
+        var m = new Map(name, 32, rooms.Max(r => r.Item2 + 1) * Map.RoomH, Tile.Void) { IsDungeon = true, Music = music, DisplayName = c.Title };
         theme(m);
-        var d = new RoomBuilder(m, new[] { (0, 0), (1, 0) });
+        var d = new RoomBuilder(m, rooms);
         d.Fill(0, 0, 7, 11, 8, 11, Tile.Floor);
         m.Warps.Add(new Warp { Area = new Rectangle(7, 11, 2, 1), TargetMap = c.Outside, TargetPos = c.ExitPos, TargetFacing = 0 });
         return d;
@@ -81,10 +82,17 @@ public static class Caves
         d.Add(new Trigger(d.LT(1, 0, 2, 2), "reveal:" + id, w => d.RoomClear(w, 1, 0) && w.CurrentRoom == new Point(1, 0), w => chest.Reveal()));
     }
 
-    // ---------------- the meadow: behind a cracked boulder (bombs); bomb through to the back room
+    /// <summary>Foxglove Cave's guardian beaten: the charm's chest shows and the shortcut back to the entrance opens.</summary>
+    public const string GravelbackFlag = "fc:gravelback";
+
+    // ---------------- the meadow: behind a cracked boulder (bombs). Four rooms in a loop:
+    //   (0,0) the way in; bomb the east wall through to (1,0), the goblins' hall, which opens south once cleared
+    //   (1,1) the rubble hall: bomb the rubble across it for the small key, unlock the west door
+    //   (0,1) Gravelback's hollow: the charm, and a shutter north back into the first room once the snail is beaten
     private static MapDef Foxglove()
     {
-        var d = Start("foxglove", "burrow", Earthy);
+        var d = Start("foxglove", "burrow", Earthy, new[] { (0, 0), (1, 0), (0, 1), (1, 1) });
+        d.M.BossAt = new Point(0, 1);
         d.OpenEW(0, 0);
         d.Add(new CrackedWall("fc_wall", d.L(0, 0, 15.5f, 6), true));
         d.Fill(0, 0, 2, 2, 3, 3, Tile.Pit);
@@ -95,13 +103,59 @@ public static class Caves
         d.Add(new Breakable(d.LT(0, 0, 14, 10), true));
         d.Add(new Breakable(d.LT(0, 0, 14, 1), true));
         d.Add(new SignPost(d.LT(0, 0, 4, 9), "Foxgloves grow round the mouth of this cave.\nA cold draught blows through the cracks in the east wall."));
+        // the shortcut: a shutter in the south wall, off to the side of the way out, that lifts once the snail is beaten
+        d.Fill(0, 0, 11, 11, 12, 11, Tile.Floor);
+        d.Fill(0, 1, 11, 0, 12, 0, Tile.Floor);
+        d.Add(new Door(DoorKind.Shutter, "fc_short", d.L(0, 0, 12, 11.5f), false) { Low = true, StartsOpen = false, OpenCondition = w => w.Save.Has(GravelbackFlag) });
 
+        // (1,0) the goblins' hall: clear it and its south shutter opens
         d.Add(new Goblin(d.LT(1, 0, 6, 4)));
         d.Add(new Goblin(d.LT(1, 0, 10, 8)));
         d.Add(new Archer(d.LT(1, 0, 12, 2)));
         d.Add(new Breakable(d.LT(1, 0, 14, 10), true));
         d.Add(new Breakable(d.LT(1, 0, 1, 1), true));
-        PrizeOnClear(d, "fc_charm", ItemKind.CharmClover, 8, 5);
+        d.OpenNS(1, 0);
+        d.Add(new Door(DoorKind.Shutter, "fc_hallS", d.L(1, 0, 8, 11.5f), false) { Low = true, StartsOpen = false, OpenCondition = w => w.Save.Has("fc:hall_clear") });
+        d.Add(new Trigger(d.LT(1, 0, 2, 2), "fc:hall_clear", w => w.CurrentRoom == new Point(1, 0) && d.RoomClear(w, 1, 0), _ => { }));
+
+        // (1,1) the rubble hall: a shelf of rock across it, the key beyond a cracked boulder in the one gap
+        d.Fill(1, 1, 1, 8, 14, 8, Tile.Wall);
+        d.T(1, 1, 8, 8, Tile.Floor);
+        d.Add(new CrackedWall("fc_rubble", d.LT(1, 1, 8, 8), false, true));
+        d.Add(new Chest("fc_key", d.LT(1, 1, 12, 10), ItemKind.Key));
+        d.Add(new Breakable(d.LT(1, 1, 2, 10), true));
+        d.Add(new Breakable(d.LT(1, 1, 3, 10), true));
+        d.Add(new Beetle(d.LT(1, 1, 4, 4)));
+        d.Add(new Slime(d.LT(1, 1, 12, 5)));
+        d.Add(new Bat(d.LT(1, 1, 11, 2)));
+        d.Add(new SignPost(d.LT(1, 1, 4, 1), "A rockfall filled this hall long ago.\nSomething glints behind the rubble."));
+        d.OpenEW(0, 1);
+        d.Add(new Door(DoorKind.Locked, "fc_lock", d.L(1, 1, 0.5f, 6), true));
+
+        // (0,1) Gravelback's hollow
+        var snail = new Gravelback(d.L(0, 1, 6, 5.5f));
+        d.Add(snail);
+        var charm = new Chest("fc_charm", d.LT(0, 1, 4, 5), ItemKind.CharmClover, false, true);
+        d.Add(charm);
+        d.Add(new Breakable(d.LT(0, 1, 1, 1), true));
+        d.Add(new Breakable(d.LT(0, 1, 1, 10), true));
+        d.Add(new Breakable(d.LT(0, 1, 14, 10), true));
+        d.Add(new Door(DoorKind.Shutter, "fc_lairE", d.L(0, 1, 15.5f, 6), true) { StartsOpen = true, OpenCondition = w => w.Save.Has(GravelbackFlag) || !snail.Awake });
+        snail.OnAwake = w =>
+        {
+            w.App.Play.Banner(snail.BossName, "Keeper of Foxglove Cave", true);
+            w.App.Audio.PlayMusic("boss");
+        };
+        snail.OnDefeated = w =>
+        {
+            w.Save.Set(GravelbackFlag);
+            charm.Reveal();
+            w.App.Audio.PlayMusic("burrow");
+        };
+        d.Add(new Trigger(d.L(0, 1, 8, 6), null,
+            w => w.CurrentRoom == new Point(0, 1) && !w.Save.Has(GravelbackFlag) && w.Player.Pos.X < 13.2f,
+            w => snail.Wake()));
+        d.Def.OnLoad = w => { if (w.Save.Has(GravelbackFlag)) snail.Dead = true; };
         return d.Def;
     }
 

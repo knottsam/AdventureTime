@@ -100,6 +100,7 @@ public static partial class Models
         BuildKestrel();
         BuildCrayfish();
         BuildMirewood(); // after the vale: the fisher's hut is a reed house
+        BuildFoxglove();
         BuildFloors();
         BuildQuestItems();
     }
