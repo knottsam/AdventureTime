@@ -1,6 +1,6 @@
 # Expansion plan: a bigger, deeper Pip
 
-A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b, a restyle of the menus (2026-12-15) and the story thread of Phase 4 (2026-12-16) are done; the rest of Phases 4 to 6 is not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
+A plan for making the game longer and richer: bigger lands with more in them, more complex dungeons, a stronger story thread, and more to do between and after the chapters. Phases 0 to 3, step 1b, a restyle of the menus (2026-12-15), Foxglove Cave and the story thread of Phase 4 (2026-12-16) are done; the rest of Phases 4 to 6 is not built yet, apart from the part of Phase 5 already done. "Where the expansion stands" below says what is next. Each phase is meant to be finished, tested and play-tested before the next starts, and each can be dropped or reordered.
 
 ## Where the game stood before the expansion
 
@@ -26,9 +26,9 @@ What is thin:
 4. **There is little to do apart from fighting and puzzles.** There are no mini-games, nowhere to spend gems after the shop and the Ember Blade, and nothing to do after the game but walk round.
 5. **Some bosses barely move.** Rimefang, Snapjaw and Gulper were each drawn as one rigid mesh that only bobbed, squashed or tilted, and Rimefang, meant to be a great white wolf, read as a polar bear; step 1b rebuilt all three on a rig (done). Old Hollowhat, Slagwyrm and Dredgemaw are still stiff. Gravelmaw, Shiverclaw, Corvin and Stormwing are built from separate parts that move, so they hold up better.
 
-## Where the expansion stands (2026-12-15)
+## Where the expansion stands (2026-12-16)
 
-Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus restyled, Phase 2 (the meadow, Frostpeak, Cinder Peak and the Gale Isles grown) and Phase 3 (a new wing, a mechanic with two states, a mini-boss on the rig and a map and compass in all six older dungeons). All 39 test scripts pass (`tools/run-tests.sh`).
+Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus restyled, Phase 2 (the meadow, Frostpeak, Cinder Peak, the Gale Isles and Mossbrook's Mirewood), Phase 3 (a new wing, a mechanic with two states, a mini-boss on the rig and a map and compass in all six older dungeons), Foxglove Cave grown (the first of the five small caves) and step 2, the story thread. All 40 test scripts pass (`tools/run-tests.sh`), and the latest work is pushed to `main`.
 
 | Dungeon | Rooms now | New wing | Mechanic | Mini-boss | Script |
 |---|---|---|---|---|---|
@@ -40,15 +40,21 @@ Done and committed: Phases 0 and 1, step 1b (the rig and gallery), the menus res
 | Mirewood Sanctum | 15 | sunken wing | floodgates against the tide | Siltclaw | `drowned` |
 | Vault of Seasons | 16 | the quiet room (the Old Song) | seasons | four guardians | `play6` |
 
-**Not yet play-tested:** Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and all six Phase 3 dungeon wings. Sam's design choices for each are in the paragraphs below and in Claude's memory notes. Done since Phase 3 (2026-12-15): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log` (after Sam was stuck by Shiverclaw's north-west pillar, never reproduced); a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; a Jump Feather ledge in the burrow's cistern; the Jump Feather on a button of its own (O, RT), out of the item cycle; the frozen moat on the Glacier Temple's first floor; the slag sluice on Ember Keep's; the windward gallery on the Windmill Spire's; the mine rails curving round their corners (`Models.RailCorner`); Mossbrook's Mirewood (2026-12-16); Foxglove Cave grown (2026-12-16); the story thread (2026-12-16).
+**Not yet play-tested** (Sam's design choices for each are in the paragraphs below and in Claude's memory notes):
+
+- Frostpeak, Cinder Peak and the Gale Isles as grown in Phase 2 (the meadow has been played), and the Mirewood.
+- All six Phase 3 dungeon wings, and the first-floor leftovers: the burrow's cistern ledge, the frozen moat, the slag sluice and the windward gallery.
+- Foxglove Cave's four rooms and Gravelback the cave snail. The other four caves wait on this play-test.
+- The story thread: the twelve song stones (are the outdoor ones too hidden or too easy?), the Old Song pack page, the Vault's quiet room and its scene, and the crows (do they read clearly at their size?).
+
+Smaller things also done since Phase 3 (2026-12-15 and 16): music for Bramble Farm and Hoarfrost Lodge (`Map.MusicAreas`); a safeguard that frees Pip when boxed in and logs it to `stuck.log`; a revealed chest no longer pushes Pip into a wall; a shortcut back from the ruin's wing; the Jump Feather on a button of its own (O, RT); the mine rails curving round their corners; a check that the Heart Pieces add up to 21 (`collect`).
 
 **Next, in order:**
 
-1. **Play-test** the grown lands and the six dungeon wings, and fix what turns up (reproduce each bug in a test first).
-2. **Small leftovers**, any of which can be picked up between bigger steps: **done (2026-12-15):** a second use of the Jump Feather in the burrow's lower floor, a ledge in the cistern whose root bridge grows only while both doorways into the cistern are choked, so dry the feather crosses its one-tile gap to a gem hoard (the burrow is made with the feather in mind, so it needs no `JumpSecrets` entry). Also done: the thaw on the Glacier Temple's first floor (the frozen moat). Also done: the lava level on Ember Keep's first floor (the slag sluice), and the wind on the Windmill Spire's first floor (the windward gallery, which finishes the three first-floor leftovers). Also done: Mossbrook's row of Phase 2 (the Mirewood by ferry, Fen's ferry lanterns, marsh lights). Also done: Foxglove Cave grown, the first of the caves (2026-12-16). **Next:** the other four caves, after Sam has played Foxglove.
-3. **Step 2 of the suggested order (done, 2026-12-16):** the story thread: Corvin glimpses in chapters one, two, four and five, the twelve Old Song stones and their pack page, and the Vault's quiet room (the `story` script).
-4. **Step 4:** fishing and the completion tracker. Then the rest of the suggested order.
-5. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
+1. **Play-test** everything in the list above, and fix what turns up (reproduce each bug in a test first).
+2. **The other four small caves** (Icicle, Smoke and the rest), grown like Foxglove: a two-by-two loop, one small key, a new rigged guardian each (see the caves memory note). Start only after Sam has played Foxglove.
+3. **Step 4 of the suggested order:** fishing and the completion tracker. Then step 6 (chapter interludes and villager arcs), step 7 and step 8.
+4. **Phase 5's remaining animation** (Old Hollowhat, Slagwyrm, Dredgemaw, ordinary foes) at any point as a change of pace.
 
 ## Phase 0: play-test what exists (done)
 
@@ -229,7 +235,7 @@ Aim for two quests per land, so about twenty in all. A good pattern is a quest t
 
 Step 1b is done. The rest of Phase 5 (Old Hollowhat, Slagwyrm, Dredgemaw, the smaller touches and the ordinary foes) depends on nothing else, so it can come between bigger steps as a change of pace.
 
-Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. The next step is to play-test them; step 2 is done.
+Step 3 tried the whole recipe on the meadow first; Sam played it and it worked, so the other lands and the dungeons followed. Step 2 is done too. The next step is to play-test them all, then the other four caves and step 4.
 
 ## Things to keep in mind
 
