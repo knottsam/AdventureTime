@@ -142,10 +142,10 @@ Prefer **adding to** the existing dungeons over rebuilding them. The play script
 | Sunken Ruin | 9 (13 with the wing, done) | 12–13 | a sunlit east wing with the shutter mechanic, and a mini-boss (a stone hound) |
 | Rootwood Burrow | 5 (9 with the lower floor, done) | 9 | a lower burrow through the floor holes, root-growth puzzles, and a mini-boss before the feather |
 | Glacier Temple | 9 + Undercroft (14 with the meltwater halls, done) | 14 | thaw and freeze across both floors |
-| Ember Keep | 9 (14 with the lava works, done) | 14 | a lava-level basement |
-| Windmill Spire | 9 (13 with the loft, done) | 13 | a top floor above the mill and the wind vane |
+| Ember Keep | 9 (15 with the lava works and the slag sluice, done) | 14 | a lava-level basement |
+| Windmill Spire | 9 (14 with the loft and the windward gallery, done) | 13 | a top floor above the mill and the wind vane |
 | Mirewood Sanctum | 11 (15 with the sunken wing, done) | 13 | a sunken wing reached only at low tide |
-| Vault of Seasons | 15 | 15 | already the biggest. Add only what the lore needs (Phase 4). |
+| Vault of Seasons | 15 (16 with the quiet room, done) | 15 | already the biggest. Add only what the lore needs (Phase 4): the quiet room the Old Song opens |
 
 The **caves** can grow from two rooms to four or five, each with a small guardian before its charm. That makes them true mini-dungeons, a fair trade for a charm.
 
