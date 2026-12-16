@@ -97,6 +97,12 @@ public static class Mossbrook
         E.Add(Pim(C(13, 25) + new Vector2(0.4f, 0)));
         E.Add(Marlo(C(3, 22)));
         E.Add(new SignPost(C(23, 21), "REEDHOLM\nFerry, herbs and good company."));
+        // the ferry stop: a jetty into the brook with Ottilie's punt, and Fen the kingfisher's hut on the bank beside it
+        m.Fill(18, 16, 19, 16, Tile.Boardwalk);
+        E.Add(new Ferry(Mirewood.ReedholmFerryPos, MathHelper.PiOver2, true));
+        AddHouse(m, 15, 17, Models.FisherHut);
+        E.Add(Mirewood.Fen(new Vector2(17.5f, 17.7f)));
+        E.Add(new SignPost(C(21, 17), "REEDHOLM FERRY\nDown the brook to the Mirewood. Ask at the jetty."));
         foreach (var (px, py) in new[] { (18, 26), (19, 26), (10, 31) })
             E.Add(new Breakable(C(px, py), true));
 
@@ -107,9 +113,10 @@ public static class Mossbrook
         m.Fill(38, 21, 39, 22, Tile.Grass);
         E.Add(new Pickup(ItemKind.GemRed, C(34, 26), "mv_stonegem"));
         E.Add(new Pickup(ItemKind.Moonpetal, MoonpetalPos, "moonpetal"));
-        // a tuft of reeds in the open marsh, three tiles from every stone and bank: a swimmer's heart piece
+        // a tuft of reeds in the open marsh, three tiles from every stone and bank: a swimmer's red gem (its heart piece,
+        // "hp_marsh", is Fen's reward for the Mirewood's ferry lanterns now)
         m[33, 21] = Tile.Grass;
-        E.Add(new Pickup(ItemKind.HeartPiece, C(33, 21), "hp_marsh"));
+        E.Add(new Pickup(ItemKind.GemRed, C(33, 21), "mv_reedgem"));
         E.Add(new SignPost(C(29, 23), "THE MARSH\nThe frogs cross by the stones. Frogs are good at jumping."));
 
         // ---- the cliff and the burrow's mouth, with a hollow in front of it

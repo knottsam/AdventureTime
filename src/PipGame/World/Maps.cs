@@ -39,6 +39,7 @@ public static class Maps
         "orchard" => Farm.Orchard(),
         "upperslopes" => Lodge.Slopes(),
         "whale" => Aerie.WhaleBuild(),
+        "mirewood" => Mirewood.Build(),
         "mine" => Mine.Build(),
         _ when Caves.Is(name) => Caves.Build(name),
         _ => Overworld(),
@@ -60,6 +61,7 @@ public static class Maps
         "orchard" => Farm.OrchardEntryPos,
         "upperslopes" => Lodge.SlopesArrival,
         "whale" => Aerie.WhaleArrival,
+        "mirewood" => Mirewood.ArrivalPos,
         "mine" => Mine.InsidePos,
         _ when Caves.Is(name) => Caves.InsidePos,
         _ => NewGameStart,
@@ -70,6 +72,7 @@ public static class Maps
         "frostpeak" => MathHelper.PiOver2,
         "cinder" => -MathHelper.PiOver2,
         "mossbrook" => 0,
+        "mirewood" => MathHelper.PiOver2,
         "orchard" => -MathHelper.PiOver2,
         _ => MathHelper.Pi,
     };
@@ -86,14 +89,14 @@ public static class Maps
         ["frostpeak"] = new[] { "icetemple", "icicle", "upperslopes" },
         ["cinder"] = new[] { "emberkeep", "smoke", "mine" },
         ["galeisles"] = new[] { "windspire", "gust", "whale" },
-        ["mossbrook"] = new[] { "burrow", "sanctum", "glowworm" },
+        ["mossbrook"] = new[] { "burrow", "sanctum", "glowworm", "mirewood" },
     };
 
     /// <summary>The land a map is in or under (itself for a land).</summary>
     public static string LandOf(string map) => Lands.Contains(map) ? map : Underground.FirstOrDefault(kv => kv.Value.Contains(map)).Key ?? "overworld";
 
     /// <summary>Every map in the game, for the tests that visit them all.</summary>
-    public static readonly string[] All = { "overworld", "orchard", "dungeon", "frostpeak", "icetemple", "upperslopes", "cinder", "emberkeep", "mine", "galeisles", "windspire", "whale", "mossbrook", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
+    public static readonly string[] All = { "overworld", "orchard", "dungeon", "frostpeak", "icetemple", "upperslopes", "cinder", "emberkeep", "mine", "galeisles", "windspire", "whale", "mossbrook", "mirewood", "burrow", "sanctum", "vault", "foxglove", "icicle", "smoke", "gust", "glowworm" };
 
     /// <summary>Beside the village well: where the sky road rises in chapter four.</summary>
     public static readonly Point SkyRoadTile = new(22, 38);

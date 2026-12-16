@@ -18,6 +18,8 @@ public abstract class Enemy : Entity
 
     /// <summary>Flies over holes, water and the open sky (bats, hawks, storm sprites): never falls.</summary>
     public virtual bool Flies => false;
+    /// <summary>Glides over deep water (the marsh lights), which stops every other foe, fliers too.</summary>
+    public virtual bool SkimsWater => false;
 
     public override bool Hittable => true;
     public override bool BlocksArrows => false;

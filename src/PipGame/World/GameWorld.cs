@@ -328,6 +328,7 @@ public sealed class GameWorld : IDisposable
         {
             var t = Map[x, y];
             if (t == Tile.Water && self is Player pl && (pl.Airborne || pl.CanSwim)) continue; // jumping over it, or swimming in it
+            if (t == Tile.Water && self is Enemy sk && sk.SkimsWater) continue;
             if (forFlying ? Map.BlocksProjectiles(t) : Map.IsSolid(t)) return true;
             if (self is Enemy en && Map.IsHole(t) && !en.Flies && en.Blown <= 0) return true;
         }

@@ -47,7 +47,7 @@ public static class Shells
         new("galeisles", "gi_west", 60, 11, Cover.Leaves),    // the lighthouse isle, under leaves (moved here)
         // Mossbrook Vale
         new("mossbrook", "mv_ford", 9, 15),                   // the ford's stepping stone (jump)
-        new("mossbrook", "mv_islet", 38, 22),                 // the moonpetal islet (jump)
+        new("mirewood", "mv_islet", 26, 22),                  // the Mirewood's islet off the boardwalk spur (jump; moved from the moonpetal islet)
         new("mossbrook", "mv_pond", 38, 3),                   // the grotto island (hookshot)
         new("mossbrook", "mv_village", 24, 29, Cover.Bush),   // behind Reedholm
         new("mossbrook", "mv_leaves", 45, 36, Cover.Leaves),  // the south-east corner, under leaves

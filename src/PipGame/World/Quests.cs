@@ -199,6 +199,37 @@ public static class Quests
                 }
                 return BladeTalk(w);
 
+            case "Fen":
+            {
+                if (s.Has(Mirewood.LanternDone) || Vault.ColourGone(s)) return false;
+                if (!s.Has(Mirewood.LanternStart))
+                {
+                    s.Set(Mirewood.LanternStart);
+                    play.Say("Fen", new[]
+                    {
+                        "Oh! I thought you were a fish. A big orange one. I'm Fen. I fish the Mirewood, down the brook. Or I did.",
+                        "The old ferry route through the drowned wood had three lanterns, to keep the marsh lights off the water. One stormy night the lights blew every one of them out.",
+                        "Now they float out over the deep and beckon, and they tug you towards them. Two of my best rods went in after them. Very nearly me too.",
+                        "Would you light the lanterns again? Ottilie's ferry will take you. One's on the west isle, over a gap no plank crosses. One's in a hollow on the root isle, walled in since a boulder rolled into its mouth. And one's on an islet right out in the deep.",
+                    });
+                    return true;
+                }
+                if (Mirewood.Lit(s) < Mirewood.LanternIds.Length) return false;
+                // the reward is the Heart Piece that used to sit on the reeds in the marsh: an old save that took it there gets gems
+                bool piece = !s.Has("got:hp_marsh");
+                play.Say("Fen", new[]
+                {
+                    "All three lanterns, burning! I saw the last one from the jetty, a little gold star out in the deep.",
+                    "The lights won't come near the ferry route now. Here: I found this in my net last spring, tangled in the reeds out in the marsh. You'll have more use for it than me.",
+                }, () =>
+                {
+                    s.Set(Mirewood.LanternDone);
+                    if (piece) { s.Set("got:hp_marsh"); play.GiveItem(ItemKind.HeartPiece, true); }
+                    else play.GiveItem(ItemKind.GemHoard, true);
+                });
+                return true;
+            }
+
             case "Morrow":
             {
                 if (s.Has(Aerie.LampDone) || Vault.ColourGone(s)) return false;
@@ -522,6 +553,8 @@ public static class Quests
             "Dagny's nephew Rubble is trapped behind a cave-in at the bottom of her mine, below the lower camp on Cinder Peak.", "Rubble is free. Tell Dagny at her camp.", s.Has(Mine.RubbleFree));
         Add("The Lighthouse Lens", s.Has(Aerie.LampStart), s.Has(Aerie.LampDone),
             $"Find the three pieces of the lighthouse lens for Morrow, on the isle north of Aerie in the Gale Isles. {Aerie.Fitted(s)} fitted so far.", "Take the lens pieces to Morrow at the lighthouse.", Aerie.Held(s).Count > 0);
+        Add("The Ferry Lanterns", s.Has(Mirewood.LanternStart), s.Has(Mirewood.LanternDone),
+            $"Relight the three ferry lanterns in the Mirewood for Fen, down the brook from Reedholm on Ottilie's ferry. {Mirewood.Lit(s)} lit so far.", "All three lanterns are lit. Tell Fen at Reedholm's ferry stop.", Mirewood.Lit(s) >= Mirewood.LanternIds.Length);
         Add("Dagny's Pickaxe", s.Has("q:pick:start") || s.Has("got:pickaxe"), s.Has("q:pick:done"),
             "Dagny's pickaxe is on an island in Cinder Peak's lava pool.", "Bring the pickaxe back to Dagny.", s.Has("got:pickaxe"));
         Add("Mira's Fire Opal", s.Has("q:opal:start") || s.Has("got:fireopal"), s.Has("q:opal:done"),

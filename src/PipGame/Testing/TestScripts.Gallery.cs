@@ -23,6 +23,7 @@ public static partial class TestScripts
         ("snowwolf", p => new SnowWolf(p)),
         ("crawler", p => new RockCrawler(p)),
         ("sprite", p => new StormSprite(p)),
+        ("marsh light", p => new MarshLight(p)),
         ("shade", p => new Shade(p)),
         ("hound", p => new StoneHound(p)),
         ("greatmole", p => new GreatMole(p)),

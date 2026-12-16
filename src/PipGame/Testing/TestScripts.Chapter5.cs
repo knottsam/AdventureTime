@@ -7,7 +7,7 @@ using static PipGame.Testing.TestRunner;
 namespace PipGame.Testing;
 
 /// <summary>
-/// Chapter five from its start: Ottilie's Flippers, the flooded marsh and the three swim secrets, then
+/// Chapter five from its start: Ottilie's Flippers, the flooded marsh and the swim secrets, then
 /// the Mirewood Sanctum from the door to the Tidestone: the tide crystals, the switch basins, the
 /// shaft hall, Snapjaw, the sluice wall, the Big Key, Dredgemaw and the last ending.
 /// </summary>
@@ -52,13 +52,13 @@ public static partial class TestScripts
             Check(a => a.Save.HasFlippers, "Pip has the Flippers"),
             Press(Btn.Inventory), Wait(10), Drawn(2), Shot("t_pack_flippers"), Press(Btn.Left), Wait(10), Drawn(2), Shot("t_pack_controls"), Press(Btn.Inventory), Wait(10),
 
-            // ---------------- a swim across the marsh to its heart piece
+            // ---------------- a swim across the marsh to the red gem in its reeds (the heart piece is Fen's now)
             Note("== the flooded marsh"),
             PathTo(new Vector2(39.5f, 26.5f), 1500, 0.3f),
             Check(a => P(a).Swimming, "Pip swims in the marsh"),
             Shot("t_swim"),
             PathTo(new Vector2(33.5f, 21.5f), 900, 0.2f),
-            AdvanceUntil(a => a.Save.Has("got:hp_marsh") && !a.Play.HasDialogue, 300, "the marsh heart piece"),
+            AdvanceUntil(a => a.Save.Has("got:mv_reedgem"), 300, "the gem in the marsh reeds"),
             Do(a => { P(a).Pos = new Vector2(40.5f, 26.5f); P(a).Facing = East; P(a).StopMomentum(); }), Wait(30),
             Shot("t_sanctum_outside"),
 

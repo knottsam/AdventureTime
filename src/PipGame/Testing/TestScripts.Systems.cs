@@ -301,7 +301,7 @@ public static partial class TestScripts
             {
                 var w = W(a);
                 var bad = w.All<Enemy>().Where(e => !e.Dead && e is not Golem && e is not Crab && e is not Corvin && e is not Stormwing && e is not Pike && e is not Dredgemaw && e is not MagmaSalamander && e is not Crayfish // pike, the eel and Siltclaw live in the water, Cinderjaw in the lava
-                    && (TileBlocked(w, e.Pos, e.Radius) || !e.Flies && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats and storm sprites fly over holes
+                    && (TileBlocked(w, e.Pos, e.Radius) && !(e.SkimsWater && w.TileAt(e.Pos) == Tile.Water) || !e.Flies && Map.IsHole(w.TileAt(e.Pos)))).ToList(); // bats and storm sprites fly over holes, marsh lights over deep water
                 foreach (var e in bad) Console.WriteLine($"[spawns] {map}: {e.GetType().Name} at {e.Pos} on {w.TileAt(e.Pos)}");
                 return bad.Count == 0;
             }, $"no enemy starts stuck in {map}"));
@@ -393,6 +393,7 @@ public static partial class TestScripts
         ("mossbrook", new Rectangle(33, 21, 1, 1), false),     // the reeds in the open marsh
         ("mossbrook", new Rectangle(41, 26, 4, 1), true),      // the Sanctum's ledge, once the marsh floods...
         ("mossbrook", new Rectangle(42, 25, 2, 1), true),      // ...and its door
+        ("mirewood", new Rectangle(34, 20, 2, 2), false),     // the Mirewood's lantern islet out in the deep (a ferry lantern)
     };
 
     private static List<Step> Traps()
@@ -428,7 +429,7 @@ public static partial class TestScripts
                     var walk = TrapSearch.LastReach;
                     var traps = TrapSearch.Find(W(a), Maps.DefaultSpawn(map), jump: true);
                     foreach (var t in traps) Console.WriteLine($"[traps] {label}, jumping: {t}");
-                    if (map is "mossbrook" or "burrow" or "sanctum" or "vault" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
+                    if (map is "mossbrook" or "mirewood" or "burrow" or "sanctum" or "vault" || Caves.Is(map)) return traps.Count == 0; // made with the feather in mind
                     var extra = TrapSearch.LastReach.Where(p => !walk.Contains(p) && !JumpSecrets.Any(j => j.map == map && j.area.Contains(p))).ToList();
                     if (extra.Count > 0) Console.WriteLine($"[traps] {label}: the feather reaches {extra.Count} tile(s) it shouldn't: {string.Join(" ", extra.Take(12))}");
                     bool secretsOk = true;
