@@ -48,6 +48,8 @@ public sealed class Input
     private string _injectKey, _injectPad;
     /// <summary>Test hook: report this key or button as newly pressed on the next update.</summary>
     public void Inject(string key = null, string pad = null) { _injectKey = key; _injectPad = pad; }
+    /// <summary>Test hook: read this keyboard state instead of the real keyboard (no gamepad), so a check can press real keys through the bindings.</summary>
+    public KeyboardState? FakeKeys;
 
     private readonly HashSet<string> _padHeld = new(), _padPrev = new();
     private readonly HashSet<Keys> _keysPrev = new();
@@ -75,8 +77,8 @@ public sealed class Input
         Move = Vector2.Zero;
         if (!windowActive) return;
 
-        var k = Keyboard.GetState();
-        ReadPad();
+        var k = FakeKeys ?? Keyboard.GetState();
+        if (FakeKeys == null) ReadPad(); else { _padHeld.Clear(); _padConnected = false; }
 
         // newly pressed keys and buttons, for remapping
         var keysNow = k.GetPressedKeys();
@@ -114,12 +116,9 @@ public sealed class Input
         if (Move.LengthSquared() > 1) Move.Normalize();
 
         bool Bound(Btn b) => KeyBound(k, b) || PadBound(b);
-        Set(Btn.Sword, Bound(Btn.Sword));
-        Set(Btn.Item, Bound(Btn.Item));
-        Set(Btn.Roll, Bound(Btn.Roll));
-        Set(Btn.Shield, Bound(Btn.Shield));
-        Set(Btn.Swap, Bound(Btn.Swap));
-        Set(Btn.Inventory, Bound(Btn.Inventory));
+        // every remappable action is read from its bindings (Jump was once left out of a list here, so O and RT did nothing);
+        // Interact and Pause are set again below with their fixed inputs added
+        foreach (var b in Bindings.Remappable) Set(b, Bound(b));
         // fixed inputs, so the menus always work whatever the bindings: Enter / A confirm and
         // talk, Esc / B back out, Esc / Start pause
         Set(Btn.Interact, Bound(Btn.Interact) || k.IsKeyDown(Keys.Enter));

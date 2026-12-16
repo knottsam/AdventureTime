@@ -72,6 +72,22 @@ public static partial class TestScripts
                 return pad["Jump"].SequenceEqual(new[] { "RT" }) && pad["Shield"].SequenceEqual(new[] { "LT", "LB" })
                     && keys["Jump"].Count == 0 && keys["Interact"].SequenceEqual(new[] { "O" });
             }, "an older settings file gains Jump on RT, taken from the shield's spares"),
+            // every action's own key, held on a real keyboard, reaches the game through the bindings (scripts press the
+            // virtual buttons directly, so this is the only check of the read itself: the Jump Feather's O once did nothing)
+            Check(a =>
+            {
+                var input = new Input();
+                foreach (var b in Bindings.Remappable)
+                {
+                    var key = Enum.Parse<Microsoft.Xna.Framework.Input.Keys>(Bindings.DefaultKeys()[b.ToString()][0]);
+                    input.FakeKeys = new Microsoft.Xna.Framework.Input.KeyboardState(key);
+                    input.Update(true);
+                    if (!input.Down(b)) { Console.WriteLine($"  {key} did not press {b}"); return false; }
+                    input.FakeKeys = new Microsoft.Xna.Framework.Input.KeyboardState();
+                    input.Update(true);
+                }
+                return true;
+            }, "each action's key presses it, Jump on O included"),
             Do(a => a.Input.UsingGamepad = false),
             // talk to the shopkeeper and buy arrows
             Teleport(37.5f, 36.9f, North),
